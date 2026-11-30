@@ -1905,7 +1905,9 @@ def build_remotion_master_timeline_props(
         if b.get("text"):
             beat_shot["narrative_excerpt"] = b["text"]
 
-        if is_infographic or (not has_valid_raw and still_img is None and _is_remotion_tech_shot(s_obj, s_idx)):
+        if (is_infographic and not (is_clean_3d and (has_valid_raw or still_img is not None))) or (
+            not has_valid_raw and still_img is None and _is_remotion_tech_shot(s_obj, s_idx)
+        ):
             job = _build_remotion_job_for_shot(
                 shot_info=beat_shot,
                 shot_idx=s_idx,

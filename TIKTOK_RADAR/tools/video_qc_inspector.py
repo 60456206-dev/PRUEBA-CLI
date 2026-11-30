@@ -264,11 +264,18 @@ class VideoQCInspector:
                 script_low = (meta.get("script") or "").lower()
                 if any(phrase in script_low for phrase in ["deja tus comentarios", "déjamelo en los comentarios", "comenta abajo"]):
                     safezone_qc["editorial_issues"].append("El guión contiene muletilla prohibida de pedir comentarios.")
+                is_remotion_master = "remotion" in safezone_qc["render_engine"].lower()
                 for s in meta.get("shots", []):
                     if s.get("render_mode") == "flow":
-                        raw_mp4 = shots_dir / f"{s.get('id')}.mp4"
-                        if not (raw_mp4.exists() and raw_mp4.stat().st_size > 25_000):
-                            safezone_qc["missing_flow_shots"].append(s.get("id"))
+                        sid = s.get("id")
+                        raw_mp4 = shots_dir / f"{sid}.mp4"
+                        has_mp4 = raw_mp4.exists() and raw_mp4.stat().st_size > 25_000
+                        has_still = is_remotion_master and any(
+                            (shots_dir / f"{sid}{ext}").exists() and (shots_dir / f"{sid}{ext}").stat().st_size > 15_000
+                            for ext in (".jpg", ".jpeg", ".png", ".webp")
+                        )
+                        if not (has_mp4 or has_still):
+                            safezone_qc["missing_flow_shots"].append(sid)
             except Exception:
                 pass
 
