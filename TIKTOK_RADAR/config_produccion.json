@@ -65,7 +65,9 @@
   },
   "consistencia_visual": {
     "estilo_maestro": "Vertical 9:16, tactile 2.5D editorial documentary illustration and chiaroscuro diorama aesthetic, directional warm study lamp rim light against deep carbon slate shadows, subtle archival paper fiber patina and analog 35mm film grain, layered paper-cutout depth parallax, shallow depth of field, slow continuous camera push-in, no plastic CGI gloss, no uncanny valley, no on-screen text overlays, no watermarks",
-    "motor_render": "Editorial 2.5D Tactile Documentary & Chiaroscuro Illustration",
+    "motor_render": "Remotion 4 Master NLE (`TikTokRadarMaster` + `EditorialCover916`) + Google Flow AI + FFmpeg EBU R128 Audio Master",
+    "motor_composicion_visual": "remotion_master_v1",
+    "motor_respaldo_nle": "ffmpeg_filtergraph_fallback",
     "resolucion": "1080x1920",
     "fps": 24,
     "paleta_colores": {

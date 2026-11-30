@@ -1219,6 +1219,73 @@ class TestVeritasiumBroadcastUpgrade(unittest.TestCase):
             self.assertTrue(attached)
             fake_input.set_input_files.assert_awaited_once_with(str(anchor))
 
+    def test_remotion_master_timeline_props_and_kinetic_caption_bursts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            shots_dir = d / "shots"
+            shots_dir.mkdir()
+            (shots_dir / "SH02.mp4").write_bytes(b"0" * 40_000)
+
+            wb_file = d / "WORD_BOUNDARIES.json"
+            wb_file.write_text(json.dumps([
+                {"text": "FAA", "start": 0.15, "end": 0.45},
+                {"text": "confirma", "start": 0.48, "end": 0.92},
+                {"text": "emergencia.", "start": 0.95, "end": 1.48},
+                {"text": "Doce", "start": 1.85, "end": 2.20},
+                {"text": "segundos", "start": 2.22, "end": 2.75},
+                {"text": "clave.", "start": 2.78, "end": 3.25},
+            ]), encoding="utf-8")
+
+            bursts = ensamblador_final.build_kinetic_caption_bursts(
+                "FAA confirma emergencia. Doce segundos clave.",
+                total_duration=16.0,
+                word_boundaries_file=wb_file,
+            )
+            self.assertEqual(len(bursts), 2)
+            self.assertEqual(bursts[0]["words"][0]["tone"], "cyan")    # FAA
+            self.assertEqual(bursts[0]["words"][2]["tone"], "yellow")  # emergencia
+            self.assertEqual(bursts[1]["words"][0]["tone"], "yellow")  # Doce
+
+            shots_by_id = {
+                "SH01": (0, {"id": "SH01", "render_mode": "infographic", "type": "Mapa Editorial 2.5D"}),
+                "SH02": (1, {"id": "SH02", "render_mode": "flow", "type": "Cabina", "action": "Piloto en cabina"}),
+                "SH04": (3, {"id": "SH04", "render_mode": "flow", "type": "Exterior", "action": "Viraje sobre nubes"}),
+                "SH13": (12, {"id": "SH13", "render_mode": "infographic", "type": "Cierre Documental"}),
+            }
+            aligned_beats = [
+                {"beat_id": "B01", "shot_id": "SH01", "start_sec": 0.0, "end_sec": 3.0, "duration_sec": 3.0, "transition_in": "cut", "act": 1, "text": "Inicio"},
+                {"beat_id": "B02", "shot_id": "SH02", "start_sec": 3.0, "end_sec": 7.2, "duration_sec": 4.2, "transition_in": "cut", "act": 1, "text": "En cabina"},
+                {"beat_id": "B03", "shot_id": "SH04", "start_sec": 7.2, "end_sec": 12.0, "duration_sec": 4.8, "transition_in": "dissolve", "variant": "punch_in", "act": 2, "text": "Viraje preventivo"},
+                {"beat_id": "B04", "shot_id": "SH13", "start_sec": 12.0, "end_sec": 16.0, "duration_sec": 4.0, "transition_in": "dissolve", "act": 4, "text": "Conclusión final"},
+            ]
+
+            with mock.patch.object(ensamblador_final, "probe_duration", return_value=6.0):
+                master_props = ensamblador_final.build_remotion_master_timeline_props(
+                    aligned_beats=aligned_beats,
+                    shots_by_id=shots_by_id,
+                    shots_dir=shots_dir,
+                    total_dur=16.0,
+                    genre="G1_AVIACION",
+                    title="Desvío preventivo en ruta",
+                    source_name="AeroTime",
+                    story_metrics={"origin": {"name": "MADRID", "code": "MAD", "lon": -3.7, "lat": 40.4}, "has_geo": True},
+                    caption_bursts=bursts,
+                    fps=24,
+                )
+
+            self.assertEqual(master_props["durationInFrames"], 384)
+            self.assertEqual(len(master_props["beats"]), 4)
+            self.assertEqual(master_props["beats"][0]["renderKind"], "remotion_graphic")
+            self.assertEqual(master_props["beats"][0]["compositionId"], "Editorial25DMap")
+            self.assertEqual(master_props["beats"][1]["renderKind"], "flow_video")
+            self.assertTrue(master_props["beats"][1]["mediaUrl"].startswith("__LOCAL_MEDIA__:"))
+            self.assertEqual(master_props["beats"][2]["renderKind"], "editorial_story")
+            self.assertEqual(master_props["beats"][2]["compositionId"], "Editorial25DStoryBeat")
+            self.assertTrue(master_props["beats"][2]["punchIn"])
+            self.assertEqual(master_props["beats"][3]["compositionId"], "Editorial25DOutro")
+            self.assertIsNotNone(master_props["sourceBadge"])
+            self.assertEqual(master_props["sourceBadge"]["sourceName"], "AeroTime")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

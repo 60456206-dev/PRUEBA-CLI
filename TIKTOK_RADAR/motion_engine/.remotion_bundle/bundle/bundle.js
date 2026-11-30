@@ -2,7 +2,7 @@
 /******/ 	"use strict";
 /******/ 	var __webpack_modules__ = ({
 
-/***/ 223
+/***/ 3138
 (__unused_webpack_module, __unused_webpack___webpack_exports__, __webpack_require__) {
 
 
@@ -8858,7 +8858,1276 @@ const Editorial25DReceipt = ({
   ));
 };
 
+;// ./src/Editorial25DStoryBeat.tsx
+
+
+
+const Editorial25DStoryBeat = ({
+  shotId = "SH02",
+  kicker = "SECUENCIA DOCUMENTAL",
+  headline = "RECONSTRUCCI\xD3N DEL CASO",
+  narrativeExcerpt = "Los sistemas de respaldo operan bajo m\xE1rgenes dise\xF1ados para contener cualquier desviaci\xF3n antes de que escale.",
+  visualAction = "ESCENA DE CONTEXTO OPERATIVO",
+  actNumber = 2,
+  sceneTheme = "aviation",
+  punchIn = false,
+  accentColor = "#E5A93C",
+  alertColor = "#E63946",
+  sourceStamp = "ARCHIVO EDITORIAL"
+}) => {
+  const frame = (0,esm.useCurrentFrame)();
+  const { fps, durationInFrames } = (0,esm.useVideoConfig)();
+  const headSpring = (0,esm.spring)({
+    frame,
+    fps,
+    config: { damping: 16, mass: 0.85, stiffness: 110 }
+  });
+  const headY = (0,esm.interpolate)(headSpring, [0, 1], [22, 0]);
+  const headOpacity = (0,esm.interpolate)(frame, [0, 12], [0, 1], {
+    extrapolateRight: "clamp"
+  });
+  const camProgress = (0,esm.interpolate)(
+    frame,
+    [0, Math.max(1, durationInFrames - 1)],
+    [0, 1],
+    {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+      easing: esm.Easing.inOut(esm.Easing.quad)
+    }
+  );
+  const baseZoom = punchIn ? 1.04 : 0.96;
+  const endZoom = punchIn ? 1.13 : 1.05;
+  const stageZoom = (0,esm.interpolate)(camProgress, [0, 1], [baseZoom, endZoom]);
+  const stagePanX = (0,esm.interpolate)(camProgress, [0, 1], [-8, 10]);
+  const stagePanY = (0,esm.interpolate)(camProgress, [0, 1], [10, -14]);
+  const tiltX = (0,esm.interpolate)(camProgress, [0, 1], [7, 11]);
+  const cardSpring = (0,esm.spring)({
+    frame: Math.max(0, frame - 8),
+    fps,
+    config: { damping: 15, mass: 0.9, stiffness: 100 }
+  });
+  const cardSlideY = (0,esm.interpolate)(cardSpring, [0, 1], [48, 0]);
+  const cleanExcerpt = (narrativeExcerpt || "").trim();
+  const excerptSize = cleanExcerpt.length > 145 ? 25 : cleanExcerpt.length > 95 ? 28 : 32;
+  const renderThemeDiorama = () => {
+    const pulse = 0.5 + 0.5 * Math.sin(frame * 0.14);
+    const sweep = (0,esm.interpolate)(camProgress, [0, 1], [0, 1]);
+    if (sceneTheme === "cyber") {
+      return /* @__PURE__ */ react.createElement("svg", { width: "760", height: "310", viewBox: "0 0 760 310" }, /* @__PURE__ */ react.createElement("rect", { width: "760", height: "310", rx: "14", fill: "#101520" }), [110, 250, 390, 530, 650].map((nx, idx) => {
+        const ny = idx % 2 === 0 ? 115 : 195;
+        const active = idx === 2 || idx === 3;
+        return /* @__PURE__ */ react.createElement("g", { key: nx }, idx > 0 && /* @__PURE__ */ react.createElement(
+          "line",
+          {
+            x1: idx === 1 ? 110 : [110, 250, 390, 530][idx - 1],
+            y1: (idx - 1) % 2 === 0 ? 115 : 195,
+            x2: nx,
+            y2: ny,
+            stroke: active ? alertColor : accentColor,
+            strokeWidth: "2.8",
+            strokeDasharray: "8 6",
+            strokeDashoffset: -frame * 1.8,
+            opacity: 0.78
+          }
+        ), /* @__PURE__ */ react.createElement(
+          "circle",
+          {
+            cx: nx,
+            cy: ny,
+            r: active ? 22 + pulse * 5 : 15,
+            fill: "none",
+            stroke: active ? alertColor : accentColor,
+            strokeWidth: "2.2",
+            opacity: 0.45
+          }
+        ), /* @__PURE__ */ react.createElement(
+          "circle",
+          {
+            cx: nx,
+            cy: ny,
+            r: active ? 9 : 7,
+            fill: active ? alertColor : "#EFE5CE"
+          }
+        ));
+      }), /* @__PURE__ */ react.createElement(
+        "line",
+        {
+          x1: 60,
+          y1: 262,
+          x2: 60 + 640 * sweep,
+          y2: 262,
+          stroke: accentColor,
+          strokeWidth: "3"
+        }
+      ));
+    }
+    if (sceneTheme === "hardware") {
+      return /* @__PURE__ */ react.createElement("svg", { width: "760", height: "310", viewBox: "0 0 760 310" }, /* @__PURE__ */ react.createElement("rect", { width: "760", height: "310", rx: "14", fill: "#0F1520" }), /* @__PURE__ */ react.createElement(
+        "circle",
+        {
+          cx: "380",
+          cy: "155",
+          r: "112",
+          fill: "rgba(56, 189, 248, 0.08)",
+          stroke: accentColor,
+          strokeWidth: "2.5"
+        }
+      ), [-60, -20, 20, 60].map((offset) => /* @__PURE__ */ react.createElement("g", { key: offset }, /* @__PURE__ */ react.createElement(
+        "line",
+        {
+          x1: 275,
+          y1: 155 + offset,
+          x2: 485,
+          y2: 155 + offset,
+          stroke: "rgba(239, 229, 206, 0.25)",
+          strokeWidth: "1.4"
+        }
+      ), /* @__PURE__ */ react.createElement(
+        "line",
+        {
+          x1: 380 + offset,
+          y1: 50,
+          x2: 380 + offset,
+          y2: 260,
+          stroke: "rgba(239, 229, 206, 0.25)",
+          strokeWidth: "1.4"
+        }
+      ))), /* @__PURE__ */ react.createElement(
+        "rect",
+        {
+          x: 344,
+          y: 119,
+          width: 72,
+          height: 72,
+          rx: 8,
+          fill: "rgba(245, 158, 11, 0.22)",
+          stroke: alertColor,
+          strokeWidth: 2.6
+        }
+      ), /* @__PURE__ */ react.createElement(
+        "line",
+        {
+          x1: 220,
+          y1: 55 + sweep * 200,
+          x2: 540,
+          y2: 55 + sweep * 200,
+          stroke: accentColor,
+          strokeWidth: "2.4",
+          opacity: 0.85
+        }
+      ));
+    }
+    if (sceneTheme === "space") {
+      const shipX = 120 + sweep * 490;
+      const shipY = 225 - Math.sin(sweep * Math.PI) * 125;
+      return /* @__PURE__ */ react.createElement("svg", { width: "760", height: "310", viewBox: "0 0 760 310" }, /* @__PURE__ */ react.createElement("rect", { width: "760", height: "310", rx: "14", fill: "#0D101B" }), /* @__PURE__ */ react.createElement(
+        "path",
+        {
+          d: "M 90 250 Q 380 45 670 190",
+          fill: "none",
+          stroke: "rgba(239, 229, 206, 0.28)",
+          strokeWidth: "2.2",
+          strokeDasharray: "7 7"
+        }
+      ), /* @__PURE__ */ react.createElement(
+        "path",
+        {
+          d: "M 90 250 Q 380 45 670 190",
+          fill: "none",
+          stroke: accentColor,
+          strokeWidth: "3.5",
+          strokeDasharray: "680",
+          strokeDashoffset: 680 * (1 - sweep)
+        }
+      ), /* @__PURE__ */ react.createElement("circle", { cx: "635", cy: "182", r: "34", fill: "#1F293D", stroke: accentColor, strokeWidth: "2" }), /* @__PURE__ */ react.createElement("circle", { cx: shipX, cy: shipY, r: 8 + pulse * 3, fill: alertColor }));
+    }
+    const planeX = 135 + sweep * 470;
+    const planeY = 175 - Math.sin(sweep * Math.PI) * 44;
+    return /* @__PURE__ */ react.createElement("svg", { width: "760", height: "310", viewBox: "0 0 760 310" }, /* @__PURE__ */ react.createElement("rect", { width: "760", height: "310", rx: "14", fill: "#101622" }), /* @__PURE__ */ react.createElement(
+      "path",
+      {
+        d: "M 0 235 Q 190 195 380 228 T 760 212 L 760 310 L 0 310 Z",
+        fill: "#1B2434"
+      }
+    ), /* @__PURE__ */ react.createElement(
+      "path",
+      {
+        d: "M 0 264 Q 240 232 470 258 T 760 246 L 760 310 L 0 310 Z",
+        fill: "#263246"
+      }
+    ), /* @__PURE__ */ react.createElement(
+      "path",
+      {
+        d: "M 105 192 Q 380 96 655 166",
+        fill: "none",
+        stroke: "rgba(239, 229, 206, 0.26)",
+        strokeWidth: "2",
+        strokeDasharray: "8 6"
+      }
+    ), /* @__PURE__ */ react.createElement(
+      "path",
+      {
+        d: "M 105 192 Q 380 96 655 166",
+        fill: "none",
+        stroke: accentColor,
+        strokeWidth: "3.4",
+        strokeDasharray: "620",
+        strokeDashoffset: 620 * (1 - sweep)
+      }
+    ), /* @__PURE__ */ react.createElement(
+      "circle",
+      {
+        cx: planeX,
+        cy: planeY,
+        r: 16 + pulse * 5,
+        fill: "none",
+        stroke: alertColor,
+        strokeWidth: "2",
+        opacity: 0.55
+      }
+    ), /* @__PURE__ */ react.createElement("circle", { cx: planeX, cy: planeY, r: "7", fill: "#F8F3E8" }));
+  };
+  return /* @__PURE__ */ react.createElement(TactilePaperStage, { accentColor: "rgba(229, 169, 60, 0.14)" }, /* @__PURE__ */ react.createElement(
+    EditorialHeadline,
+    {
+      kicker: `${kicker} \xB7 ACTO 0${Math.max(1, Math.min(4, actNumber))}`,
+      headline,
+      accentColor,
+      translateY: headY,
+      opacity: headOpacity,
+      top: 214
+    }
+  ), /* @__PURE__ */ react.createElement(
+    "div",
+    {
+      style: {
+        position: "absolute",
+        top: "396px",
+        left: "56px",
+        width: "784px",
+        height: "745px",
+        perspective: "1350px"
+      }
+    },
+    /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          width: "100%",
+          height: "100%",
+          transform: `translate3d(${stagePanX.toFixed(2)}px, ${(stagePanY + cardSlideY).toFixed(2)}px, 0) scale(${stageZoom.toFixed(4)}) rotateX(${tiltX.toFixed(2)}deg)`,
+          transformOrigin: "center center"
+        }
+      },
+      /* @__PURE__ */ react.createElement(
+        "div",
+        {
+          style: {
+            width: "760px",
+            height: "310px",
+            borderRadius: "16px",
+            overflow: "hidden",
+            border: "2px solid rgba(239, 229, 206, 0.22)",
+            boxShadow: "0 22px 44px rgba(0, 0, 0, 0.62)",
+            marginBottom: "22px",
+            position: "relative"
+          }
+        },
+        renderThemeDiorama(),
+        /* @__PURE__ */ react.createElement(
+          "div",
+          {
+            style: {
+              position: "absolute",
+              top: "16px",
+              left: "18px",
+              padding: "5px 12px",
+              borderRadius: "6px",
+              backgroundColor: "rgba(11, 14, 20, 0.84)",
+              border: `1.5px solid ${accentColor}`,
+              color: accentColor,
+              fontSize: "15px",
+              fontWeight: 800,
+              letterSpacing: "1.4px"
+            }
+          },
+          shotId.toUpperCase(),
+          " \xB7 ",
+          sourceStamp.toUpperCase()
+        )
+      ),
+      /* @__PURE__ */ react.createElement(
+        DeckledPaperCutout,
+        {
+          width: 760,
+          height: 365,
+          rotationDeg: -0.9,
+          paperColor: "#F3EAD6",
+          seed: 31 + actNumber * 7
+        },
+        /* @__PURE__ */ react.createElement(
+          "div",
+          {
+            style: {
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              height: "100%",
+              padding: "8px 14px 12px 14px",
+              boxSizing: "border-box"
+            }
+          },
+          /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement(
+            "div",
+            {
+              style: {
+                fontSize: "17px",
+                fontWeight: 800,
+                letterSpacing: "1.6px",
+                color: alertColor,
+                textTransform: "uppercase",
+                marginBottom: "10px"
+              }
+            },
+            visualAction
+          ), /* @__PURE__ */ react.createElement(
+            "div",
+            {
+              style: {
+                height: "2px",
+                width: "100%",
+                backgroundColor: "rgba(21, 25, 32, 0.18)",
+                marginBottom: "16px"
+              }
+            }
+          ), /* @__PURE__ */ react.createElement(
+            "div",
+            {
+              style: {
+                fontSize: `${excerptSize}px`,
+                fontWeight: 800,
+                lineHeight: 1.32,
+                color: "#161A22"
+              }
+            },
+            cleanExcerpt
+          )),
+          /* @__PURE__ */ react.createElement(
+            "div",
+            {
+              style: {
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                paddingTop: "10px",
+                borderTop: "1.5px dashed rgba(21, 25, 32, 0.22)",
+                fontSize: "16px",
+                fontWeight: 800,
+                letterSpacing: "1.3px",
+                color: "#4A463D"
+              }
+            },
+            /* @__PURE__ */ react.createElement("span", null, "SECUENCIA EDITORIAL 2.5D"),
+            /* @__PURE__ */ react.createElement("span", { style: { color: "#161A22" } }, shotId.toUpperCase())
+          )
+        )
+      )
+    )
+  ));
+};
+
+;// ./src/components/EditorialFlowClipStage.tsx
+
+
+const EditorialFlowClipStage = ({
+  mediaUrl,
+  mediaKind = "video",
+  rawDurationSec = 6,
+  startTrimSec = 0,
+  punchIn = false,
+  zoomDirection = "in",
+  accentColor = "#E5A93C"
+}) => {
+  const frame = (0,esm.useCurrentFrame)();
+  const { fps, durationInFrames } = (0,esm.useVideoConfig)();
+  const progress = (0,esm.interpolate)(
+    frame,
+    [0, Math.max(1, durationInFrames - 1)],
+    [0, 1],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+  );
+  let baseScale = 1.12;
+  let endScale = 1.19;
+  let driftX = 10 * Math.sin(Math.PI * progress);
+  let driftY = 16 - 34 * progress;
+  if (punchIn) {
+    baseScale = 1.24;
+    endScale = 1.32;
+    driftX = 10 * Math.sin(Math.PI * progress);
+    driftY = 18 - 36 * progress;
+  } else if (zoomDirection === "out") {
+    baseScale = 1.19;
+    endScale = 1.11;
+    driftX = -10 * Math.sin(Math.PI * progress);
+    driftY = -14 + 30 * progress;
+  }
+  const scale = (0,esm.interpolate)(progress, [0, 1], [baseScale, endScale]);
+  const rawFrames = Math.max(fps * 2, Math.round((rawDurationSec || 6) * fps));
+  const requestedTrim = Math.max(0, Math.round((startTrimSec || 0) * fps));
+  const safeTrimFrames = Math.min(
+    requestedTrim,
+    Math.max(0, rawFrames - Math.round(fps * 1.5))
+  );
+  const usableClipFrames = Math.max(24, rawFrames - safeTrimFrames);
+  const mediaStyle = {
+    width: "1080px",
+    height: "1920px",
+    objectFit: "cover",
+    transform: `translate3d(${driftX.toFixed(2)}px, ${driftY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`,
+    transformOrigin: "center center",
+    filter: "contrast(1.06) saturate(0.92) brightness(0.98)",
+    willChange: "transform"
+  };
+  const renderVideoElement = () => /* @__PURE__ */ react.createElement(
+    esm.OffthreadVideo,
+    {
+      src: mediaUrl,
+      muted: true,
+      startFrom: safeTrimFrames,
+      style: mediaStyle
+    }
+  );
+  const grainOffsetX = frame * 29 % 160;
+  const grainOffsetY = frame * 43 % 160;
+  return /* @__PURE__ */ react.createElement(
+    "div",
+    {
+      style: {
+        position: "relative",
+        width: "1080px",
+        height: "1920px",
+        backgroundColor: "#0B0E14",
+        overflow: "hidden"
+      }
+    },
+    mediaKind === "image" ? /* @__PURE__ */ react.createElement(esm.Img, { src: mediaUrl, style: mediaStyle }) : durationInFrames > usableClipFrames ? /* @__PURE__ */ react.createElement(esm.Loop, { durationInFrames: usableClipFrames }, renderVideoElement()) : renderVideoElement(),
+    /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          background: `linear-gradient(168deg, rgba(229, 169, 60, 0.06) 0%, rgba(14, 19, 28, 0.16) 65%, rgba(8, 10, 15, 0.34) 100%)`,
+          mixBlendMode: "soft-light"
+        }
+      }
+    ),
+    /* @__PURE__ */ react.createElement(
+      "svg",
+      {
+        width: "1080",
+        height: "1920",
+        viewBox: "0 0 1080 1920",
+        style: {
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          opacity: 0.24,
+          mixBlendMode: "overlay"
+        }
+      },
+      /* @__PURE__ */ react.createElement("defs", null, /* @__PURE__ */ react.createElement(
+        "pattern",
+        {
+          id: `flow-grain-${safeTrimFrames}`,
+          width: "160",
+          height: "160",
+          patternUnits: "userSpaceOnUse",
+          patternTransform: `translate(${grainOffsetX}, ${grainOffsetY})`
+        },
+        Array.from({ length: 36 }).map((_, idx) => {
+          const gx = idx * 37 % 154 + 3;
+          const gy = idx * 73 % 154 + 3;
+          const bright = idx % 2 === 0;
+          return /* @__PURE__ */ react.createElement(
+            "circle",
+            {
+              key: idx,
+              cx: gx,
+              cy: gy,
+              r: idx % 3 === 0 ? 1.2 : 0.85,
+              fill: bright ? "rgba(255,244,220,0.28)" : "rgba(10,14,20,0.32)"
+            }
+          );
+        })
+      )),
+      /* @__PURE__ */ react.createElement("rect", { width: "1080", height: "1920", fill: `url(#flow-grain-${safeTrimFrames})` })
+    ),
+    /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          background: "radial-gradient(ellipse at 50% 44%, transparent 50%, rgba(5, 7, 11, 0.56) 86%, rgba(2, 4, 7, 0.86) 100%)"
+        }
+      }
+    ),
+    /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          height: "3px",
+          background: `linear-gradient(90deg, transparent 0%, ${accentColor}55 45%, transparent 100%)`,
+          pointerEvents: "none"
+        }
+      }
+    )
+  );
+};
+
+;// ./src/components/EditorialKineticCaptions.tsx
+
+
+
+const TONE_COLORS = {
+  white: "#FFFDF8",
+  yellow: "#FFE500",
+  cyan: "#38BDF8",
+  crimson: "#FF5A67"
+};
+const EditorialKineticCaptions = ({
+  bursts,
+  safeBottomPx = 545
+}) => {
+  const frame = (0,esm.useCurrentFrame)();
+  const { fps } = (0,esm.useVideoConfig)();
+  const currentSec = frame / fps;
+  if (!bursts || bursts.length === 0) {
+    return null;
+  }
+  const activeBurst = bursts.find(
+    (b) => currentSec >= b.startSec && currentSec < b.endSec
+  );
+  if (!activeBurst || !activeBurst.words || activeBurst.words.length === 0) {
+    return null;
+  }
+  const localFrame = Math.max(0, Math.round((currentSec - activeBurst.startSec) * fps));
+  const popSpring = (0,esm.spring)({
+    frame: localFrame,
+    fps,
+    config: { damping: 14, mass: 0.55, stiffness: 210 }
+  });
+  const popScale = (0,esm.interpolate)(popSpring, [0, 1], [0.88, 1]);
+  const fadeOutFrames = Math.max(
+    0,
+    Math.round((activeBurst.endSec - currentSec) * fps)
+  );
+  const opacity = (0,esm.interpolate)(fadeOutFrames, [0, 2], [0.45, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp"
+  });
+  const joinedLen = activeBurst.words.map((w) => w.text || "").join(" ").trim().length;
+  const fontSize = joinedLen > 24 ? 50 : joinedLen > 17 ? 57 : 64;
+  return /* @__PURE__ */ react.createElement(
+    "div",
+    {
+      style: {
+        position: "absolute",
+        left: "65px",
+        width: "845px",
+        bottom: `${safeBottomPx}px`,
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        pointerEvents: "none",
+        fontFamily: "'Montserrat Black', 'Montserrat', sans-serif",
+        zIndex: 60
+      }
+    },
+    /* @__PURE__ */ react.createElement("style", null, EDITORIAL_FONT_FACE_CSS),
+    /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "center",
+          alignItems: "baseline",
+          columnGap: "22px",
+          rowGap: "8px",
+          textAlign: "center",
+          transform: `scale(${popScale.toFixed(4)})`,
+          opacity,
+          padding: "8px 18px",
+          borderRadius: "16px",
+          background: "radial-gradient(ellipse at center, rgba(6, 9, 15, 0.52) 0%, rgba(6, 9, 15, 0.0) 80%)"
+        }
+      },
+      activeBurst.words.map((w, idx) => {
+        const isSpeakingNow = currentSec >= w.startSec - 0.03 && currentSec <= w.endSec + 0.06;
+        const baseTone = w.tone || "white";
+        const fillColor = TONE_COLORS[baseTone] || (isSpeakingNow ? "#FFE500" : TONE_COLORS.white);
+        const wordScale = isSpeakingNow ? 1.05 : 1;
+        return /* @__PURE__ */ react.createElement(
+          "span",
+          {
+            key: `${idx}-${w.text}`,
+            style: {
+              display: "inline-block",
+              fontSize: `${fontSize}px`,
+              fontWeight: 900,
+              lineHeight: 1.12,
+              letterSpacing: "1.1px",
+              textTransform: "uppercase",
+              color: fillColor,
+              WebkitTextStroke: "11px #06080D",
+              paintOrder: "stroke fill",
+              textShadow: "0 6px 18px rgba(0, 0, 0, 0.92), 0 2px 4px rgba(0, 0, 0, 0.95)",
+              transform: `scale(${wordScale})`
+            }
+          },
+          w.text
+        );
+      })
+    )
+  );
+};
+
+;// ./src/components/EditorialSourceBadge.tsx
+
+
+
+function resolveBadgePalette(genre) {
+  const g = (genre || "").toUpperCase();
+  if (g.includes("G2") || g.includes("CIBER") || g.includes("CYBER")) {
+    return { border: "rgba(230, 57, 70, 0.88)", tagBg: "#B4141E" };
+  }
+  if (g.includes("G4") || g.includes("ESPACIO") || g.includes("SPACE")) {
+    return { border: "rgba(255, 183, 3, 0.88)", tagBg: "#7823B4" };
+  }
+  if (g.includes("G3") || g.includes("HARDWARE") || g.includes("IA") || g.includes("ROBOT")) {
+    return { border: "rgba(244, 162, 97, 0.88)", tagBg: "#C84B28" };
+  }
+  return { border: "rgba(229, 169, 60, 0.88)", tagBg: "#C32A20" };
+}
+const EditorialSourceBadge = ({
+  sourceName,
+  genre = "G1",
+  startSec,
+  endSec
+}) => {
+  const frame = (0,esm.useCurrentFrame)();
+  const { fps } = (0,esm.useVideoConfig)();
+  const tSec = frame / fps;
+  if (!sourceName || tSec < startSec || tSec > endSec) {
+    return null;
+  }
+  const inFrames = Math.max(0, Math.round((tSec - startSec) * fps));
+  const enterSpring = (0,esm.spring)({
+    frame: inFrames,
+    fps,
+    config: { damping: 16, mass: 0.75, stiffness: 130 }
+  });
+  const slideX = (0,esm.interpolate)(enterSpring, [0, 1], [-28, 0]);
+  const fadeIn = (0,esm.interpolate)(tSec, [startSec, startSec + 0.28], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp"
+  });
+  const fadeOut = (0,esm.interpolate)(tSec, [Math.max(startSec + 0.3, endSec - 0.3), endSec], [1, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp"
+  });
+  const opacity = Math.min(fadeIn, fadeOut);
+  const palette = resolveBadgePalette(genre);
+  const cleanSource = sourceName.trim().toUpperCase();
+  const displaySource = cleanSource.length > 34 ? `${cleanSource.slice(0, 32)}...` : cleanSource;
+  return /* @__PURE__ */ react.createElement(
+    "div",
+    {
+      style: {
+        position: "absolute",
+        top: "168px",
+        left: "68px",
+        width: "740px",
+        padding: "12px 18px 14px 18px",
+        borderRadius: "12px",
+        backgroundColor: "rgba(14, 18, 26, 0.90)",
+        border: `2px solid ${palette.border}`,
+        boxShadow: "0 14px 32px rgba(0, 0, 0, 0.55)",
+        transform: `translate3d(${slideX.toFixed(2)}px, 0, 0)`,
+        opacity,
+        pointerEvents: "none",
+        fontFamily: "'Montserrat', sans-serif",
+        zIndex: 55,
+        boxSizing: "border-box"
+      }
+    },
+    /* @__PURE__ */ react.createElement("style", null, EDITORIAL_FONT_FACE_CSS),
+    /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          display: "flex",
+          alignItems: "center",
+          gap: "12px",
+          marginBottom: "6px"
+        }
+      },
+      /* @__PURE__ */ react.createElement(
+        "span",
+        {
+          style: {
+            backgroundColor: palette.tagBg,
+            color: "#FFFFFF",
+            fontSize: "15px",
+            fontWeight: 800,
+            letterSpacing: "1.1px",
+            padding: "4px 10px",
+            borderRadius: "6px"
+          }
+        },
+        "\u2022 FUENTE VERIFICADA"
+      ),
+      /* @__PURE__ */ react.createElement(
+        "span",
+        {
+          style: {
+            color: "#CDDAEB",
+            fontSize: "15px",
+            fontWeight: 700,
+            letterSpacing: "1.2px"
+          }
+        },
+        "COBERTURA OFICIAL"
+      )
+    ),
+    /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          color: "#F8F3E8",
+          fontSize: "26px",
+          fontWeight: 800,
+          letterSpacing: "0.6px",
+          lineHeight: 1.15
+        }
+      },
+      displaySource
+    )
+  );
+};
+
+;// ./src/TikTokRadarMaster.tsx
+
+
+
+
+
+
+
+
+
+
+
+const BeatFadeWrapper = ({
+  fadeInFrames,
+  zIndex,
+  children
+}) => {
+  const frame = (0,esm.useCurrentFrame)();
+  const opacity = fadeInFrames > 0 ? (0,esm.interpolate)(frame, [0, fadeInFrames], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp"
+  }) : 1;
+  return /* @__PURE__ */ react.createElement(
+    "div",
+    {
+      style: {
+        position: "absolute",
+        inset: 0,
+        opacity,
+        zIndex
+      }
+    },
+    children
+  );
+};
+function renderBeatContent(beat, defaultAccent) {
+  const props = beat.componentProps || {};
+  if (beat.renderKind === "flow_video" && beat.mediaUrl) {
+    return /* @__PURE__ */ react.createElement(
+      EditorialFlowClipStage,
+      {
+        mediaUrl: beat.mediaUrl,
+        mediaKind: "video",
+        rawDurationSec: beat.rawDurationSec || 6,
+        startTrimSec: beat.startTrimSec || 0,
+        punchIn: Boolean(beat.punchIn),
+        zoomDirection: beat.zoomDirection || "in",
+        accentColor: String(props.accentColor || defaultAccent)
+      }
+    );
+  }
+  if (beat.renderKind === "flow_image" && beat.mediaUrl) {
+    return /* @__PURE__ */ react.createElement(
+      EditorialFlowClipStage,
+      {
+        mediaUrl: beat.mediaUrl,
+        mediaKind: "image",
+        punchIn: Boolean(beat.punchIn),
+        zoomDirection: beat.zoomDirection || "in",
+        accentColor: String(props.accentColor || defaultAccent)
+      }
+    );
+  }
+  if (beat.renderKind === "remotion_graphic") {
+    switch (beat.compositionId) {
+      case "Editorial25DMap":
+        return /* @__PURE__ */ react.createElement(Editorial25DMap, { ...props });
+      case "Editorial25DDiagram":
+        return /* @__PURE__ */ react.createElement(Editorial25DDiagram, { ...props });
+      case "Editorial25DReceipt":
+        return /* @__PURE__ */ react.createElement(Editorial25DReceipt, { ...props });
+      case "Editorial25DOutro":
+        return /* @__PURE__ */ react.createElement(Editorial25DOutro, { ...props });
+      case "Editorial25DStoryBeat":
+        return /* @__PURE__ */ react.createElement(Editorial25DStoryBeat, { ...props });
+      case "Editorial25DFactSheet":
+      default:
+        return /* @__PURE__ */ react.createElement(Editorial25DFactSheet, { ...props });
+    }
+  }
+  return /* @__PURE__ */ react.createElement(
+    Editorial25DStoryBeat,
+    {
+      shotId: beat.shotId,
+      punchIn: Boolean(beat.punchIn),
+      ...props
+    }
+  );
+}
+const TikTokRadarMaster = ({
+  beats = [],
+  captionBursts = [],
+  sourceBadge = null,
+  accentColor = "#E5A93C"
+}) => {
+  const { fps, durationInFrames } = (0,esm.useVideoConfig)();
+  const DISSOLVE_FRAMES = 7;
+  return /* @__PURE__ */ react.createElement(
+    "div",
+    {
+      style: {
+        position: "relative",
+        width: "1080px",
+        height: "1920px",
+        backgroundColor: "#0B0E14",
+        overflow: "hidden"
+      }
+    },
+    beats.map((beat, idx) => {
+      const fromFrame = idx === 0 ? 0 : Math.max(0, Math.round(beat.startSec * fps));
+      const rawNextFrame = idx + 1 < beats.length ? Math.max(fromFrame + 1, Math.round(beats[idx + 1].startSec * fps)) : durationInFrames;
+      const nextIsDissolve = idx + 1 < beats.length && beats[idx + 1].transitionIn === "dissolve";
+      const tailFrames = nextIsDissolve ? DISSOLVE_FRAMES : 0;
+      const seqDuration = Math.max(
+        1,
+        Math.min(durationInFrames - fromFrame, rawNextFrame - fromFrame + tailFrames)
+      );
+      const fadeInFrames = idx > 0 && beat.transitionIn === "dissolve" ? DISSOLVE_FRAMES : 0;
+      return /* @__PURE__ */ react.createElement(
+        esm.Sequence,
+        {
+          key: `${beat.beatId}-${idx}`,
+          from: fromFrame,
+          durationInFrames: seqDuration,
+          name: `${beat.beatId}_${beat.shotId}`
+        },
+        /* @__PURE__ */ react.createElement(BeatFadeWrapper, { fadeInFrames, zIndex: idx + 1 }, renderBeatContent(beat, accentColor))
+      );
+    }),
+    sourceBadge && sourceBadge.sourceName ? /* @__PURE__ */ react.createElement(
+      EditorialSourceBadge,
+      {
+        sourceName: sourceBadge.sourceName,
+        genre: sourceBadge.genre,
+        startSec: sourceBadge.startSec,
+        endSec: sourceBadge.endSec
+      }
+    ) : null,
+    /* @__PURE__ */ react.createElement(EditorialKineticCaptions, { bursts: captionBursts, safeBottomPx: 545 })
+  );
+};
+
+;// ./src/EditorialCover916.tsx
+
+
+
+const EditorialCover916 = ({
+  bgImageUrl = "",
+  badgeLabel = "AVIACI\xD3N \xB7 AN\xC1LISIS",
+  accentColor = "#E5A93C",
+  headlineLines = [
+    { text: "EL GIRO", color: "#FFFFFF" },
+    { text: "QUE EVIT\xD3", color: "#FFE500" },
+    { text: "EL COLAPSO", color: "#FFFFFF" }
+  ]
+}) => {
+  const longestLen = Math.max(
+    1,
+    ...headlineLines.map((ln) => (ln.text || "").trim().length)
+  );
+  const titleFontSize = longestLen > 16 ? 62 : longestLen > 13 ? 74 : longestLen > 10 ? 84 : 92;
+  const startTop = headlineLines.length >= 3 ? 676 : 728;
+  return /* @__PURE__ */ react.createElement(
+    "div",
+    {
+      style: {
+        position: "relative",
+        width: "1080px",
+        height: "1920px",
+        backgroundColor: "#080B12",
+        overflow: "hidden",
+        fontFamily: "'Montserrat Black', 'Montserrat', sans-serif"
+      }
+    },
+    /* @__PURE__ */ react.createElement("style", null, EDITORIAL_FONT_FACE_CSS),
+    bgImageUrl ? /* @__PURE__ */ react.createElement(
+      esm.Img,
+      {
+        src: bgImageUrl,
+        style: {
+          position: "absolute",
+          inset: 0,
+          width: "1080px",
+          height: "1920px",
+          objectFit: "cover"
+        }
+      }
+    ) : /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          position: "absolute",
+          inset: 0,
+          background: `radial-gradient(circle at 50% 42%, ${accentColor}33 0%, rgba(18, 25, 38, 0.88) 46%, #070A10 92%)`
+        }
+      }
+    ),
+    /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          position: "absolute",
+          inset: 0,
+          background: "linear-gradient(180deg, rgba(6, 12, 24, 0.84) 0%, rgba(8, 11, 18, 0.22) 22%, rgba(8, 11, 18, 0.72) 42%, rgba(8, 11, 18, 0.72) 56%, rgba(8, 11, 18, 0.24) 74%, rgba(6, 12, 24, 0.88) 100%)"
+        }
+      }
+    ),
+    /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          position: "absolute",
+          inset: 0,
+          background: "radial-gradient(ellipse 92% 34% at 50% 45%, rgba(8, 11, 18, 0.56) 0%, rgba(8, 11, 18, 0.0) 100%)"
+        }
+      }
+    ),
+    /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          position: "absolute",
+          top: "614px",
+          left: "90px",
+          right: "90px",
+          textAlign: "center",
+          fontSize: "23px",
+          fontWeight: 800,
+          letterSpacing: "2.4px",
+          color: accentColor,
+          textTransform: "uppercase",
+          WebkitTextStroke: "5px #080B12",
+          paintOrder: "stroke fill",
+          textShadow: "0 4px 12px rgba(0, 0, 0, 0.9)"
+        }
+      },
+      badgeLabel
+    ),
+    /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          position: "absolute",
+          top: `${startTop}px`,
+          left: "90px",
+          right: "90px",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "8px",
+          textAlign: "center"
+        }
+      },
+      headlineLines.map((line, idx) => /* @__PURE__ */ react.createElement(
+        "div",
+        {
+          key: `${idx}-${line.text}`,
+          style: {
+            fontSize: `${titleFontSize}px`,
+            fontWeight: 900,
+            lineHeight: 1.14,
+            letterSpacing: "1.2px",
+            color: line.color || "#FFFFFF",
+            textTransform: "uppercase",
+            WebkitTextStroke: "14px #080B12",
+            paintOrder: "stroke fill",
+            textShadow: "6px 8px 18px rgba(0, 0, 0, 0.92)"
+          }
+        },
+        line.text
+      ))
+    )
+  );
+};
+
+;// ./src/PersonajeGenjutsuMaster.tsx
+
+
+
+const PersonajeGenjutsuMaster = ({
+  kf1ImageUrl = "",
+  kf2ImageUrl = "",
+  i2vVideoUrl = "",
+  cueSec = 5.5,
+  transitionDurSec = 0.42,
+  subtitleBursts = [],
+  marginBottomPx = 340
+}) => {
+  const frame = (0,esm.useCurrentFrame)();
+  const { fps, durationInFrames } = (0,esm.useVideoConfig)();
+  const tSec = frame / fps;
+  const totalSec = Math.max(1, durationInFrames / fps);
+  const preLead = 0.18;
+  let blend = 0;
+  let pulse = 0;
+  let aberrationPx = 0;
+  let shakeX = 0;
+  let shakeY = 0;
+  if (tSec >= cueSec - preLead && tSec < cueSec) {
+    const preProgress = (tSec - (cueSec - preLead)) / preLead;
+    pulse = 0.22 * preProgress;
+    aberrationPx = 4 * preProgress;
+  } else if (tSec >= cueSec && tSec <= cueSec + transitionDurSec) {
+    const u = (tSec - cueSec) / Math.max(0.08, transitionDurSec);
+    blend = u * u * (3 - 2 * u);
+    pulse = Math.sin(Math.PI * u);
+    aberrationPx = 18 * pulse;
+    const damp = Math.exp(-4.2 * u);
+    shakeX = Math.sin(tSec * 92) * 10 * damp;
+    shakeY = Math.cos(tSec * 78) * 7 * damp;
+  } else if (tSec > cueSec + transitionDurSec) {
+    blend = 1;
+  }
+  const camScale = 1.012 + 0.024 * (tSec / totalSec) + 0.022 * pulse;
+  const breathX = Math.sin(tSec * 1.35) * 2.6 + shakeX;
+  const breathY = Math.cos(tSec * 1.05) * 2.2 + shakeY;
+  const baseTransform = `translate3d(${breathX.toFixed(2)}px, ${breathY.toFixed(2)}px, 0) scale(${camScale.toFixed(4)})`;
+  const activeBurst = subtitleBursts.find(
+    (b) => tSec >= b.startSec && tSec < b.endSec
+  );
+  return /* @__PURE__ */ react.createElement(
+    "div",
+    {
+      style: {
+        position: "relative",
+        width: "1080px",
+        height: "1920px",
+        backgroundColor: "#050608",
+        overflow: "hidden",
+        fontFamily: "'Montserrat Black', 'Montserrat', sans-serif"
+      }
+    },
+    /* @__PURE__ */ react.createElement("style", null, EDITORIAL_FONT_FACE_CSS),
+    i2vVideoUrl ? /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          position: "absolute",
+          inset: 0,
+          transform: baseTransform,
+          filter: blend > 0.02 ? `contrast(${(1 + 0.1 * blend).toFixed(3)}) saturate(${(1 + 0.14 * blend).toFixed(3)})` : void 0
+        }
+      },
+      /* @__PURE__ */ react.createElement(
+        esm.OffthreadVideo,
+        {
+          src: i2vVideoUrl,
+          muted: true,
+          style: {
+            width: "1080px",
+            height: "1920px",
+            objectFit: "cover"
+          }
+        }
+      ),
+      blend > 0.01 && /* @__PURE__ */ react.createElement(
+        "div",
+        {
+          style: {
+            position: "absolute",
+            inset: 0,
+            background: "radial-gradient(ellipse at 50% 38%, rgba(190, 22, 38, 0.20) 0%, rgba(120, 8, 22, 0.46) 72%, rgba(18, 2, 6, 0.72) 100%)",
+            opacity: blend,
+            mixBlendMode: "multiply"
+          }
+        }
+      )
+    ) : /* @__PURE__ */ react.createElement(react.Fragment, null, kf1ImageUrl && blend < 0.999 && /* @__PURE__ */ react.createElement(
+      esm.Img,
+      {
+        src: kf1ImageUrl,
+        style: {
+          position: "absolute",
+          inset: 0,
+          width: "1080px",
+          height: "1920px",
+          objectFit: "cover",
+          transform: baseTransform
+        }
+      }
+    ), kf2ImageUrl && blend > 1e-3 && /* @__PURE__ */ react.createElement(
+      esm.Img,
+      {
+        src: kf2ImageUrl,
+        style: {
+          position: "absolute",
+          inset: 0,
+          width: "1080px",
+          height: "1920px",
+          objectFit: "cover",
+          transform: baseTransform,
+          opacity: blend
+        }
+      }
+    )),
+    aberrationPx > 0.4 && (kf2ImageUrl || kf1ImageUrl) ? /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement(
+      esm.Img,
+      {
+        src: kf2ImageUrl || kf1ImageUrl,
+        style: {
+          position: "absolute",
+          inset: 0,
+          width: "1080px",
+          height: "1920px",
+          objectFit: "cover",
+          transform: `translate3d(${(breathX + aberrationPx).toFixed(1)}px, ${breathY.toFixed(1)}px, 0) scale(${(camScale * 1.012).toFixed(4)})`,
+          opacity: Math.min(0.46, pulse * 0.52),
+          mixBlendMode: "screen",
+          filter: "hue-rotate(-18deg) saturate(1.8)",
+          pointerEvents: "none"
+        }
+      }
+    ), /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          background: `radial-gradient(circle at 50% 40%, rgba(235, 38, 56, ${(0.34 * pulse).toFixed(3)}) 0%, rgba(150, 12, 26, ${(0.22 * pulse).toFixed(3)}) 48%, rgba(0, 0, 0, 0) 82%)`,
+          mixBlendMode: "screen"
+        }
+      }
+    )) : null,
+    activeBurst && activeBurst.words.length > 0 ? /* @__PURE__ */ react.createElement(
+      PersonajeBurstOverlay,
+      {
+        burst: activeBurst,
+        currentSec: tSec,
+        fps,
+        marginBottomPx
+      }
+    ) : null
+  );
+};
+const PersonajeBurstOverlay = ({ burst, currentSec, fps, marginBottomPx }) => {
+  const localFrames = Math.max(0, Math.round((currentSec - burst.startSec) * fps));
+  const pop = (0,esm.spring)({
+    frame: localFrames,
+    fps,
+    config: { damping: 14, mass: 0.55, stiffness: 215 }
+  });
+  const scale = (0,esm.interpolate)(pop, [0, 1], [0.88, 1]);
+  const isAct2 = burst.act >= 2;
+  const highlightColor = isAct2 ? "#FF5C5A" : "#FFDC46";
+  const lengths = burst.words.map(
+    (w) => w.text.replace(/[^\p{L}\p{N}]/gu, "").length
+  );
+  const maxLen = Math.max(0, ...lengths);
+  const hiIdx = maxLen >= 4 ? lengths.indexOf(maxLen) : Math.max(0, burst.words.length - 1);
+  return /* @__PURE__ */ react.createElement(
+    "div",
+    {
+      style: {
+        position: "absolute",
+        left: "55px",
+        right: "55px",
+        bottom: `${marginBottomPx}px`,
+        display: "flex",
+        justifyContent: "center",
+        pointerEvents: "none",
+        zIndex: 50
+      }
+    },
+    /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "center",
+          gap: "14px",
+          textAlign: "center",
+          transform: `scale(${scale.toFixed(4)})`
+        }
+      },
+      burst.words.map((w, idx) => /* @__PURE__ */ react.createElement(
+        "span",
+        {
+          key: `${idx}-${w.text}`,
+          style: {
+            fontSize: "64px",
+            fontWeight: 900,
+            lineHeight: 1.12,
+            letterSpacing: "1px",
+            textTransform: "uppercase",
+            color: idx === hiIdx ? highlightColor : "#FFFFFF",
+            WebkitTextStroke: "11px #0A0C10",
+            paintOrder: "stroke fill",
+            textShadow: "0 6px 18px rgba(0, 0, 0, 0.92)"
+          }
+        },
+        w.text
+      ))
+    )
+  );
+};
+
 ;// ./src/Root.tsx
+
+
+
+
 
 
 
@@ -8874,6 +10143,93 @@ const Editorial25DReceipt = ({
 
 const Root = () => {
   return /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement(
+    esm.Composition,
+    {
+      id: "TikTokRadarMaster",
+      component: TikTokRadarMaster,
+      durationInFrames: 1488,
+      fps: 24,
+      width: 1080,
+      height: 1920,
+      calculateMetadata: ({ props }) => {
+        const customProps = props;
+        if (customProps.durationInFrames && customProps.durationInFrames >= 24) {
+          return { durationInFrames: Math.round(customProps.durationInFrames) };
+        }
+        if (customProps.totalDurationSec && customProps.totalDurationSec >= 1) {
+          return { durationInFrames: Math.max(24, Math.round(customProps.totalDurationSec * 24)) };
+        }
+        return { durationInFrames: 1488 };
+      },
+      defaultProps: {
+        durationInFrames: 1488,
+        totalDurationSec: 62,
+        beats: [
+          {
+            beatId: "B01",
+            shotId: "SH01",
+            startSec: 0,
+            durationSec: 4,
+            transitionIn: "cut",
+            renderKind: "remotion_graphic",
+            compositionId: "Editorial25DMap",
+            componentProps: {
+              kicker: "CORREDOR A\xC9REO",
+              headline: "DESV\xCDO PREVENTIVO EN RUTA",
+              markerIcon: "plane",
+              origin: { name: "MADRID", code: "MAD", lon: -3.7038, lat: 40.4168 },
+              highlightCountries: ["Spain"]
+            }
+          }
+        ],
+        captionBursts: [],
+        sourceBadge: null,
+        accentColor: "#E5A93C"
+      }
+    }
+  ), /* @__PURE__ */ react.createElement(
+    esm.Composition,
+    {
+      id: "PersonajeGenjutsuMaster",
+      component: PersonajeGenjutsuMaster,
+      durationInFrames: 288,
+      fps: 24,
+      width: 1080,
+      height: 1920,
+      calculateMetadata: ({ props }) => {
+        const customProps = props;
+        return { durationInFrames: Math.max(24, Math.round(customProps.durationInFrames || 288)) };
+      },
+      defaultProps: {
+        durationInFrames: 288,
+        kf1ImageUrl: "",
+        kf2ImageUrl: "",
+        i2vVideoUrl: "",
+        cueSec: 5.5,
+        transitionDurSec: 0.42,
+        subtitleBursts: [],
+        marginBottomPx: 340
+      }
+    }
+  ), /* @__PURE__ */ react.createElement(
+    esm.Still,
+    {
+      id: "EditorialCover916",
+      component: EditorialCover916,
+      width: 1080,
+      height: 1920,
+      defaultProps: {
+        bgImageUrl: "",
+        badgeLabel: "AVIACI\xD3N \xB7 AN\xC1LISIS",
+        accentColor: "#E5A93C",
+        headlineLines: [
+          { text: "EL GIRO", color: "#FFFFFF" },
+          { text: "QUE EVIT\xD3", color: "#FFE500" },
+          { text: "EL COLAPSO", color: "#FFFFFF" }
+        ]
+      }
+    }
+  ), /* @__PURE__ */ react.createElement(
     esm.Composition,
     {
       id: "Editorial25DMap",
@@ -9015,6 +10371,33 @@ const Root = () => {
   ), /* @__PURE__ */ react.createElement(
     esm.Composition,
     {
+      id: "Editorial25DStoryBeat",
+      component: Editorial25DStoryBeat,
+      durationInFrames: 120,
+      fps: 24,
+      width: 1080,
+      height: 1920,
+      calculateMetadata: ({ props }) => {
+        const customProps = props;
+        return { durationInFrames: customProps.durationInFrames || 120 };
+      },
+      defaultProps: {
+        shotId: "SH02",
+        kicker: "SECUENCIA DOCUMENTAL",
+        headline: "RECONSTRUCCI\xD3N DEL CASO",
+        narrativeExcerpt: "Los sistemas de respaldo operan bajo m\xE1rgenes dise\xF1ados para contener cualquier desviaci\xF3n antes de que escale.",
+        visualAction: "ESCENA DE CONTEXTO OPERATIVO",
+        actNumber: 2,
+        sceneTheme: "aviation",
+        punchIn: false,
+        accentColor: "#E5A93C",
+        alertColor: "#E63946",
+        sourceStamp: "ARCHIVO EDITORIAL"
+      }
+    }
+  ), /* @__PURE__ */ react.createElement(
+    esm.Composition,
+    {
       id: "VeritasiumAltimeter",
       component: VeritasiumAltimeter,
       durationInFrames: 120,
@@ -9120,19 +10503,15 @@ const Root = () => {
         return { durationInFrames: customProps.durationInFrames || 120 };
       },
       defaultProps: {
-        title: "DESGLOSE DE ARQUITECTURA CR\xCDTICA",
-        subtitle: "ESQUEMA DE COMPONENTES Y VECTORES DE FALLO",
-        componentA: "MECANISMO DE CONTROL PRIMARIO",
-        statusA: "VULNERABILIDAD AISLADA",
-        metricA: "98.4% INTEGRIDAD",
-        componentB: "BUS DE TRANSMISI\xD3N PRINCIPAL",
-        statusB: "REDUNDANCIA ACTIVA",
-        metricB: "CANAL DUAL 100%",
-        componentC: "SISTEMA DE MITIGACI\xD3N DE EMERGENCIA",
-        statusC: "OPERACI\xD3N NORMAL",
-        metricC: "TIEMPO RESPUESTA 42ms",
-        blueprintTag: "BLUEPRINT T\xC9CNICO V3 \xB7 AUDITOR\xCDA",
-        theme: "aviation"
+        title: "ARQUITECTURA Y ESQUEMA T\xC9CNICO",
+        subtitle: "AN\xC1LISIS DE SUBSISTEMAS Y SUPERFICIES CR\xCDTICAS",
+        primaryLabel: "SISTEMA PRIMARIO",
+        primaryValue: "INTEGRIDAD ESTRUCTURAL VERIFICADA",
+        secondaryLabel: "PROTOCOLO DE CONTROL",
+        secondaryValue: "REDUNDANCIA OPERATIVA ACTIVA",
+        blueprintTag: "ESQUEMA T\xC9CNICO \xB7 SH03",
+        sourceTag: "DOCUMENTACI\xD3N OFICIAL",
+        theme: "universal"
       }
     }
   ), /* @__PURE__ */ react.createElement(
@@ -9149,12 +10528,9 @@ const Root = () => {
         return { durationInFrames: customProps.durationInFrames || 144 };
       },
       defaultProps: {
-        title: "CONCLUSI\xD3N Y PRIMEROS PRINCIPIOS",
-        subtitle: "LECCI\xD3N T\xC9CNICA \xB7 SISTEMAS COMPLEJOS Y RESILIENCIA",
-        quote: "La tecnolog\xEDa avanzada no elimina la incertidumbre: dise\xF1a sistemas capaces de sobrevivir a ella.",
-        takeaway: "INGENIO Y RESILIENCIA ANTE LO IMPREVISTO",
-        sourceTag: "AUDITOR\xCDA T\xC9CNICA VERIFICADA \xB7 TIKTOK RADAR",
-        theme: "aviation"
+        quote: "La frontera tecnol\xF3gica no espera permisos: redefine cada sistema cr\xEDtico en tiempo real.",
+        takeaway: "AN\xC1LISIS DOCUMENTAL VERIFICADO",
+        sourceTag: "COBERTURA OFICIAL \xB7 TIKTOK RADAR"
       }
     }
   ));
@@ -50725,7 +52101,7 @@ addSequenceStackTraces(Folder);
 /******/ 	
 /******/ 	/* webpack/runtime/getFullHash */
 /******/ 	(() => {
-/******/ 		__webpack_require__.h = () => ("363ad2da70e8c4b8")
+/******/ 		__webpack_require__.h = () => ("6f59c3eb842cd12c")
 /******/ 	})();
 /******/ 	
 /******/ 	/* webpack/runtime/global */
@@ -50921,7 +52297,7 @@ addSequenceStackTraces(Folder);
 /******/ 	// This entry module is referenced by other modules so it can't be inlined
 /******/ 	__webpack_require__(6507);
 /******/ 	__webpack_require__(3999);
-/******/ 	__webpack_require__(223);
+/******/ 	__webpack_require__(3138);
 /******/ 	__webpack_require__(3610);
 /******/ 	var __webpack_exports__ = __webpack_require__(3482);
 /******/ 	

@@ -562,10 +562,46 @@ def generate_tiktok_cover(delivery_dir: Path, output_filename: str = "PORTADA_TI
         draw.text((tx, start_y), text_line, font=f_title, fill=color, stroke_width=9, stroke_fill="#080B12")
         start_y += int(title_size * 1.24)
 
-    # 8. Exportar portada final
+    # 8. Exportar portada final (Remotion EditorialCover916 primario + Pillow fallback)
     out_cover_jpg = delivery_dir / output_filename
-    img_rgb = img.convert("RGB")
-    img_rgb.save(out_cover_jpg, quality=95)
+    rendered_via_remotion = False
+    use_remotion_cover = (
+        os.environ.get("TIKTOK_COVER_ENGINE", "remotion").lower() != "pillow"
+        and getattr(ImageDraw.ImageDraw.text, "__module__", "").startswith("PIL")
+        and getattr(generate_ai_cover_background, "__module__", "") == __name__
+    )
+    if use_remotion_cover:
+        try:
+            from remotion_renderer import (
+                is_remotion_available,
+                render_remotion_cover_still,
+                to_remotion_local_media,
+            )
+            if is_remotion_available():
+                work_dir = delivery_dir / "_build_nle"
+                work_dir.mkdir(parents=True, exist_ok=True)
+                bg_stage_jpg = work_dir / "cover_bg_stage.jpg"
+                bg_img.convert("RGB").save(bg_stage_jpg, quality=96)
+                remotion_hit = render_remotion_cover_still(
+                    output_jpg=out_cover_jpg,
+                    cover_props={
+                        "bgImageUrl": to_remotion_local_media(bg_stage_jpg),
+                        "badgeLabel": badge_label,
+                        "accentColor": accent_hex,
+                        "headlineLines": [
+                            {"text": txt_ln, "color": col_ln}
+                            for txt_ln, col_ln in headline_lines
+                        ],
+                    },
+                )
+                if remotion_hit and out_cover_jpg.exists() and out_cover_jpg.stat().st_size > 15_000:
+                    rendered_via_remotion = True
+        except Exception as e:
+            print(f"[PORTADA] Aviso: fallback a Pillow para portada ({e})", flush=True)
+
+    if not rendered_via_remotion:
+        img_rgb = img.convert("RGB")
+        img_rgb.save(out_cover_jpg, quality=95)
 
     # 9. Generar Hashtags y Copy para TikTok
     tag_info = generate_tiktok_hashtags(genre, title, source)

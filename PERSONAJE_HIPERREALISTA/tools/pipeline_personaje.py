@@ -218,6 +218,146 @@ def generate_personaje_ass(
     return out_ass
 
 
+def build_personaje_remotion_bursts(
+    word_boundaries: List[Dict[str, Any]],
+    cue_sec: float,
+    config: Optional[Dict[str, Any]] = None,
+) -> List[Dict[str, Any]]:
+    """
+    Construye ráfagas estructuradas aisladas por acto (Acto 1 -> Acto 2 sin cruzar `cue_sec`)
+    para la composición `PersonajeGenjutsuMaster` en Remotion.
+    """
+    cfg = config or load_character_config()
+    scfg = cfg.get("subtitles", {})
+    max_words = max(1, int(scfg.get("max_words_per_burst", 3)))
+    clean_words = [w for w in (word_boundaries or []) if str(w.get("text", "")).strip()]
+
+    bursts: List[List[Dict[str, Any]]] = []
+    cur_burst: List[Dict[str, Any]] = []
+    for w in clean_words:
+        if cur_burst:
+            prev = cur_burst[-1]
+            act_changed = w.get("act") is not None and prev.get("act") is not None and w.get("act") != prev.get("act")
+            crosses_cue = float(prev["start"]) < cue_sec <= float(w["start"])
+            gap = float(w["start"]) - float(prev["end"])
+            prev_ends_sentence = str(prev["text"]).strip().endswith((".", "?", "!"))
+            if len(cur_burst) >= max_words or act_changed or crosses_cue or gap >= 0.28 or prev_ends_sentence:
+                bursts.append(cur_burst)
+                cur_burst = []
+        cur_burst.append(w)
+    if cur_burst:
+        bursts.append(cur_burst)
+
+    out: List[Dict[str, Any]] = []
+    for chunk in bursts:
+        start_s = round(float(chunk[0]["start"]), 3)
+        end_s = round(max(start_s + 0.18, float(chunk[-1]["end"])), 3)
+        act_num = 2 if ((chunk[0].get("act") == 2) or (start_s >= cue_sec)) else 1
+        words_payload = []
+        for w in chunk:
+            clean_t = re.sub(r"[^\w\sáéíóúüñÁÉÍÓÚÜÑ¿?¡!.,…-]", "", str(w["text"]).upper()).strip()
+            if clean_t:
+                words_payload.append({
+                    "text": clean_t,
+                    "startSec": round(float(w["start"]), 3),
+                    "endSec": round(max(float(w["start"]) + 0.06, float(w["end"])), 3),
+                    "act": act_num,
+                })
+        if words_payload:
+            out.append({
+                "startSec": start_s,
+                "endSec": end_s,
+                "act": act_num,
+                "words": words_payload,
+            })
+    return out
+
+
+def render_personaje_via_remotion(
+    out_mp4: Path,
+    kf1_path: Path,
+    kf2_path: Path,
+    duration_sec: float,
+    cue_sec: float,
+    audio_path: Optional[Path],
+    subtitle_bursts: List[Dict[str, Any]],
+    i2v_clean_video: Optional[Path] = None,
+    fps: int = 24,
+    crf: int = 16,
+    maxrate: str = "12M",
+    bufsize: str = "24M",
+    margin_bottom_px: int = 340,
+) -> Optional[Path]:
+    """
+    Renderiza la composición `PersonajeGenjutsuMaster` en Remotion preservando los poros
+    (vía PNG sin pérdida en keyframes o vídeo I2V ya restaurado por separación de frecuencias)
+    y muxea el audio masterizado -14.0 LUFS.
+    """
+    radar_tools = REPO_ROOT / "TIKTOK_RADAR" / "tools"
+    if str(radar_tools) not in sys.path:
+        sys.path.insert(0, str(radar_tools))
+    try:
+        from remotion_renderer import (  # type: ignore
+            is_remotion_available,
+            render_personaje_remotion_video,
+            to_remotion_local_media,
+        )
+    except Exception:
+        return None
+
+    if not is_remotion_available():
+        return None
+
+    work_dir = out_mp4.parent / "_remotion_personaje"
+    work_dir.mkdir(parents=True, exist_ok=True)
+    kf1_png = work_dir / "kf1_916_lossless.png"
+    kf2_png = work_dir / "kf2_916_lossless.png"
+    fit_vertical_cover(Image.open(kf1_path).convert("RGB"), 1080, 1920).save(kf1_png, format="PNG")
+    fit_vertical_cover(Image.open(kf2_path).convert("RGB"), 1080, 1920).save(kf2_png, format="PNG")
+
+    props: Dict[str, Any] = {
+        "durationInFrames": max(24, int(round(duration_sec * fps))),
+        "kf1ImageUrl": to_remotion_local_media(kf1_png),
+        "kf2ImageUrl": to_remotion_local_media(kf2_png),
+        "i2vVideoUrl": to_remotion_local_media(i2v_clean_video) if (i2v_clean_video and i2v_clean_video.exists()) else "",
+        "cueSec": round(cue_sec, 3),
+        "transitionDurSec": 0.42,
+        "subtitleBursts": subtitle_bursts,
+        "marginBottomPx": int(margin_bottom_px),
+    }
+
+    visual_mp4 = work_dir / "remotion_personaje_visual.mp4"
+    rendered = render_personaje_remotion_video(
+        output_mp4=visual_mp4,
+        personaje_props=props,
+        concurrency=2,
+        crf=14,
+    )
+    if not rendered or not visual_mp4.exists() or visual_mp4.stat().st_size < 20_000:
+        return None
+
+    # Añadir grano CMOS sutil + cap de bitrate broadcast + audio -14.0 LUFS sin tocar el audio
+    cmd = ["ffmpeg", "-y", "-i", str(visual_mp4)]
+    if audio_path and audio_path.exists():
+        cmd.extend(["-i", str(audio_path)])
+    cmd.extend([
+        "-vf", "noise=alls=2:allf=t,format=yuv420p",
+        "-map", "0:v:0",
+    ])
+    if audio_path and audio_path.exists():
+        cmd.extend(["-map", "1:a:0", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"])
+    cmd.extend([
+        "-t", f"{duration_sec:.3f}",
+        "-r", str(fps),
+        "-c:v", "libx264", "-profile:v", "high", "-preset", "medium",
+        "-crf", str(crf), "-maxrate", maxrate, "-bufsize", bufsize,
+        "-movflags", "+faststart",
+        str(out_mp4),
+    ])
+    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return out_mp4 if out_mp4.exists() else None
+
+
 def export_i2v_lipsync_pack(
     out_dir: Path,
     kf1_path: Path,
@@ -506,6 +646,7 @@ def run_personaje_pipeline(
     include_subtitles: bool = True,
     export_i2v_only: bool = False,
     preflight_only: bool = False,
+    render_engine: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Ejecuta de principio a fin el pipeline de Candidato C sin errores."""
     cfg = load_character_config()
@@ -544,11 +685,13 @@ def run_personaje_pipeline(
         include_music=include_music,
     )
 
-    # 3. Subtítulos Kinetic ASS opcionales
+    # 3. Subtítulos Kinetic (estructurados para Remotion + ASS de respaldo)
     ass_path: Optional[Path] = None
+    remotion_sub_bursts: List[Dict[str, Any]] = []
     if include_subtitles:
         wb = json.loads(Path(speech["word_boundaries_path"]).read_text(encoding="utf-8"))
         ass_path = generate_personaje_ass(wb, target_dir / "SUBTITULOS_PERSONAJE.ass", cue_sec, cfg)
+        remotion_sub_bursts = build_personaje_remotion_bursts(wb, cue_sec, cfg)
 
     # 4. Paquete I2V / Lip-Sync listo para Flow, fal.ai, HeyGen o GPU
     source_keyframe = kf3_path if (framing == "medium" and kf3_path and kf3_path.exists()) else kf1_path
@@ -601,48 +744,115 @@ def run_personaje_pipeline(
         else:
             raise ValueError(f"Proveedor --studio-lipsync desconocido: {studio_lipsync}")
 
-    # 5B. Renderizado de vídeo (I2V restaurado sin texture sticking o Preview local sincronizado)
+    # 5B. Renderizado de vídeo (Remotion `PersonajeGenjutsuMaster` primario + fallback NumPy/FFmpeg)
     maxrate = str(vcfg.get("maxrate", "12M"))
     bufsize = str(vcfg.get("bufsize", "24M"))
+    chosen_engine = (render_engine or str(vcfg.get("render_engine", "remotion"))).lower().strip()
+    margin_v = int(cfg.get("subtitles", {}).get("margin_v", 340))
+    rendered_engine_used = "numpy_ffmpeg"
+
     if effective_input_video is not None:
         final_mp4 = target_dir / "CANDIDATO_C_GENJUTSU_I2V_FINAL.mp4"
-        process_i2v_video_with_pore_restoration(
-            input_video=effective_input_video,
-            kf1_path=source_keyframe,
-            kf2_path=kf2_path,
-            out_mp4=final_mp4,
-            cue_sec=cue_sec,
-            audio_path=Path(mix["master_wav"]),
-            subtitle_path=ass_path,
-            fps=int(vcfg["fps"]),
-            crf=int(vcfg["crf"]),
-            preset=str(vcfg["preset"]),
-            grain_sigma=float(vcfg["temporal_grain_sigma"]),
-            pore_strength=float(vcfg["pore_restoration_strength"]),
-            transition_window_sec=float(vcfg["transition_window_sec"]),
-            maxrate=maxrate,
-            bufsize=bufsize,
-        )
+        remotion_done = False
+        if chosen_engine in ("auto", "remotion"):
+            # Primero restaurar micro-poros sobre el clip en movimiento (sin quemar ASS ni transición aún)
+            clean_pores_mp4 = target_dir / "_i2v_pores_clean.mp4"
+            process_i2v_video_with_pore_restoration(
+                input_video=effective_input_video,
+                kf1_path=source_keyframe,
+                kf2_path=kf2_path,
+                out_mp4=clean_pores_mp4,
+                cue_sec=9999.0,
+                audio_path=None,
+                subtitle_path=None,
+                fps=int(vcfg["fps"]),
+                crf=14,
+                preset="veryfast",
+                grain_sigma=0.4,
+                pore_strength=float(vcfg["pore_restoration_strength"]),
+                transition_window_sec=0.1,
+                maxrate=maxrate,
+                bufsize=bufsize,
+            )
+            rem_hit = render_personaje_via_remotion(
+                out_mp4=final_mp4,
+                kf1_path=source_keyframe,
+                kf2_path=kf2_path,
+                duration_sec=float(mix["duration_sec"]),
+                cue_sec=cue_sec,
+                audio_path=Path(mix["master_wav"]),
+                subtitle_bursts=remotion_sub_bursts,
+                i2v_clean_video=clean_pores_mp4,
+                fps=int(vcfg["fps"]),
+                crf=int(vcfg["crf"]),
+                maxrate=maxrate,
+                bufsize=bufsize,
+                margin_bottom_px=margin_v,
+            )
+            if rem_hit is not None:
+                remotion_done = True
+                rendered_engine_used = "remotion_personaje_v1"
+
+        if not remotion_done:
+            process_i2v_video_with_pore_restoration(
+                input_video=effective_input_video,
+                kf1_path=source_keyframe,
+                kf2_path=kf2_path,
+                out_mp4=final_mp4,
+                cue_sec=cue_sec,
+                audio_path=Path(mix["master_wav"]),
+                subtitle_path=ass_path,
+                fps=int(vcfg["fps"]),
+                crf=int(vcfg["crf"]),
+                preset=str(vcfg["preset"]),
+                grain_sigma=float(vcfg["temporal_grain_sigma"]),
+                pore_strength=float(vcfg["pore_restoration_strength"]),
+                transition_window_sec=float(vcfg["transition_window_sec"]),
+                maxrate=maxrate,
+                bufsize=bufsize,
+            )
         mode = f"studio_{studio_lipsync}" if studio_lipsync != "none" else "i2v_restore"
     else:
         final_mp4 = target_dir / "PRUEBA_01_LOCAL_PREVIEW.mp4"
-        render_genjutsu_master_video(
-            kf1_path=source_keyframe,
-            kf2_path=kf2_path,
-            out_mp4=final_mp4,
-            duration_sec=float(mix["duration_sec"]),
-            fps=int(vcfg["fps"]),
-            cue_sec=cue_sec,
-            transition_window_sec=float(vcfg["transition_window_sec"]),
-            audio_path=Path(mix["master_wav"]),
-            subtitle_path=ass_path,
-            crf=int(vcfg["crf"]),
-            preset=str(vcfg["preset"]),
-            grain_sigma=float(vcfg["temporal_grain_sigma"]),
-            pore_strength=0.0,
-            maxrate=maxrate,
-            bufsize=bufsize,
-        )
+        remotion_done = False
+        if chosen_engine in ("auto", "remotion"):
+            rem_hit = render_personaje_via_remotion(
+                out_mp4=final_mp4,
+                kf1_path=source_keyframe,
+                kf2_path=kf2_path,
+                duration_sec=float(mix["duration_sec"]),
+                cue_sec=cue_sec,
+                audio_path=Path(mix["master_wav"]),
+                subtitle_bursts=remotion_sub_bursts,
+                i2v_clean_video=None,
+                fps=int(vcfg["fps"]),
+                crf=int(vcfg["crf"]),
+                maxrate=maxrate,
+                bufsize=bufsize,
+                margin_bottom_px=margin_v,
+            )
+            if rem_hit is not None:
+                remotion_done = True
+                rendered_engine_used = "remotion_personaje_v1"
+
+        if not remotion_done:
+            render_genjutsu_master_video(
+                kf1_path=source_keyframe,
+                kf2_path=kf2_path,
+                out_mp4=final_mp4,
+                duration_sec=float(mix["duration_sec"]),
+                fps=int(vcfg["fps"]),
+                cue_sec=cue_sec,
+                transition_window_sec=float(vcfg["transition_window_sec"]),
+                audio_path=Path(mix["master_wav"]),
+                subtitle_path=ass_path,
+                crf=int(vcfg["crf"]),
+                preset=str(vcfg["preset"]),
+                grain_sigma=float(vcfg["temporal_grain_sigma"]),
+                pore_strength=0.0,
+                maxrate=maxrate,
+                bufsize=bufsize,
+            )
         mode = "local_preview"
 
     # 6. Auditoría QC + Contact Sheet
@@ -659,6 +869,7 @@ def run_personaje_pipeline(
     result.update(
         {
             "mode": mode,
+            "render_engine": rendered_engine_used,
             "final_mp4": str(final_mp4),
             "qc": qc,
         }
@@ -694,7 +905,14 @@ def main() -> None:
     )
     parser.add_argument("--public-audio-url", type=str, default=None, help="URL HTTPS pública del audio (requerida para HeyGen)")
     parser.add_argument("--no-music", action="store_true", help="Omitir cama musical")
-    parser.add_argument("--no-subtitles", action="store_true", help="No quemar subtítulos ASS en el vídeo")
+    parser.add_argument("--no-subtitles", action="store_true", help="No quemar subtítulos en el vídeo")
+    parser.add_argument(
+        "--render-engine",
+        type=str,
+        default=None,
+        choices=["auto", "remotion", "numpy_ffmpeg"],
+        help="Motor de composición: 'remotion' (PersonajeGenjutsuMaster primario) o 'numpy_ffmpeg' (respaldo)",
+    )
     parser.add_argument("--export-i2v-only", action="store_true", help="Generar audio + I2V_PACK sin renderizar preview")
     parser.add_argument("--preflight-only", action="store_true", help="Solo comprobar requisitos y salir")
     args = parser.parse_args()
@@ -714,6 +932,7 @@ def main() -> None:
         include_subtitles=not args.no_subtitles,
         export_i2v_only=args.export_i2v_only,
         preflight_only=args.preflight_only,
+        render_engine=args.render_engine,
     )
     print(json.dumps(res, indent=2, ensure_ascii=False))
 

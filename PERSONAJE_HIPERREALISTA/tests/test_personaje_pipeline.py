@@ -381,6 +381,28 @@ class TestPersonajeV2Upgrade(unittest.TestCase):
             self.assertEqual(got_hg, out_hg)
             self.assertTrue(out_hg.exists())
 
+    def test_remotion_personaje_bursts_isolate_acts_and_config_default(self):
+        from PERSONAJE_HIPERREALISTA.tools.pipeline_personaje import build_personaje_remotion_bursts
+
+        cfg = load_character_config()
+        self.assertEqual(cfg["video"]["render_engine"], "remotion")
+        self.assertEqual(cfg["video"]["fallback_engine"], "numpy_ffmpeg")
+
+        words = [
+            {"act": 1, "text": "¿Crees", "start": 0.20, "end": 0.55},
+            {"act": 1, "text": "que", "start": 0.56, "end": 0.78},
+            {"act": 1, "text": "ves?", "start": 0.80, "end": 1.15},
+            {"act": 2, "text": "Bienvenido", "start": 2.10, "end": 2.55},
+            {"act": 2, "text": "al", "start": 2.56, "end": 2.72},
+            {"act": 2, "text": "Genjutsu.", "start": 2.74, "end": 3.30},
+        ]
+        bursts = build_personaje_remotion_bursts(words, cue_sec=1.75, config=cfg)
+        self.assertEqual(len(bursts), 2)
+        self.assertEqual(bursts[0]["act"], 1)
+        self.assertEqual(bursts[1]["act"], 2)
+        self.assertLess(bursts[0]["endSec"], 1.75)
+        self.assertGreaterEqual(bursts[1]["startSec"], 1.75)
+
 
 if __name__ == "__main__":
     unittest.main()

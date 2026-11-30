@@ -26,6 +26,12 @@ TOOLS_DIR = Path(__file__).resolve().parent
 ROOT_DIR = TOOLS_DIR.parent
 MOTION_ENGINE_DIR = ROOT_DIR / "motion_engine"
 BATCH_WORKER_JS = MOTION_ENGINE_DIR / "render_batch.mjs"
+LOCAL_MEDIA_PREFIX = "__LOCAL_MEDIA__:"
+
+
+def to_remotion_local_media(path: Path) -> str:
+    """Convierte una ruta local en token seguro resuelto por el servidor HTTP de render_batch.mjs."""
+    return f"{LOCAL_MEDIA_PREFIX}{Path(path).resolve()}"
 
 THEME_VISUALS: Dict[str, Dict[str, str]] = {
     "aviation": {
@@ -68,13 +74,29 @@ def is_remotion_available() -> bool:
     return (MOTION_ENGINE_DIR / "package.json").exists()
 
 
+_DANGLING_TAIL_WORDS = {
+    "a", "al", "con", "contra", "de", "del", "desde", "durante", "e", "el",
+    "en", "entre", "hacia", "hasta", "la", "las", "lo", "los", "ni", "o",
+    "para", "pero", "por", "que", "se", "según", "sin", "sobre", "su", "sus",
+    "tras", "u", "un", "una", "unas", "unos", "y",
+    "at", "by", "for", "from", "in", "into", "of", "on", "or", "the", "to", "with",
+}
+
+
 def truncate_clean(text: str, max_len: int) -> str:
-    """Recorta texto respetando límites de palabra sin cortar palabras a la mitad."""
+    """Recorta texto respetando límites de palabra sin cortar palabras ni dejar preposiciones colgando."""
     clean = " ".join((text or "").split()).strip()
     if len(clean) <= max_len:
         return clean
     cut = clean[:max_len].rsplit(" ", 1)[0].strip()
-    return cut if len(cut) >= int(max_len * 0.55) else clean[:max_len].strip()
+    base = cut if len(cut) >= int(max_len * 0.55) else clean[:max_len].strip()
+    tokens = base.split()
+    while len(tokens) > 2 and tokens[-1].strip(".,;:¡!¿?-").lower() in _DANGLING_TAIL_WORDS:
+        candidate = " ".join(tokens[:-1]).strip()
+        if len(candidate) < int(max_len * 0.45):
+            break
+        tokens.pop()
+    return " ".join(tokens).strip(" ,;:-")
 
 
 def _resolve_genre_theme(genre: str) -> str:
@@ -352,6 +374,26 @@ def build_category_props(
             "rightLabel", "rightValue", "rightRatio",
             "sourceStamp", "bottomTakeaway", "accentColor", "alertColor",
         }
+    elif comp_id == "Editorial25DStoryBeat":
+        props = {
+            "durationInFrames": duration_frames,
+            "shotId": str(ex.get("shotId") or "SH02").upper()[:10],
+            "kicker": str(ex.get("kicker") or "SECUENCIA DOCUMENTAL").upper()[:36],
+            "headline": truncate_clean(ex.get("headline") or clean_title, 54).upper(),
+            "narrativeExcerpt": truncate_clean(str(ex.get("narrativeExcerpt") or subtitle or clean_sub), 175),
+            "visualAction": truncate_clean(str(ex.get("visualAction") or "RECONSTRUCCIÓN DOCUMENTAL"), 56).upper(),
+            "actNumber": int(ex.get("actNumber") or 2),
+            "sceneTheme": theme,
+            "punchIn": bool(ex.get("punchIn", False)),
+            "accentColor": vis["accentColor"],
+            "alertColor": vis["alertColor"],
+            "sourceStamp": truncate_clean(str(ex.get("sourceStamp") or ex.get("sourceTag") or "ARCHIVO EDITORIAL"), 28).upper(),
+        }
+        allowed = {
+            "durationInFrames", "shotId", "kicker", "headline", "narrativeExcerpt",
+            "visualAction", "actNumber", "sceneTheme", "punchIn",
+            "accentColor", "alertColor", "sourceStamp",
+        }
     elif comp_id == "Editorial25DOutro":
         props = {
             "durationInFrames": duration_frames,
@@ -411,20 +453,25 @@ def render_remotion_batch(
     if not jobs or not is_remotion_available() or not BATCH_WORKER_JS.exists():
         return results
 
+    job_items: List[Dict[str, Any]] = []
+    for j in jobs:
+        entry: Dict[str, Any] = {
+            "compositionId": j["compositionId"],
+            "outputLocation": str(j["outputLocation"]),
+            "inputProps": j.get("inputProps") or {},
+            "transparent": bool(j.get("transparent", False)),
+            "crf": int(j.get("crf", crf)),
+            "concurrency": int(j.get("concurrency", concurrency)),
+        }
+        for opt_key in ("kind", "imageFormat", "jpegQuality", "codec"):
+            if opt_key in j and j[opt_key] is not None:
+                entry[opt_key] = j[opt_key]
+        job_items.append(entry)
+
     payload = {
         "concurrency": concurrency,
         "gl": gl,
-        "jobs": [
-            {
-                "compositionId": j["compositionId"],
-                "outputLocation": str(j["outputLocation"]),
-                "inputProps": j.get("inputProps") or {},
-                "transparent": bool(j.get("transparent", False)),
-                "crf": int(j.get("crf", crf)),
-                "concurrency": int(j.get("concurrency", concurrency)),
-            }
-            for j in jobs
-        ],
+        "jobs": job_items,
     }
 
     batch_file = tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8")
@@ -444,7 +491,8 @@ def render_remotion_batch(
                 print(line, flush=True)
         for j in jobs:
             out_p = Path(str(j["outputLocation"]))
-            if out_p.exists() and out_p.stat().st_size > 10_000:
+            min_bytes = 2_000 if j.get("kind") == "still" else 10_000
+            if out_p.exists() and out_p.stat().st_size > min_bytes:
                 results[str(out_p)] = out_p
         return results
     except Exception as e:
@@ -644,6 +692,103 @@ def render_category_motion_graphic(
         props=props,
         concurrency=2,
     )
+
+
+def render_remotion_master_episode(
+    output_mp4: Path,
+    master_props: Dict[str, Any],
+    concurrency: int = 2,
+    crf: int = 18,
+    timeout_sec: int = 900,
+) -> Optional[Path]:
+    """
+    Renderiza el episodio completo 9:16 (1080x1920 @ 24fps) en una sola pasada nativa
+    usando la composición NLE maestra `TikTokRadarMaster`.
+    """
+    if not is_remotion_available():
+        return None
+    out_file = Path(output_mp4).resolve()
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+    res = render_remotion_batch(
+        jobs=[
+            {
+                "compositionId": "TikTokRadarMaster",
+                "outputLocation": str(out_file),
+                "inputProps": master_props,
+                "crf": crf,
+                "concurrency": concurrency,
+                "imageFormat": "jpeg",
+                "jpegQuality": 92,
+            }
+        ],
+        concurrency=concurrency,
+        crf=crf,
+        timeout_sec=timeout_sec,
+    )
+    return res.get(str(out_file))
+
+
+def render_remotion_cover_still(
+    output_jpg: Path,
+    cover_props: Dict[str, Any],
+    timeout_sec: int = 120,
+) -> Optional[Path]:
+    """
+    Renderiza la portada oficial 9:16 (1080x1920) mediante `<Still id='EditorialCover916'>`
+    reutilizando el bundle cacheado y el servidor local de medios.
+    """
+    if not is_remotion_available():
+        return None
+    out_file = Path(output_jpg).resolve()
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+    res = render_remotion_batch(
+        jobs=[
+            {
+                "kind": "still",
+                "compositionId": "EditorialCover916",
+                "outputLocation": str(out_file),
+                "inputProps": cover_props,
+                "imageFormat": "jpeg",
+                "jpegQuality": 95,
+            }
+        ],
+        concurrency=1,
+        timeout_sec=timeout_sec,
+    )
+    return res.get(str(out_file))
+
+
+def render_personaje_remotion_video(
+    output_mp4: Path,
+    personaje_props: Dict[str, Any],
+    concurrency: int = 2,
+    crf: int = 14,
+    timeout_sec: int = 480,
+) -> Optional[Path]:
+    """
+    Renderiza la composición `PersonajeGenjutsuMaster` con captura PNG sin pérdida
+    para preservar micro-poros biométricos antes de codificar en H.264 High Profile.
+    """
+    if not is_remotion_available():
+        return None
+    out_file = Path(output_mp4).resolve()
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+    res = render_remotion_batch(
+        jobs=[
+            {
+                "compositionId": "PersonajeGenjutsuMaster",
+                "outputLocation": str(out_file),
+                "inputProps": personaje_props,
+                "crf": crf,
+                "concurrency": concurrency,
+                "imageFormat": "png",
+            }
+        ],
+        concurrency=concurrency,
+        crf=crf,
+        timeout_sec=timeout_sec,
+    )
+    return res.get(str(out_file))
 
 
 if __name__ == "__main__":

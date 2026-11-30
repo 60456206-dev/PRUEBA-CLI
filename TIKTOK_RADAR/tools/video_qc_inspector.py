@@ -233,6 +233,7 @@ class VideoQCInspector:
             "hook_safezone_ok": None,
             "subtitle_events_count": 0,
             "cover_present": cover_file.exists(),
+            "render_engine": "ffmpeg_nle",
             "editorial_issues": [],
             "missing_flow_shots": [],
         }
@@ -259,6 +260,7 @@ class VideoQCInspector:
         if meta_file.exists():
             try:
                 meta = json.loads(meta_file.read_text(encoding="utf-8"))
+                safezone_qc["render_engine"] = str(meta.get("render_engine") or "ffmpeg_nle")
                 script_low = (meta.get("script") or "").lower()
                 if any(phrase in script_low for phrase in ["deja tus comentarios", "déjamelo en los comentarios", "comenta abajo"]):
                     safezone_qc["editorial_issues"].append("El guión contiene muletilla prohibida de pedir comentarios.")
@@ -357,7 +359,14 @@ class VideoQCInspector:
             score -= 5
         missing_flow = sz.get("missing_flow_shots", [])
         if missing_flow:
-            warnings.append(f"{len(missing_flow)} plano(s) Flow ausentes sustituidos por fallback HUD: {', '.join(missing_flow[:8])}.")
+            fb_label = (
+                "escena Remotion Editorial 2.5D"
+                if "remotion" in str(sz.get("render_engine") or "").lower()
+                else "fallback HUD"
+            )
+            warnings.append(
+                f"{len(missing_flow)} plano(s) Flow ausentes sustituidos por {fb_label}: {', '.join(missing_flow[:8])}."
+            )
 
         # Veredicto final
         score = max(0, min(100, score))

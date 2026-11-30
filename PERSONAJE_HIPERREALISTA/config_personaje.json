@@ -12,6 +12,8 @@
     "kf3_plano_medio": "03_character_sheet/KF3_PLANO_MEDIO_EXPLICANDO_50MM.jpg"
   },
   "video": {
+    "render_engine": "remotion",
+    "fallback_engine": "numpy_ffmpeg",
     "width": 1080,
     "height": 1920,
     "fps": 24,

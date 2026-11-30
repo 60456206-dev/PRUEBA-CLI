@@ -1,5 +1,5 @@
 import React from "react";
-import { Composition } from "remotion";
+import { Composition, Still } from "remotion";
 import { VeritasiumAltimeter, AltimeterProps } from "./VeritasiumAltimeter";
 import { VeritasiumTechChip, TechChipProps } from "./VeritasiumTechChip";
 import { VeritasiumCyberRadar, CyberRadarProps } from "./VeritasiumCyberRadar";
@@ -11,11 +11,107 @@ import { Editorial25DDiagram, Editorial25DDiagramProps } from "./Editorial25DDia
 import { Editorial25DFactSheet, Editorial25DFactSheetProps } from "./Editorial25DFactSheet";
 import { Editorial25DOutro, Editorial25DOutroProps } from "./Editorial25DOutro";
 import { Editorial25DReceipt, Editorial25DReceiptProps } from "./Editorial25DReceipt";
+import { Editorial25DStoryBeat, Editorial25DStoryBeatProps } from "./Editorial25DStoryBeat";
+import { TikTokRadarMaster, TikTokRadarMasterProps } from "./TikTokRadarMaster";
+import { EditorialCover916, EditorialCover916Props } from "./EditorialCover916";
+import {
+  PersonajeGenjutsuMaster,
+  PersonajeGenjutsuMasterProps,
+} from "./PersonajeGenjutsuMaster";
 
 export const Root: React.FC = () => {
   return (
     <>
-      {/* SUITE PRINCIPAL: ANIMACIÓN EDITORIAL 2.5D TÁCTIL */}
+      {/* ================================================================= */}
+      {/* COMPOSICIONES NLE MAESTRAS DE EPISODIO COMPLETO (100% REMOTION)   */}
+      {/* ================================================================= */}
+      <Composition
+        id="TikTokRadarMaster"
+        component={TikTokRadarMaster}
+        durationInFrames={1488}
+        fps={24}
+        width={1080}
+        height={1920}
+        calculateMetadata={({ props }) => {
+          const customProps = props as TikTokRadarMasterProps;
+          if (customProps.durationInFrames && customProps.durationInFrames >= 24) {
+            return { durationInFrames: Math.round(customProps.durationInFrames) };
+          }
+          if (customProps.totalDurationSec && customProps.totalDurationSec >= 1) {
+            return { durationInFrames: Math.max(24, Math.round(customProps.totalDurationSec * 24)) };
+          }
+          return { durationInFrames: 1488 };
+        }}
+        defaultProps={{
+          durationInFrames: 1488,
+          totalDurationSec: 62.0,
+          beats: [
+            {
+              beatId: "B01",
+              shotId: "SH01",
+              startSec: 0,
+              durationSec: 4.0,
+              transitionIn: "cut",
+              renderKind: "remotion_graphic",
+              compositionId: "Editorial25DMap",
+              componentProps: {
+                kicker: "CORREDOR AÉREO",
+                headline: "DESVÍO PREVENTIVO EN RUTA",
+                markerIcon: "plane",
+                origin: { name: "MADRID", code: "MAD", lon: -3.7038, lat: 40.4168 },
+                highlightCountries: ["Spain"],
+              },
+            },
+          ],
+          captionBursts: [],
+          sourceBadge: null,
+          accentColor: "#E5A93C",
+        }}
+      />
+
+      <Composition
+        id="PersonajeGenjutsuMaster"
+        component={PersonajeGenjutsuMaster}
+        durationInFrames={288}
+        fps={24}
+        width={1080}
+        height={1920}
+        calculateMetadata={({ props }) => {
+          const customProps = props as PersonajeGenjutsuMasterProps;
+          return { durationInFrames: Math.max(24, Math.round(customProps.durationInFrames || 288)) };
+        }}
+        defaultProps={{
+          durationInFrames: 288,
+          kf1ImageUrl: "",
+          kf2ImageUrl: "",
+          i2vVideoUrl: "",
+          cueSec: 5.5,
+          transitionDurSec: 0.42,
+          subtitleBursts: [],
+          marginBottomPx: 340,
+        }}
+      />
+
+      <Still
+        id="EditorialCover916"
+        component={EditorialCover916 as React.FC<EditorialCover916Props>}
+        width={1080}
+        height={1920}
+        defaultProps={{
+          bgImageUrl: "",
+          badgeLabel: "AVIACIÓN · ANÁLISIS",
+          accentColor: "#E5A93C",
+          headlineLines: [
+            { text: "EL GIRO", color: "#FFFFFF" },
+            { text: "QUE EVITÓ", color: "#FFE500" },
+            { text: "EL COLAPSO", color: "#FFFFFF" },
+          ],
+        }}
+      />
+
+      {/* ================================================================= */}
+      {/* SUITE PRINCIPAL: ANIMACIÓN EDITORIAL 2.5D TÁCTIL                  */}
+      {/* ================================================================= */}
       <Composition
         id="Editorial25DMap"
         component={Editorial25DMap}
@@ -150,6 +246,32 @@ export const Root: React.FC = () => {
         }}
       />
 
+      <Composition
+        id="Editorial25DStoryBeat"
+        component={Editorial25DStoryBeat}
+        durationInFrames={120}
+        fps={24}
+        width={1080}
+        height={1920}
+        calculateMetadata={({ props }) => {
+          const customProps = props as Editorial25DStoryBeatProps & { durationInFrames?: number };
+          return { durationInFrames: customProps.durationInFrames || 120 };
+        }}
+        defaultProps={{
+          shotId: "SH02",
+          kicker: "SECUENCIA DOCUMENTAL",
+          headline: "RECONSTRUCCIÓN DEL CASO",
+          narrativeExcerpt: "Los sistemas de respaldo operan bajo márgenes diseñados para contener cualquier desviación antes de que escale.",
+          visualAction: "ESCENA DE CONTEXTO OPERATIVO",
+          actNumber: 2,
+          sceneTheme: "aviation",
+          punchIn: false,
+          accentColor: "#E5A93C",
+          alertColor: "#E63946",
+          sourceStamp: "ARCHIVO EDITORIAL",
+        }}
+      />
+
       {/* ALIAS DE COMPATIBILIDAD LEGADA (NO USADOS POR EL ROUTER POR DEFECTO) */}
       <Composition
         id="VeritasiumAltimeter"
@@ -249,19 +371,15 @@ export const Root: React.FC = () => {
           return { durationInFrames: customProps.durationInFrames || 120 };
         }}
         defaultProps={{
-          title: "DESGLOSE DE ARQUITECTURA CRÍTICA",
-          subtitle: "ESQUEMA DE COMPONENTES Y VECTORES DE FALLO",
-          componentA: "MECANISMO DE CONTROL PRIMARIO",
-          statusA: "VULNERABILIDAD AISLADA",
-          metricA: "98.4% INTEGRIDAD",
-          componentB: "BUS DE TRANSMISIÓN PRINCIPAL",
-          statusB: "REDUNDANCIA ACTIVA",
-          metricB: "CANAL DUAL 100%",
-          componentC: "SISTEMA DE MITIGACIÓN DE EMERGENCIA",
-          statusC: "OPERACIÓN NORMAL",
-          metricC: "TIEMPO RESPUESTA 42ms",
-          blueprintTag: "BLUEPRINT TÉCNICO V3 · AUDITORÍA",
-          theme: "aviation",
+          title: "ARQUITECTURA Y ESQUEMA TÉCNICO",
+          subtitle: "ANÁLISIS DE SUBSISTEMAS Y SUPERFICIES CRÍTICAS",
+          primaryLabel: "SISTEMA PRIMARIO",
+          primaryValue: "INTEGRIDAD ESTRUCTURAL VERIFICADA",
+          secondaryLabel: "PROTOCOLO DE CONTROL",
+          secondaryValue: "REDUNDANCIA OPERATIVA ACTIVA",
+          blueprintTag: "ESQUEMA TÉCNICO · SH03",
+          sourceTag: "DOCUMENTACIÓN OFICIAL",
+          theme: "universal",
         }}
       />
       <Composition
@@ -276,12 +394,9 @@ export const Root: React.FC = () => {
           return { durationInFrames: customProps.durationInFrames || 144 };
         }}
         defaultProps={{
-          title: "CONCLUSIÓN Y PRIMEROS PRINCIPIOS",
-          subtitle: "LECCIÓN TÉCNICA · SISTEMAS COMPLEJOS Y RESILIENCIA",
-          quote: "La tecnología avanzada no elimina la incertidumbre: diseña sistemas capaces de sobrevivir a ella.",
-          takeaway: "INGENIO Y RESILIENCIA ANTE LO IMPREVISTO",
-          sourceTag: "AUDITORÍA TÉCNICA VERIFICADA · TIKTOK RADAR",
-          theme: "aviation",
+          quote: "La frontera tecnológica no espera permisos: redefine cada sistema crítico en tiempo real.",
+          takeaway: "ANÁLISIS DOCUMENTAL VERIFICADO",
+          sourceTag: "COBERTURA OFICIAL · TIKTOK RADAR",
         }}
       />
     </>
