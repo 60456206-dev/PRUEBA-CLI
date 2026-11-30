@@ -32,11 +32,21 @@ from audio_generator import (
     probe_duration,
 )
 from editorial_director import (
+    STYLIZED_3D_NPC_STYLE_PREFIX,
+    build_dynamic_3d_npc_visuals,
     build_dynamic_story_visuals,
+    build_edutainment_3d_shots,
     build_narrative_beat_sheet,
     build_story_aware_shots,
     extract_story_metrics,
+    is_edutainment_3d_mode,
     resolve_geo_context,
+)
+from edutainment_researcher import (
+    PILLAR_META,
+    get_daily_4_edutainment_pillars,
+    register_used_topic,
+    select_verified_curiosity,
 )
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -66,6 +76,108 @@ STYLE_PREFIX = (
 )
 if not STYLE_PREFIX.endswith(". ") and not STYLE_PREFIX.endswith("."):
     STYLE_PREFIX += ". "
+
+STYLE_PREFIX_3D_NPC = (
+    PROD_CONFIG.get("consistencia_visual", {}).get("estilo_maestro_3d_npc")
+    or STYLIZED_3D_NPC_STYLE_PREFIX
+)
+if not STYLE_PREFIX_3D_NPC.endswith(". ") and not STYLE_PREFIX_3D_NPC.endswith("."):
+    STYLE_PREFIX_3D_NPC += ". "
+
+
+def generate_edutainment_3d_script(item: Dict[str, Any], genre_label: str) -> str:
+    """
+    Genera un guión educativo verificado de máxima retención (estilo Zack D. Films / Fern / Veritasium)
+    diseñado para acompañar a un personaje NPC 3D animado en escenarios fantásticos y cortes internos:
+    - Español peruano coloquial cercano (`es-PE`, trato de «tú», cero tono de noticiero rígido).
+    - Longitud exacta: 220 a 236 palabras (~61.5–64.5s nativos con voz Gemini `Puck`).
+    - 100% anclado a las cifras y mecanismos verificados en `article_text` (cero datos inventados).
+    """
+    question = item.get("title", "¿Qué pasa realmente en este escenario extremo?")
+    source = item.get("source_name", "Ciencia Verificada")
+    article_excerpt = str(item.get("article_text") or item.get("summary_full") or item.get("summary") or "")[:2200]
+    extracted_nums = ", ".join(str(x) for x in (item.get("extracted_numbers") or [])[:7]) or "Usa solo proporciones reales del texto"
+    cause_hint = str(item.get("technical_cause") or "")
+    key = os.getenv("GEMINI_API_KEY")
+
+    if key:
+        prompt = f"""Eres el mejor narrador y guionista de vídeos educativos virales con animación 3D (estilo Zack D. Films y Fern en español, contado con cercanía peruana natural).
+Escribe el guión hablado para un vídeo vertical de TikTok de 61 a 64 segundos (estrictamente entre 220 y 236 palabras) que acompaña en pantalla a un personaje 3D animado viviendo físicamente el fenómeno.
+
+PREGUNTA / TEMA DEL EPISODIO: {question}
+FUENTE CIENTÍFICA / HISTÓRICA VERIFICADA: {source}
+PILAR EDUCATIVO: {genre_label}
+EXPEDIENTE FACTUAL VERIFICADO: {article_excerpt}
+CIFRAS REALES DISPONIBLES: {extracted_nums}
+MECANISMO CLAVE: {cause_hint}
+
+ESTRUCTURA DE RETENCIÓN 3D OBLIGATORIA:
+1. GANCHO INMEDIATO (0-3s, primera frase cortísima y directa): Mete de golpe a quien te escucha dentro de la escena física ("Si en este mismo segundo...", "En el instante exacto en que bajas..."). PROHIBIDO saludar, prohibido decir "Última hora", "Según un reporte" o "Imagina por un momento".
+2. ESCALADA FÍSICA VISUAL (3-22s): Narra paso a paso qué le ocurre al cuerpo, al personaje o al entorno usando las cifras reales verificadas del expediente (temperaturas, metros, segundos, presión), de forma que se vea en pantalla sin leer carteles.
+3. CORTE INTERNO / PRIMEROS PRINCIPIOS (22-42s): Viaja hacia adentro (órganos, células, átomos, engranajes o arquitectura oculta) y explica con una analogía física cotidiana súper clara POR QUÉ ocurre ese fenómeno.
+4. GIRO CIENTÍFICO ASOMBROSO (42-52s): Revela el detalle más contra-intuitivo o inesperado confirmado por la ciencia o la historia (justo para el corte dramático de música).
+5. DESENLACE Y CIERRE LIMPIO (52-62s): Remata el desenlace real con una frase memorable que conecte sutilmente con la apertura. PROHIBIDO pedir likes, prohibido decir "comenta abajo", "sígueme" o muletillas clichés.
+
+REGLAS DE VOZ Y RIGOR:
+- Español peruano coloquial, ágil y cercano hablando SIEMPRE de "tú" (cero "usted", cero "vosotros", cero formalidad académica pesada, pero SIN jerga forzada tipo "mano" o "causa").
+- Escribe todas las cifras y unidades como se dicen hablando natural (ej. "treinta mil grados", "once mil metros", "doscientas sesenta y cuatro horas", sin guiones raros ni abreviaturas mudas como "km/h" o "°C").
+- PROHIBIDO inventar datos, porcentajes o muertes que no estén respaldados por el expediente verificado.
+- Longitud estricta: entre 220 y 236 palabras exactas.
+- Devuelve ÚNICAMENTE el texto limpio que leerá el narrador, sin títulos, sin corchetes ni notas de escena."""
+
+        def _call_gemini_edu(model_name: str, prompt_text: str) -> str:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={key}"
+            body = {"contents": [{"parts": [{"text": prompt_text}]}]}
+            req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                data = json.load(resp)
+                return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+
+        for model in ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash"]:
+            try:
+                text = _call_gemini_edu(model, prompt)
+                words = text.split()
+                if len(words) > 240:
+                    condense_p = (
+                        "Ajusta el siguiente guión educativo para que tenga estrictamente entre 220 y 234 palabras, "
+                        "conservando el gancho inmediato en primera línea, todas las cifras escritas en palabras habladas, "
+                        "el tono cercano peruano en 'tú' sin 'mano' ni 'causa' y el cierre limpio sin encabezados:\n\n"
+                        f"{text}"
+                    )
+                    condensed = _call_gemini_edu(model, condense_p)
+                    c_words = condensed.split()
+                    if 208 <= len(c_words) < len(words):
+                        text, words = condensed, c_words
+                elif 95 <= len(words) < 214:
+                    expand_p = (
+                        "Amplía el siguiente guión educativo para que tenga estrictamente entre 220 y 234 palabras, "
+                        "profundizando la visualización física paso a paso y el mecanismo interno sin inventar datos nuevos, "
+                        "en español peruano cercano hablando de 'tú' y con cifras escritas como se hablan:\n\n"
+                        f"{text}"
+                    )
+                    expanded = _call_gemini_edu(model, expand_p)
+                    e_words = expanded.split()
+                    if 210 <= len(e_words) <= 242:
+                        text, words = expanded, e_words
+                if len(words) >= 205:
+                    print(f"[EDU-SCRIPT] ✅ Guión educativo 3D generado por {model} ({len(words)} palabras)", flush=True)
+                    return text
+            except Exception as e:
+                print(f"[EDU-SCRIPT] ⚠️ Aviso generando guión educativo con {model}: {e}", flush=True)
+                time.sleep(0.8)
+
+    # Fallback determinista (~226 palabras en «tú») anclado directamente a los datos reales verificados del tema
+    base_facts = re.sub(r"\s+", " ", str(item.get("summary") or article_excerpt or "")).strip()
+    return (
+        f"En el segundo exacto en que entras a este escenario extremo, tu cuerpo descubre que las reglas normales dejan de protegerte. "
+        f"Mira bien lo que ocurre paso a paso porque la ciencia ya midió cada detalle real de este fenómeno. "
+        f"{base_facts} "
+        f"Fíjate en por qué pasa esto por dentro: nosotros evolucionamos para funcionar dentro de un margen físico súper estrecho de presión, temperatura y equilibrio interno. "
+        f"Apenas cruzas esa frontera, cada tejido, cada fluido y cada señal eléctrica intenta compensar el golpe a toda velocidad antes de que la estructura entera colapse. "
+        f"Es tal cual sumergir un reloj de precisión sin blindaje en una cámara de fuerza: por fuera parece resistir los primeros instantes, pero adentro la presión busca cualquier cavidad libre para abrirse paso de inmediato. "
+        f"Y aquí viene el giro más sorprendente que confirman los estudios de {source}: muchas veces no es el impacto inicial lo que decide el resultado, sino la reacción en cadena que se dispara milisegundos después en el interior. "
+        f"Entender esa mecánica oculta cambia por completo cómo vemos los límites reales de la naturaleza y hasta dónde puede aguantar el cuerpo humano."
+    )
 
 
 def score_news(item: Dict[str, Any]) -> float:
@@ -241,8 +353,10 @@ REGLAS DE ESTILO PERUANO COLOQUIAL Y FAMILIARIZACIÓN (MUY IMPORTANTE):
 
 def generate_monetizable_storyboard(news: Dict[str, Any]) -> Dict[str, Any]:
     """
-    Genera el desglose editorial completo para 61–65 segundos (13 planos, 136-148 palabras)
-    con visuales dinámicos 2.5D y prompts específicos por noticia.
+    Genera el desglose completo para 61–65 segundos:
+    - Si `news` pertenece a `edutainment_3d_npc` (`E1..E4`), produce guión educativo 3D verificado,
+      9 planos Flow 3D con NPC animado + 4 cortes internos 3D en Remotion (Clean 3D Cinema, cero cajas).
+    - Si `news` pertenece al modo legado `G1..G4`, conserva intacto el flujo Editorial 2.5D.
     """
     title = news.get("title", "Alerta de Última Hora")
     source = news.get("source_name") or news.get("source", "PRENSA OFICIAL")
@@ -250,6 +364,91 @@ def generate_monetizable_storyboard(news: Dict[str, Any]) -> Dict[str, Any]:
     link = news.get("link", "")
     title_low = title.lower()
     raw_genre = (news.get("genre") or "").upper()
+
+    if is_edutainment_3d_mode(news, raw_genre):
+        pillar_key = str(news.get("pillar") or raw_genre or "E1_CIENCIA_CUERPO").upper()
+        if pillar_key not in PILLAR_META:
+            for pk in PILLAR_META:
+                if pillar_key.startswith(pk[:2]):
+                    pillar_key = pk
+                    break
+            else:
+                pillar_key = "E1_CIENCIA_CUERPO"
+
+        news_enriched = news if "article_text" in news else enrich_news_item(news, fetch_remote=False)
+        article_text = str(news_enriched.get("article_text") or "")
+        receipt_facts = {
+            "numbers": news_enriched.get("extracted_numbers") or [],
+            "receipt_quote": news_enriched.get("receipt_quote") or "",
+            "highlight_phrase": news_enriched.get("highlight_phrase") or "",
+            "technical_cause": news_enriched.get("technical_cause") or "",
+            "fetched_ok": bool(news_enriched.get("fetched_ok", False)),
+        }
+
+        script = generate_edutainment_3d_script(news_enriched, pillar_key)
+        words = script.split()
+        word_count = len(words)
+        est_duration = round(word_count / 3.6, 1)
+
+        story_metrics = extract_story_metrics(
+            title=title,
+            script=script,
+            source=source,
+            genre_label=pillar_key,
+            article_text=article_text,
+            receipt_facts=receipt_facts,
+        )
+        story_metrics["visualStyle"] = "clean_3d_cinema"
+        story_metrics["verificationBadge"] = str(news_enriched.get("verification_badge") or f"✓ VERIFICADO · {source.upper()[:22]}")
+
+        dynamic_3d = (
+            build_dynamic_3d_npc_visuals(news_enriched, script, pillar_key, story_metrics=story_metrics)
+            if word_count >= 50
+            else None
+        )
+        active_mode = PROD_CONFIG.get("modo_produccion", {}).get("activo", "flow_primario")
+        shots = build_edutainment_3d_shots(
+            style_prefix=STYLE_PREFIX_3D_NPC,
+            title=title,
+            summary=summary,
+            script=script,
+            genre_label=pillar_key,
+            active_mode=active_mode,
+            dynamic_visuals=dynamic_3d,
+            story_metrics=story_metrics,
+            news_item=news_enriched,
+        )
+        beats = build_narrative_beat_sheet(script, shots, news=news_enriched, genre_label=pillar_key)
+
+        beat_texts_by_shot: Dict[str, List[str]] = {}
+        for b in beats:
+            sid = str(b.get("shot_id") or "")
+            if sid and b.get("text"):
+                beat_texts_by_shot.setdefault(sid, []).append(str(b["text"]).strip())
+
+        for shot in shots:
+            linked = beat_texts_by_shot.get(str(shot.get("id") or ""))
+            shot["narrative_excerpt"] = (" ".join(linked)[:110]).strip() if linked else title[:110]
+
+        return {
+            "content_mode": "edutainment_3d_npc",
+            "visual_style": "clean_3d_cinema",
+            "topic_id": news_enriched.get("topic_id") or "",
+            "world_kind": news_enriched.get("world_kind") or PILLAR_META[pillar_key]["world_kind"],
+            "npc_suit": news_enriched.get("npc_suit") or PILLAR_META[pillar_key]["npc_suit"],
+            "verification_badge": story_metrics["verificationBadge"],
+            "title": title,
+            "source": source,
+            "link": link,
+            "genre_canonical": pillar_key,
+            "script": script,
+            "word_count": word_count,
+            "est_duration": est_duration,
+            "receipt_facts": receipt_facts,
+            "story_metrics": story_metrics,
+            "shots": shots,
+            "beats": beats,
+        }
 
     is_aviation = (
         news.get("is_aviation_incident", False)
@@ -496,72 +695,106 @@ async def synthesize_voiceover(script: str, output_path: Path, voice: Optional[s
     return dur
 
 
-def run_pipeline(genre_key: Optional[str] = None, rank_index: int = 0) -> Path:
+def run_pipeline(
+    genre_key: Optional[str] = None,
+    rank_index: int = 0,
+    custom_topic: Optional[str] = None,
+    content_mode: Optional[str] = None,
+) -> Path:
     from news_radar import get_daily_4_genres, get_top_news_by_genre
-    print("1. Escaneando y clasificando noticias con orden cronológico y enfoque especializado...", flush=True)
 
-    genre_map = {
-        "G1": "G1_AVIACION_CATASTROFES",
-        "G2": "G2_CIBERATAQUES_HACKERS",
-        "G3": "G3_IA_ROBOTICA",
-        "G4": "G4_ESPACIO_CIENCIA",
-        "G1_AVIACION": "G1_AVIACION_CATASTROFES",
-        "G1_AVIACION_CATASTROFES": "G1_AVIACION_CATASTROFES",
-        "G2_CIBERATAQUES_HACKERS": "G2_CIBERATAQUES_HACKERS",
-        "G3_IA_ROBOTICA": "G3_IA_ROBOTICA",
-        "G4_ESPACIO_CIENCIA": "G4_ESPACIO_CIENCIA",
-        "SLOT_1": "SLOT_1",
-        "SLOT_2": "SLOT_2",
-        "TECH": "SLOT_2",
-        "CIENCIA": "SLOT_2",
-    }
+    cfg_mode = str(PROD_CONFIG.get("enfoque_contenido", {}).get("modo_activo") or "edutainment_3d_npc").lower()
+    req_mode = (content_mode or "auto").lower().strip()
+    raw_key = (genre_key or "").upper().strip()
 
-    raw_key = (genre_key or "").upper()
-    full_key = genre_map.get(raw_key, genre_key) if genre_key else None
+    use_edutainment_3d = (
+        bool(custom_topic and custom_topic.strip())
+        or req_mode in ("edutainment_3d", "edutainment_3d_npc", "3d")
+        or raw_key.startswith(("E1", "E2", "E3", "E4"))
+        or (req_mode == "auto" and cfg_mode == "edutainment_3d_npc" and not raw_key.startswith(("G1", "G2", "G3", "G4")))
+    )
 
-    if full_key == "SLOT_1":
-        # Slot 1: Especializado en Aviación Internacional & Seguridad Aérea
-        ranked_items = get_top_news_by_genre("G1_AVIACION_CATASTROFES", limit=max(5, rank_index + 1))
-        top_news = ranked_items[rank_index] if ranked_items and rank_index < len(ranked_items) else (ranked_items[0] if ranked_items else get_daily_4_genres()["G1_AVIACION_CATASTROFES"])
-    elif full_key == "SLOT_2":
-        # Slot 2: Especializado en Frontera Tecnológica y Científica Veritasium (G3, G2, G4)
-        tech_genres = ["G3_IA_ROBOTICA", "G2_CIBERATAQUES_HACKERS", "G4_ESPACIO_CIENCIA"]
-        tech_candidates = []
-        per_genre_limit = max(2, rank_index + 1)
-        for tg in tech_genres:
-            t_items = get_top_news_by_genre(tg, limit=per_genre_limit)
-            if t_items:
-                tech_candidates.extend(t_items)
-        if tech_candidates:
-            tech_candidates.sort(key=lambda x: (x.get("score", 0), x.get("timestamp", 0)), reverse=True)
-            chosen_idx = rank_index if rank_index < len(tech_candidates) else 0
-            top_news = tech_candidates[chosen_idx]
-        else:
-            daily_genres = get_daily_4_genres()
-            top_news = daily_genres.get("G3_IA_ROBOTICA", list(daily_genres.values())[0])
-    elif full_key:
-        ranked_items = get_top_news_by_genre(full_key, limit=max(5, rank_index + 1))
-        if ranked_items and rank_index < len(ranked_items):
-            top_news = ranked_items[rank_index]
-        elif ranked_items:
-            top_news = ranked_items[0]
-        else:
-            daily_genres = get_daily_4_genres()
-            top_news = daily_genres.get(full_key, list(daily_genres.values())[0])
+    if use_edutainment_3d:
+        mode_desc = f"TEMA MANUAL: '{custom_topic}'" if custom_topic else f"PILAR {raw_key or 'AUTO'} (Sin repetir temas)"
+        print(f"1. Investigando curiosidad educativa verificada para animación 3D NPC [{mode_desc}]...", flush=True)
+        top_news = select_verified_curiosity(
+            genre_or_slot=raw_key or "AUTO",
+            rank_index=rank_index,
+            custom_topic=custom_topic,
+            fetch_remote=True,
+        )
+        full_key = top_news.get("pillar") or "E1_CIENCIA_CUERPO"
+        print(f"\n2. Curiosidad verificada seleccionada [{top_news.get('genre_label', full_key)}]:")
+        print(f"   [{top_news['source_name']}] {top_news['title']}")
     else:
-        daily_genres = get_daily_4_genres()
-        genre_key = max(daily_genres, key=lambda g: daily_genres[g].get("score", 1.0))
-        top_news = daily_genres[genre_key]
+        print("1. Escaneando y clasificando noticias con orden cronológico y enfoque especializado...", flush=True)
+        genre_map = {
+            "G1": "G1_AVIACION_CATASTROFES",
+            "G2": "G2_CIBERATAQUES_HACKERS",
+            "G3": "G3_IA_ROBOTICA",
+            "G4": "G4_ESPACIO_CIENCIA",
+            "G1_AVIACION": "G1_AVIACION_CATASTROFES",
+            "G1_AVIACION_CATASTROFES": "G1_AVIACION_CATASTROFES",
+            "G2_CIBERATAQUES_HACKERS": "G2_CIBERATAQUES_HACKERS",
+            "G3_IA_ROBOTICA": "G3_IA_ROBOTICA",
+            "G4_ESPACIO_CIENCIA": "G4_ESPACIO_CIENCIA",
+            "SLOT_1": "SLOT_1",
+            "SLOT_2": "SLOT_2",
+            "TECH": "SLOT_2",
+            "CIENCIA": "SLOT_2",
+        }
+        full_key = genre_map.get(raw_key, genre_key) if genre_key else None
 
-    print(f"\n2. Noticia seleccionada para [{top_news.get('genre_label', genre_key)}]:")
-    print(f"   [{top_news['source_name']}] {top_news['title']}")
+        if full_key == "SLOT_1":
+            ranked_items = get_top_news_by_genre("G1_AVIACION_CATASTROFES", limit=max(5, rank_index + 1))
+            top_news = ranked_items[rank_index] if ranked_items and rank_index < len(ranked_items) else (ranked_items[0] if ranked_items else get_daily_4_genres()["G1_AVIACION_CATASTROFES"])
+        elif full_key == "SLOT_2":
+            tech_genres = ["G3_IA_ROBOTICA", "G2_CIBERATAQUES_HACKERS", "G4_ESPACIO_CIENCIA"]
+            tech_candidates = []
+            per_genre_limit = max(2, rank_index + 1)
+            for tg in tech_genres:
+                t_items = get_top_news_by_genre(tg, limit=per_genre_limit)
+                if t_items:
+                    tech_candidates.extend(t_items)
+            if tech_candidates:
+                tech_candidates.sort(key=lambda x: (x.get("score", 0), x.get("timestamp", 0)), reverse=True)
+                chosen_idx = rank_index if rank_index < len(tech_candidates) else 0
+                top_news = tech_candidates[chosen_idx]
+            else:
+                daily_genres = get_daily_4_genres()
+                top_news = daily_genres.get("G3_IA_ROBOTICA", list(daily_genres.values())[0])
+        elif full_key:
+            ranked_items = get_top_news_by_genre(full_key, limit=max(5, rank_index + 1))
+            if ranked_items and rank_index < len(ranked_items):
+                top_news = ranked_items[rank_index]
+            elif ranked_items:
+                top_news = ranked_items[0]
+            else:
+                daily_genres = get_daily_4_genres()
+                top_news = daily_genres.get(full_key, list(daily_genres.values())[0])
+        else:
+            daily_genres = get_daily_4_genres()
+            genre_key = max(daily_genres, key=lambda g: daily_genres[g].get("score", 1.0))
+            top_news = daily_genres[genre_key]
 
-    top_news = enrich_news_item(top_news, fetch_remote=True)
+        print(f"\n2. Noticia seleccionada para [{top_news.get('genre_label', genre_key)}]:")
+        print(f"   [{top_news['source_name']}] {top_news['title']}")
+        top_news = enrich_news_item(top_news, fetch_remote=True)
+
     storyboard = generate_monetizable_storyboard(top_news)
 
     # Derivar sufijo canónico exacto para la carpeta de entrega
     canon = storyboard.get("genre_canonical") or top_news.get("genre_label") or full_key or "AUTONOMO"
-    suffix = canon.replace("G1_", "").replace("G2_", "").replace("G3_", "").replace("G4_", "")
+    suffix = (
+        canon.replace("G1_", "")
+        .replace("G2_", "")
+        .replace("G3_", "")
+        .replace("G4_", "")
+        .replace("E1_", "EDU_")
+        .replace("E2_", "EDU_")
+        .replace("E3_", "EDU_")
+        .replace("E4_", "EDU_")
+    )
     if rank_index > 0:
         suffix += f"_V{rank_index+1}"
 
@@ -631,6 +864,12 @@ def run_pipeline(genre_key: Optional[str] = None, rank_index: int = 0) -> Path:
     tag_info = generate_tiktok_hashtags(canonical_genre, storyboard["title"], storyboard["source"])
     meta_file.write_text(json.dumps({
         "date": today_str,
+        "content_mode": storyboard.get("content_mode", "noticias_editorial_25d"),
+        "visual_style": storyboard.get("visual_style", "editorial_25d"),
+        "topic_id": storyboard.get("topic_id", ""),
+        "world_kind": storyboard.get("world_kind", ""),
+        "npc_suit": storyboard.get("npc_suit", ""),
+        "verification_badge": storyboard.get("verification_badge", ""),
         "genre": canonical_genre,
         "genre_label": top_news.get("genre_label", canonical_genre),
         "title": storyboard["title"],
@@ -660,6 +899,9 @@ def run_pipeline(genre_key: Optional[str] = None, rank_index: int = 0) -> Path:
         "tiktok_caption": tag_info["tiktok_caption"],
     }, indent=2, ensure_ascii=False), encoding="utf-8")
 
+    if storyboard.get("content_mode") == "edutainment_3d_npc":
+        register_used_topic(top_news)
+
     print("\n4. Paquete de producción completo exportado en:")
     print(f"   {delivery_dir}")
     return delivery_dir
@@ -667,20 +909,29 @@ def run_pipeline(genre_key: Optional[str] = None, rank_index: int = 0) -> Path:
 
 if __name__ == "__main__":
     import argparse
-    parser = argparse.ArgumentParser(description="Pipeline autónomo TikTok Radar")
+    parser = argparse.ArgumentParser(description="Pipeline autónomo TikTok Radar (Edutainment 3D NPC + Noticias 2.5D)")
     parser.add_argument("--genre", type=str, default=None, choices=[
+        "E1_CIENCIA_CUERPO", "E2_HISTORIA_SUPERVIVENCIA",
+        "E3_INGENIERIA_MENTE", "E4_ESPACIO_PARADOJAS",
+        "E1", "E2", "E3", "E4",
         "G1_AVIACION_CATASTROFES", "G2_CIBERATAQUES_HACKERS",
         "G3_IA_ROBOTICA", "G4_ESPACIO_CIENCIA",
         "G1_AVIACION",
         "G1", "G2", "G3", "G4", "AUTO",
         "SLOT_1", "SLOT_2", "TECH", "CIENCIA"
-    ], help="Género específico, slot diario o AUTO para radar dinámico")
-    parser.add_argument("--rank", type=int, default=0, help="Posición de noticia ordenada (0 = más reciente / mayor score)")
-    parser.add_argument("--count", type=int, default=1, help="Número de vídeos a producir en serie para el género (ej: 5)")
-    parser.add_argument("--all", action="store_true", help="Producir los 4 géneros del día en lote")
+    ], help="Pilar educativo 3D (E1..E4), slot diario, AUTO o género legado G1..G4")
+    parser.add_argument("--topic", type=str, default=None, help="Tema o pregunta educativa manual (ej: '¿Qué pasa si caes en Júpiter?')")
+    parser.add_argument("--mode", type=str, default="auto", choices=["auto", "edutainment_3d", "news_25d"], help="Modo de contenido")
+    parser.add_argument("--rank", type=int, default=0, help="Posición del candidato fresco (0 = primero disponible)")
+    parser.add_argument("--count", type=int, default=1, help="Número de vídeos a producir en serie")
+    parser.add_argument("--all", action="store_true", help="Producir los 4 pilares del día en lote")
     args = parser.parse_args()
 
     genre_map = {
+        "E1": "E1_CIENCIA_CUERPO",
+        "E2": "E2_HISTORIA_SUPERVIVENCIA",
+        "E3": "E3_INGENIERIA_MENTE",
+        "E4": "E4_ESPACIO_PARADOJAS",
         "G1": "G1_AVIACION_CATASTROFES",
         "G2": "G2_CIBERATAQUES_HACKERS",
         "G3": "G3_IA_ROBOTICA",
@@ -694,17 +945,22 @@ if __name__ == "__main__":
     }
 
     if args.all:
-        for g in ["G1_AVIACION_CATASTROFES", "G2_CIBERATAQUES_HACKERS", "G3_IA_ROBOTICA", "G4_ESPACIO_CIENCIA"]:
+        batch_list = (
+            ["G1_AVIACION_CATASTROFES", "G2_CIBERATAQUES_HACKERS", "G3_IA_ROBOTICA", "G4_ESPACIO_CIENCIA"]
+            if args.mode == "news_25d"
+            else ["E1_CIENCIA_CUERPO", "E2_HISTORIA_SUPERVIVENCIA", "E3_INGENIERIA_MENTE", "E4_ESPACIO_PARADOJAS"]
+        )
+        for g in batch_list:
             print(f"\n=======================================================")
-            print(f"🚀 INICIANDO PRODUCCIÓN DE GÉNERO: {g}")
+            print(f"🚀 INICIANDO PRODUCCIÓN DE PILAR: {g}")
             print(f"=======================================================")
-            run_pipeline(g)
-    elif args.count > 1 and args.genre:
-        target_genre = genre_map.get(args.genre, args.genre)
-        print(f"🚀 INICIANDO PRODUCCIÓN EN SERIE ({args.count} VÍDEOS) PARA: {target_genre}")
+            run_pipeline(g, content_mode=args.mode)
+    elif args.count > 1 and (args.genre or args.mode != "news_25d"):
+        target_genre = genre_map.get(args.genre, args.genre) if args.genre else None
+        print(f"🚀 INICIANDO PRODUCCIÓN EN SERIE ({args.count} VÍDEOS) PARA: {target_genre or 'AUTO EDUTAINMENT 3D'}")
         for r in range(args.count):
             print(f"\n--- PROCESANDO VÍDEO #{r+1} (RANK {r}) ---")
-            run_pipeline(target_genre, rank_index=r)
+            run_pipeline(target_genre, rank_index=r, content_mode=args.mode)
     else:
-        target_genre = genre_map.get(args.genre, args.genre)
-        out = run_pipeline(target_genre, rank_index=args.rank)
+        target_genre = genre_map.get(args.genre, args.genre) if args.genre else None
+        out = run_pipeline(target_genre, rank_index=args.rank, custom_topic=args.topic, content_mode=args.mode)

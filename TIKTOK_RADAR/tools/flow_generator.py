@@ -509,17 +509,65 @@ def generate_story_style_anchor(
     style_prefix: str = "",
 ) -> Optional[Path]:
     """
-    Obtiene o genera una única imagen ancla editorial 9:16 por noticia (FLOW_STYLE_ANCHOR.jpg)
-    para mantener coherencia de paleta, textura e iluminación entre los planos de Google Flow.
+    Obtiene o genera una única imagen ancla 9:16 por episodio (`FLOW_STYLE_ANCHOR.jpg`):
+    - En modo Edutainment 3D NPC (`E1..E4`), prioriza la semilla maestra del personaje 3D
+      (`assets_3d_npc/NPC_STYLE_ANCHOR.jpg`) o genera una referencia estilizada 3D NPC vía Gemini Image
+      para mantener al mismo NPC 3D coherente en todos los planos de Google Flow.
+    - En modo noticias Editorial 2.5D, reutiliza `PORTADA_AI_BASE.jpg` o genera ancla 2.5D.
     """
     anchor_path = delivery_dir / "FLOW_STYLE_ANCHOR.jpg"
     if anchor_path.exists() and anchor_path.stat().st_size > 25_000:
         return anchor_path
 
+    meta_data: Dict[str, Any] = {}
+    meta_file = delivery_dir / "metadata.json"
+    if meta_file.exists():
+        try:
+            meta_data = json.loads(meta_file.read_text(encoding="utf-8"))
+        except Exception:
+            meta_data = {}
+
+    g_up = (genre or str(meta_data.get("genre") or "")).upper()
+    is_edu_3d = (
+        str(meta_data.get("content_mode") or "").lower() == "edutainment_3d_npc"
+        or any(tag in g_up for tag in ("E1", "E2", "E3", "E4", "EDUTAINMENT"))
+    )
+
     portada_ai = delivery_dir / "PORTADA_AI_BASE.jpg"
     if portada_ai.exists() and portada_ai.stat().st_size > 25_000:
         shutil.copy2(portada_ai, anchor_path)
         return anchor_path
+
+    if is_edu_3d:
+        master_npc_seed = ROOT_DIR / "assets_3d_npc" / "NPC_STYLE_ANCHOR.jpg"
+        try:
+            from generador_portada import _try_gemini_image_cover
+            clean_t = re.sub(r"[^\w\s\-:]", " ", title or "").strip()[:110]
+            npc_suit = str(meta_data.get("npc_suit") or "sleek cobalt-and-white scientific test explorer suit")
+            edu_style = style_prefix or (
+                "Vertical 9:16, high-end stylized 3D educational animation in the style of Zack D. Films and modern Pixar-Unreal Engine 5 diorama cinema, "
+                "ultra-clean smooth 3D geometry with soft subsurface scattering, vivid studio global illumination and dramatic volumetric rim lighting, "
+                f"expressive stylized 3D test-subject NPC character wearing {npc_suit}, no text overlays, no watermarks"
+            )
+            prompt = f"{edu_style}. Full-body character and fantastical 3D environment style anchor for: {clean_t}."
+            img_bytes = _try_gemini_image_cover(prompt)
+            if img_bytes:
+                anchor_path.write_bytes(img_bytes)
+                if meta_file.exists():
+                    try:
+                        meta_data["style_anchor_image"] = anchor_path.name
+                        meta_file.write_text(json.dumps(meta_data, indent=2, ensure_ascii=False), encoding="utf-8")
+                    except Exception:
+                        pass
+                log(f"🎨 Ancla 3D NPC generada con IA para Flow: {anchor_path.name}")
+                return anchor_path
+        except Exception as e:
+            log(f"Nota generando ancla IA 3D NPC ({e}); revisando semilla maestra local...")
+
+        if master_npc_seed.exists() and master_npc_seed.stat().st_size > 15_000:
+            shutil.copy2(master_npc_seed, anchor_path)
+            log(f"🧬 Semilla maestra NPC 3D aplicada a Flow: {anchor_path.name}")
+            return anchor_path
 
     try:
         from generador_portada import _try_gemini_image_cover
@@ -533,12 +581,10 @@ def generate_story_style_anchor(
         img_bytes = _try_gemini_image_cover(prompt)
         if img_bytes:
             anchor_path.write_bytes(img_bytes)
-            meta_file = delivery_dir / "metadata.json"
             if meta_file.exists():
                 try:
-                    m = json.loads(meta_file.read_text(encoding="utf-8"))
-                    m["style_anchor_image"] = anchor_path.name
-                    meta_file.write_text(json.dumps(m, indent=2, ensure_ascii=False), encoding="utf-8")
+                    meta_data["style_anchor_image"] = anchor_path.name
+                    meta_file.write_text(json.dumps(meta_data, indent=2, ensure_ascii=False), encoding="utf-8")
                 except Exception:
                     pass
             log(f"🎨 Ancla de estilo Flow generada y guardada: {anchor_path.name}")

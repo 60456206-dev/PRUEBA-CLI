@@ -359,10 +359,15 @@ class VideoQCInspector:
             score -= 5
         missing_flow = sz.get("missing_flow_shots", [])
         if missing_flow:
+            is_edu_3d = str(self.metadata.get("content_mode") or "").lower() == "edutainment_3d_npc"
             fb_label = (
-                "escena Remotion Editorial 2.5D"
-                if "remotion" in str(sz.get("render_engine") or "").lower()
-                else "fallback HUD"
+                "escena 3D NPC en Remotion"
+                if (is_edu_3d and "remotion" in str(sz.get("render_engine") or "").lower())
+                else (
+                    "escena Remotion Editorial 2.5D"
+                    if "remotion" in str(sz.get("render_engine") or "").lower()
+                    else "fallback HUD"
+                )
             )
             warnings.append(
                 f"{len(missing_flow)} plano(s) Flow ausentes sustituidos por {fb_label}: {', '.join(missing_flow[:8])}."

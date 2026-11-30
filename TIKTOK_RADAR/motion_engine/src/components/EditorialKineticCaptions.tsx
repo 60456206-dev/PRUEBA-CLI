@@ -23,6 +23,7 @@ export interface CaptionBurst {
 export interface EditorialKineticCaptionsProps {
   bursts: CaptionBurst[];
   safeBottomPx?: number;
+  visualStyle?: "editorial_25d" | "clean_3d_cinema";
 }
 
 const TONE_COLORS: Record<string, string> = {
@@ -42,7 +43,9 @@ const TONE_COLORS: Record<string, string> = {
 export const EditorialKineticCaptions: React.FC<EditorialKineticCaptionsProps> = ({
   bursts,
   safeBottomPx = 545,
+  visualStyle = "editorial_25d",
 }) => {
+  const isClean3D = visualStyle === "clean_3d_cinema";
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const currentSec = frame / fps;
@@ -102,14 +105,16 @@ export const EditorialKineticCaptions: React.FC<EditorialKineticCaptionsProps> =
           flexWrap: "wrap",
           justifyContent: "center",
           alignItems: "baseline",
-          columnGap: "22px",
-          rowGap: "8px",
+          columnGap: "28px",
+          rowGap: "10px",
           textAlign: "center",
           transform: `scale(${popScale.toFixed(4)})`,
           opacity,
           padding: "8px 18px",
           borderRadius: "16px",
-          background: "radial-gradient(ellipse at center, rgba(6, 9, 15, 0.52) 0%, rgba(6, 9, 15, 0.0) 80%)",
+          background: isClean3D
+            ? "transparent"
+            : "radial-gradient(ellipse at center, rgba(6, 9, 15, 0.52) 0%, rgba(6, 9, 15, 0.0) 80%)",
         }}
       >
         {activeBurst.words.map((w, idx) => {
@@ -117,9 +122,11 @@ export const EditorialKineticCaptions: React.FC<EditorialKineticCaptionsProps> =
             currentSec >= w.startSec - 0.03 && currentSec <= w.endSec + 0.06;
           const baseTone = w.tone || "white";
           const fillColor =
-            TONE_COLORS[baseTone] ||
-            (isSpeakingNow ? "#FFE500" : TONE_COLORS.white);
-          const wordScale = isSpeakingNow ? 1.05 : 1.0;
+            isClean3D && isSpeakingNow
+              ? "#FFE500"
+              : TONE_COLORS[baseTone] ||
+                (isSpeakingNow ? "#FFE500" : TONE_COLORS.white);
+          const wordScale = isSpeakingNow ? (isClean3D ? 1.08 : 1.05) : 1.0;
 
           return (
             <span

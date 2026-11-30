@@ -1287,5 +1287,139 @@ class TestVeritasiumBroadcastUpgrade(unittest.TestCase):
             self.assertEqual(master_props["sourceBadge"]["sourceName"], "AeroTime")
 
 
+class TestEdutainment3DNpcUpgrade(unittest.TestCase):
+    def test_verified_curiosity_selection_and_anti_repetition(self):
+        import edutainment_researcher
+
+        with tempfile.TemporaryDirectory() as tmp:
+            hist_file = Path(tmp) / "historial_temas.json"
+            entregas_tmp = Path(tmp) / "entregas"
+            entregas_tmp.mkdir()
+
+            first = edutainment_researcher.select_verified_curiosity(
+                genre_or_slot="E1",
+                rank_index=0,
+                fetch_remote=False,
+                history_path=hist_file,
+                entregas_dir=entregas_tmp,
+            )
+            self.assertEqual(first["content_mode"], "edutainment_3d_npc")
+            self.assertEqual(first["pillar"], "E1_CIENCIA_CUERPO")
+            self.assertTrue(first["extracted_numbers"])
+
+            edutainment_researcher.register_used_topic(first, history_path=hist_file)
+            second = edutainment_researcher.select_verified_curiosity(
+                genre_or_slot="E1",
+                rank_index=0,
+                fetch_remote=False,
+                history_path=hist_file,
+                entregas_dir=entregas_tmp,
+            )
+            self.assertNotEqual(first["topic_id"], second["topic_id"])
+            self.assertNotEqual(first["title"], second["title"])
+
+    def test_manual_topic_research_fetches_wikipedia_facts_mocked(self):
+        import io
+        import edutainment_researcher
+
+        search_payload = json.dumps({
+            "query": {"search": [{"title": "Nitrógeno líquido"}]}
+        }).encode("utf-8")
+        extract_payload = json.dumps({
+            "query": {
+                "pages": {
+                    "12345": {
+                        "pageid": 12345,
+                        "title": "Nitrógeno líquido",
+                        "extract": (
+                            "El nitrógeno líquido hierve a menos 196 grados Celsius a presión atmosférica y se expande "
+                            "casi 700 veces su volumen al pasar a gas, provocando el efecto Leidenfrost sobre superficies calientes."
+                        ),
+                    }
+                }
+            }
+        }).encode("utf-8")
+
+        with mock.patch("urllib.request.urlopen", side_effect=[io.BytesIO(search_payload), io.BytesIO(extract_payload)]):
+            manual_item = edutainment_researcher.research_manual_curiosity(
+                "¿Qué pasa si tocas nitrógeno líquido por un segundo?",
+                pillar_hint="E1",
+                fetch_remote=True,
+            )
+
+        import urllib.parse
+        self.assertEqual(manual_item["content_mode"], "edutainment_3d_npc")
+        self.assertIn("Nitrógeno_líquido", urllib.parse.unquote(manual_item["link"]))
+        self.assertTrue(any("196" in n or "700" in n for n in manual_item["extracted_numbers"]))
+
+    def test_clean_3d_cinema_storyboard_timeline_soundtrack_and_cover(self):
+        import edutainment_researcher
+
+        item = edutainment_researcher.select_verified_curiosity(
+            genre_or_slot="E4",
+            rank_index=0,
+            fetch_remote=False,
+        )
+        with mock.patch.object(
+            pipeline_autonomo,
+            "generate_edutainment_3d_script",
+            return_value=(
+                "En el segundo exacto en que desciendes once mil metros todo cambia. "
+                "La presión alcanza mil ochenta y seis bares sobre el casco. "
+                "La luz solar desaparece a los mil metros de profundidad. "
+                "Las células abisales usan moléculas especiales para resistir el peso. "
+                "Ese diseño biológico mantiene la vida en la oscuridad total."
+            ),
+        ), mock.patch.object(pipeline_autonomo, "build_dynamic_3d_npc_visuals", return_value=None):
+            sb = pipeline_autonomo.generate_monetizable_storyboard(item)
+
+        self.assertEqual(sb["content_mode"], "edutainment_3d_npc")
+        self.assertEqual(sb["visual_style"], "clean_3d_cinema")
+        self.assertEqual(sb["genre_canonical"], "E4_ESPACIO_PARADOJAS")
+        # SH01 es gancho 3D inmediato en Flow y hay 9 Flow + 4 escenas 3D nativas Remotion
+        self.assertEqual(sb["shots"][0]["id"], "SH01")
+        self.assertEqual(sb["shots"][0]["render_mode"], "flow")
+        modes = [s["render_mode"] for s in sb["shots"]]
+        self.assertEqual(modes.count("flow"), 9)
+        self.assertEqual(modes.count("infographic"), 4)
+        self.assertTrue(all(s["remotion_composition"] == "Edutainment3DNpcStage" for s in sb["shots"]))
+        self.assertFalse(any(b.get("sfx_cue") in ("paper", "highlighter") for b in sb["beats"]))
+
+        # Soundtrack por pilar E1..E4
+        self.assertEqual(audio_generator._resolve_genre_soundtrack_key("E1_CIENCIA_CUERPO"), "G1_AVIACION")
+        self.assertEqual(audio_generator._resolve_genre_soundtrack_key("E2_HISTORIA_SUPERVIVENCIA"), "G2_CIBERATAQUES")
+        self.assertEqual(audio_generator._resolve_genre_soundtrack_key("E3_INGENIERIA_MENTE"), "G3_IA_HARDWARE")
+        self.assertEqual(audio_generator._resolve_genre_soundtrack_key("E4_ESPACIO_PARADOJAS"), "G4_ESPACIO")
+
+        # Timeline Remotion Clean 3D Cinema sin clips Flow -> usa Edutainment3DNpcStage (cero Editorial25DStoryBeat)
+        with tempfile.TemporaryDirectory() as tmp:
+            shots_dir = Path(tmp) / "shots"
+            shots_dir.mkdir()
+            shots_by_id = {s["id"]: (i, s) for i, s in enumerate(sb["shots"])}
+            aligned = ensamblador_final.align_beats_to_audio(sb["beats"], [], [], 20.0, script=sb["script"])
+            m_props = ensamblador_final.build_remotion_master_timeline_props(
+                aligned_beats=aligned,
+                shots_by_id=shots_by_id,
+                shots_dir=shots_dir,
+                total_dur=20.0,
+                genre="E4_ESPACIO_PARADOJAS",
+                title=sb["title"],
+                source_name=sb["source"],
+                story_metrics=sb["story_metrics"],
+                caption_bursts=[],
+                fps=24,
+            )
+            self.assertEqual(m_props["visualStyle"], "clean_3d_cinema")
+            self.assertTrue(all(b["renderKind"] == "npc_3d_stage" for b in m_props["beats"]))
+            self.assertTrue(all(b["compositionId"] == "Edutainment3DNpcStage" for b in m_props["beats"]))
+            self.assertIsNotNone(m_props["sourceBadge"])
+
+        # Hashtags y copy de Edutainment 3D sin jerga de última hora
+        tags = generador_portada.generate_tiktok_hashtags("E1_CIENCIA_CUERPO", item["title"], item["source_name"])
+        self.assertIn("#animacion3d", tags["hashtags"])
+        self.assertIn("#curiosidades", tags["hashtags"])
+        self.assertNotIn("última hora", tags["tiktok_caption"].lower())
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

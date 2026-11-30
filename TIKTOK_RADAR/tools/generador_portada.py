@@ -93,12 +93,66 @@ def _detect_category_flags(genre: str, title: str) -> Tuple[bool, bool, bool]:
     return is_cyber, is_ai, is_space
 
 
+def _is_edutainment_3d_genre(genre: str) -> bool:
+    g = (genre or "").upper().strip()
+    return g.startswith(("E1", "E2", "E3", "E4")) or "EDUTAINMENT" in g
+
+
 # ==============================================================================
 # 1. GENERADOR DE HASHTAGS Y COPY VIRAL PARA TIKTOK
 # ==============================================================================
 
 def generate_tiktok_hashtags(genre: str, title: str, source: str = "") -> Dict[str, Any]:
     """Genera el lote de hashtags categorizados y el copy optimizado para máxima viralidad."""
+    genre_up = (genre or "").upper()
+    if _is_edutainment_3d_genre(genre_up):
+        core_edu = ["#aprendecontiktok", "#curiosidades", "#sabiasque", "#animacion3d", "#parati", "#fyp", "#viral"]
+        if genre_up.startswith("E2") or "HISTORIA" in genre_up:
+            cat_tags = ["#historia", "#historiareal", "#misterios", "#antiguedad", "#culturageneral", "#documental"]
+            topic_emoji = "🏛️"
+            category_name = "HISTORIA INMERSIVA VERIFICADA"
+            question_cta = f"Reconstrucción paso a paso basada en registros históricos reales ({source or 'Archivo Histórico'})."
+        elif genre_up.startswith("E3") or "INGENIERIA" in genre_up or "MENTE" in genre_up:
+            cat_tags = ["#ingenieria", "#comofunciona", "#mente", "#psicologia", "#ciencia", "#experimentos"]
+            topic_emoji = "⚙️"
+            category_name = "INGENIERÍA & MENTE VERIFICADA"
+            question_cta = f"Así funciona realmente por dentro según la evidencia científica ({source or 'Ciencia Verificada'})."
+        elif genre_up.startswith("E4") or "ESPACIO" in genre_up or "PARADOJA" in genre_up:
+            cat_tags = ["#espacio", "#universo", "#ciencia", "#oceano", "#astronomia", "#fisica"]
+            topic_emoji = "🪐"
+            category_name = "COSMOS & EXTREMOS FÍSICOS"
+            question_cta = f"Datos físicos reales verificados paso a paso ({source or 'Astrofísica & Oceanografía'})."
+        else:
+            cat_tags = ["#ciencia", "#cuerpohumano", "#quepasariasi", "#biologia", "#fisica", "#datoscuriosos"]
+            topic_emoji = "🧬"
+            category_name = "CIENCIA EXTREMA & CUERPO HUMANO"
+            question_cta = f"Explicación física y biológica verificada al detalle ({source or 'Fisiología Científica'})."
+
+        clean_words = re.findall(r"[a-záéíóúñA-ZÁÉÍÓÚÑ0-9]{4,}", title or "")
+        stop_w = {"para", "este", "esta", "como", "sobre", "entre", "desde", "hasta", "pasa", "pasaria", "exactamente", "dentro", "cuando"}
+        dyn_tags = []
+        for w in clean_words:
+            wl = w.lower()
+            if wl not in stop_w and len(dyn_tags) < 3:
+                tg = f"#{wl}"
+                if tg not in cat_tags and tg not in core_edu:
+                    dyn_tags.append(tg)
+        unique_edu = list(dict.fromkeys(cat_tags + dyn_tags + core_edu))
+        hashtags_str = " ".join(unique_edu)
+        tiktok_caption = (
+            f"{topic_emoji} {title}\n\n"
+            f"✓ {question_cta}\n\n"
+            f"{hashtags_str}"
+        )
+        return {
+            "category_name": category_name,
+            "topic_emoji": topic_emoji,
+            "question_cta": question_cta,
+            "hashtags": unique_edu,
+            "hashtags_str": hashtags_str,
+            "tiktok_caption": tiktok_caption,
+        }
+
     is_cyber, is_ai, is_space = _detect_category_flags(genre, title)
 
     # Tags fundamentales de alcance masivo en TikTok
@@ -231,6 +285,15 @@ REGLAS ESTRICTAS:
     if any(k in title_low for k in ["espacio", "nasa", "luna", "orbita", "sonda", "space"]):
         return [("MISIÓN ESPACIAL", "white"), ("ALERTA ORBITAL", "#FFE500"), ("EN VIVO", "white")]
 
+    if _is_edutainment_3d_genre(genre) or "?" in (title or ""):
+        words_clean = [w.upper() for w in re.findall(r"[A-Za-zÁÉÍÓÚÑáéíóúñ0-9°%,.]+", clean_title) if len(w) >= 2]
+        if len(words_clean) >= 5:
+            l1 = " ".join(words_clean[:2])[:18]
+            l2 = " ".join(words_clean[2:4])[:18]
+            l3 = (" ".join(words_clean[4:6])[:17] + "?")
+            return [(f"¿{l1}", "white"), (l2, "#FFE500"), (l3, "white")]
+        return [("¿QUÉ PASA", "white"), ("REALMENTE", "#FFE500"), ("POR DENTRO?", "white")]
+
     return [("ALERTA DE", "white"), ("ÚLTIMA HORA", "#FFE500"), ("EN VIVO", "white")]
 
 
@@ -326,13 +389,14 @@ def generate_ai_cover_background(genre: str, title: str, delivery_dir: Path, for
     3. Intenta Gemini Native Image API y solo usa Pollinations si hay POLLINATIONS_API_KEY autenticada (para evitar marcas de agua).
     4. Fallback: fotograma limpio si hubo Flow, o fondo claroscuro vectorial temático sin marcas de agua.
     """
+    is_edu_3d = _is_edutainment_3d_genre(genre)
     is_cyber, is_ai, is_space = _detect_category_flags(genre, title)
     is_disaster = _is_non_aviation_disaster(genre, title)
     theme_name = "cyber" if is_cyber else ("hardware" if is_ai else ("space" if is_space else "aviation"))
 
     # 1. Priorizar fotograma cinematográfico real de Google Flow si existe (cero marcas de agua y máxima coherencia)
     shots_dir = delivery_dir / "shots"
-    for cand_shot in ["SH07.mp4", "SH02.mp4", "SH12.mp4"]:
+    for cand_shot in ["SH01.mp4", "SH07.mp4", "SH02.mp4", "SH12.mp4"]:
         cand_path = shots_dir / cand_shot
         if cand_path.exists() and cand_path.stat().st_size > 100_000:
             tmp_shot_frame = delivery_dir / "_temp_flow_cover.jpg"
@@ -369,7 +433,15 @@ def generate_ai_cover_background(genre: str, title: str, delivery_dir: Path, for
     )
 
     clean_title_ctx = re.sub(r"[^\w\s\-:]", " ", title or "").strip()[:100]
-    if is_cyber:
+    if is_edu_3d:
+        edu_style = (
+            "Vertical 9:16, high-end stylized 3D educational animation poster in the style of Zack D. Films and Pixar-Unreal Engine 5 diorama cinema, "
+            "ultra-clean smooth 3D geometry with soft subsurface scattering, vivid volumetric studio lighting, "
+            "expressive stylized 3D test-subject NPC character at the center of a fantastical 3D cutaway scene, no text, no captions, no watermarks"
+        )
+        prompt = f"{edu_style}, illustrating the curiosity question: '{clean_title_ctx}'"
+        accent_rgb = (56, 189, 248) if "E1" in (genre or "").upper() or "E3" in (genre or "").upper() else (251, 191, 36)
+    elif is_cyber:
         prompt = (
             f"{base_style}, scene inspired by '{clean_title_ctx}', matte black server vault corridor in deep carbon shadows, "
             f"single dramatic spotlight on fiber optic cables, subtle crimson LED pulse, cyber investigation mood"
@@ -460,6 +532,51 @@ def generate_ai_cover_background(genre: str, title: str, delivery_dir: Path, for
             except Exception:
                 tmp_frame.unlink(missing_ok=True)
 
+    if is_edu_3d and getattr(_try_gemini_image_cover, "__module__", "") == __name__:
+        anchor_3d = Path(__file__).resolve().parent.parent / "assets_3d_npc" / "NPC_STYLE_ANCHOR.jpg"
+        if anchor_3d.exists() and anchor_3d.stat().st_size > 20_000:
+            try:
+                print("[PORTADA-3D] 🎬 Usando semilla maestra 3D Pixar/UE5 (NPC_STYLE_ANCHOR.jpg) para portada.", flush=True)
+                return Image.open(anchor_3d).convert("RGBA").resize((1080, 1920), Image.Resampling.LANCZOS)
+            except Exception:
+                pass
+        try:
+            from remotion_renderer import is_remotion_available, render_remotion_batch
+            if is_remotion_available():
+                work_dir = delivery_dir / "_build_nle"
+                work_dir.mkdir(parents=True, exist_ok=True)
+                npc_bg_jpg = work_dir / "npc_3d_cover_stage.jpg"
+                g_up = (genre or "").upper()
+                w_kind = (
+                    "history_arena" if "E2" in g_up else
+                    ("machine_core" if "E3" in g_up else
+                     ("cosmos_planet" if "E4" in g_up else "bio_cutaway"))
+                )
+                res_batch = render_remotion_batch(
+                    jobs=[{
+                        "kind": "still",
+                        "frame": 36,
+                        "compositionId": "Edutainment3DNpcStage",
+                        "outputLocation": str(npc_bg_jpg),
+                        "inputProps": {
+                            "shotId": "SH01",
+                            "worldKind": w_kind,
+                            "sceneVariant": "hook_danger",
+                            "floatingMetric": "",
+                            "floatingLabel": "",
+                        },
+                        "imageFormat": "jpeg",
+                        "jpegQuality": 95,
+                    }],
+                    concurrency=1,
+                    timeout_sec=90,
+                )
+                if res_batch.get(str(npc_bg_jpg)) and npc_bg_jpg.exists():
+                    print("[PORTADA-3D] 🎬 Fondo 3D NPC renderizado nativamente con Edutainment3DNpcStage.", flush=True)
+                    return Image.open(npc_bg_jpg).convert("RGBA").resize((1080, 1920), Image.Resampling.LANCZOS)
+        except Exception as e:
+            print(f"[PORTADA-3D] Aviso generando fondo Remotion 3D ({e}).", flush=True)
+
     print("[PORTADA] 🛡️ Usando fondo vectorial claroscuro limpio (cero marcas de agua).", flush=True)
     return _make_chiaroscuro_backdrop(accent_rgb, theme=theme_name)
 
@@ -505,9 +622,23 @@ def generate_tiktok_cover(delivery_dir: Path, output_filename: str = "PORTADA_TI
         draw_ov.line([(0, y), (1080, y)], fill=(6, 12, 24, alpha))
 
     # Determinación de colores adaptativos y kicker sobrio por temática
+    genre_up = (genre or "").upper()
     is_cyber, is_ai, is_space = _detect_category_flags(genre, title)
     is_disaster = _is_non_aviation_disaster(genre, title)
-    if is_cyber:
+    if _is_edutainment_3d_genre(genre_up):
+        if genre_up.startswith("E2") or "HISTORIA" in genre_up:
+            accent_hex = "#FBBF24"
+            badge_label = "HISTORIA REAL · 3D"
+        elif genre_up.startswith("E3") or "INGENIERIA" in genre_up or "MENTE" in genre_up:
+            accent_hex = "#FB923C"
+            badge_label = "INGENIERÍA & MENTE · 3D"
+        elif genre_up.startswith("E4") or "ESPACIO" in genre_up or "PARADOJA" in genre_up:
+            accent_hex = "#FBBF24"
+            badge_label = "COSMOS VERIFICADO · 3D"
+        else:
+            accent_hex = "#38BDF8"
+            badge_label = "CIENCIA VERIFICADA · 3D"
+    elif is_cyber:
         accent_hex = "#E63946"
         badge_label = "CIBERSEGURIDAD · ANÁLISIS"
     elif is_ai:

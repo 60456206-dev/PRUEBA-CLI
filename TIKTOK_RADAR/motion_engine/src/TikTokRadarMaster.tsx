@@ -23,12 +23,17 @@ import {
   Editorial25DStoryBeat,
   Editorial25DStoryBeatProps,
 } from "./Editorial25DStoryBeat";
+import {
+  Edutainment3DNpcStage,
+  Edutainment3DNpcStageProps,
+} from "./Edutainment3DNpcStage";
 import { EditorialFlowClipStage } from "./components/EditorialFlowClipStage";
 import {
   CaptionBurst,
   EditorialKineticCaptions,
 } from "./components/EditorialKineticCaptions";
 import { EditorialSourceBadge } from "./components/EditorialSourceBadge";
+import { CleanVerifiedBadge } from "./components/CleanVerifiedBadge";
 
 export interface MasterTimelineBeat {
   beatId: string;
@@ -40,7 +45,8 @@ export interface MasterTimelineBeat {
     | "remotion_graphic"
     | "flow_video"
     | "flow_image"
-    | "editorial_story";
+    | "editorial_story"
+    | "npc_3d_stage";
   compositionId?: string;
   componentProps?: Record<string, unknown>;
   mediaUrl?: string;
@@ -50,9 +56,17 @@ export interface MasterTimelineBeat {
   zoomDirection?: "in" | "out";
 }
 
+export interface FloatingFactOverlayItem {
+  startSec: number;
+  endSec: number;
+  metric: string;
+  label?: string;
+}
+
 export interface TikTokRadarMasterProps {
   durationInFrames?: number;
   totalDurationSec?: number;
+  visualStyle?: "editorial_25d" | "clean_3d_cinema";
   beats: MasterTimelineBeat[];
   captionBursts: CaptionBurst[];
   sourceBadge?: {
@@ -61,6 +75,7 @@ export interface TikTokRadarMasterProps {
     startSec: number;
     endSec: number;
   } | null;
+  floatingFacts?: FloatingFactOverlayItem[];
   accentColor?: string;
 }
 
@@ -100,7 +115,8 @@ const BeatFadeWrapper: React.FC<BeatFadeWrapperProps> = ({
 
 function renderBeatContent(
   beat: MasterTimelineBeat,
-  defaultAccent: string
+  defaultAccent: string,
+  visualStyle: "editorial_25d" | "clean_3d_cinema"
 ): React.ReactNode {
   const props = (beat.componentProps || {}) as Record<string, unknown>;
 
@@ -114,6 +130,7 @@ function renderBeatContent(
         punchIn={Boolean(beat.punchIn)}
         zoomDirection={beat.zoomDirection || "in"}
         accentColor={String(props.accentColor || defaultAccent)}
+        visualStyle={visualStyle}
       />
     );
   }
@@ -126,6 +143,20 @@ function renderBeatContent(
         punchIn={Boolean(beat.punchIn)}
         zoomDirection={beat.zoomDirection || "in"}
         accentColor={String(props.accentColor || defaultAccent)}
+        visualStyle={visualStyle}
+      />
+    );
+  }
+
+  if (
+    beat.renderKind === "npc_3d_stage" ||
+    beat.compositionId === "Edutainment3DNpcStage"
+  ) {
+    return (
+      <Edutainment3DNpcStage
+        shotId={beat.shotId}
+        punchIn={Boolean(beat.punchIn)}
+        {...(props as Edutainment3DNpcStageProps)}
       />
     );
   }
@@ -152,6 +183,16 @@ function renderBeatContent(
     }
   }
 
+  if (visualStyle === "clean_3d_cinema") {
+    return (
+      <Edutainment3DNpcStage
+        shotId={beat.shotId}
+        punchIn={Boolean(beat.punchIn)}
+        {...(props as Edutainment3DNpcStageProps)}
+      />
+    );
+  }
+
   return (
     <Editorial25DStoryBeat
       shotId={beat.shotId}
@@ -161,22 +202,98 @@ function renderBeatContent(
   );
 }
 
+const FloatingFactOverlay: React.FC<{
+  items: FloatingFactOverlayItem[];
+  accentColor: string;
+}> = ({ items, accentColor }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const currentSec = frame / fps;
+
+  const active = items.find(
+    (it) => currentSec >= it.startSec && currentSec <= it.endSec
+  );
+  if (!active || !active.metric) {
+    return null;
+  }
+
+  const fade = 0.25;
+  const opacity = interpolate(
+    currentSec,
+    [
+      active.startSec,
+      active.startSec + fade,
+      Math.max(active.startSec + fade, active.endSec - fade),
+      active.endSec,
+    ],
+    [0, 1, 1, 0],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+  );
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        top: "238px",
+        left: "68px",
+        width: "840px",
+        pointerEvents: "none",
+        opacity,
+        zIndex: 52,
+        fontFamily: "'Montserrat Black', 'Montserrat', sans-serif",
+      }}
+    >
+      {active.label ? (
+        <div
+          style={{
+            fontSize: "21px",
+            fontWeight: 800,
+            letterSpacing: "2.2px",
+            textTransform: "uppercase",
+            color: "#E2E8F0",
+            WebkitTextStroke: "5px #050811",
+            paintOrder: "stroke fill",
+            marginBottom: "4px",
+          }}
+        >
+          {active.label}
+        </div>
+      ) : null}
+      <div
+        style={{
+          fontSize: "80px",
+          fontWeight: 900,
+          lineHeight: 1.02,
+          letterSpacing: "1.4px",
+          textTransform: "uppercase",
+          color: "#FFE500",
+          WebkitTextStroke: "12px #050811",
+          paintOrder: "stroke fill",
+          textShadow: `0 8px 24px rgba(0,0,0,0.92), 0 0 24px ${accentColor}55`,
+        }}
+      >
+        {active.metric}
+      </div>
+    </div>
+  );
+};
+
 /**
  * Composición NLE Maestra de Episodio Completo (TikTok Radar · 1080x1920 @ 24fps).
- * Ensambla en una sola pasada nativa de Remotion:
- * 1. Todos los beats Audio-First (hard cuts dentro del acto + cross-dissolves suaves entre actos, 0.00s de deriva).
- * 2. Escenas vectoriales Editorial 2.5D directas en React (cero re-codificación intermedia).
- * 3. Clips cinemáticos de Google Flow (<OffthreadVideo>) o dioramas narrativos 2.5D de respaldo.
- * 4. Tarjeta de fuente verificada y subtítulos cinéticos palabra a palabra en Safe Zone.
+ * Soporta tanto `clean_3d_cinema` (Edutainment 3D con NPC animado, 90% arte 3D / 10% tipografía limpia)
+ * como `editorial_25d` (modo legado de noticias).
  */
 export const TikTokRadarMaster: React.FC<TikTokRadarMasterProps> = ({
+  visualStyle = "editorial_25d",
   beats = [],
   captionBursts = [],
   sourceBadge = null,
+  floatingFacts = [],
   accentColor = "#E5A93C",
 }) => {
   const { fps, durationInFrames } = useVideoConfig();
   const DISSOLVE_FRAMES = 7; // ~0.29s @ 24fps
+  const isClean3D = visualStyle === "clean_3d_cinema";
 
   return (
     <div
@@ -184,7 +301,7 @@ export const TikTokRadarMaster: React.FC<TikTokRadarMasterProps> = ({
         position: "relative",
         width: "1080px",
         height: "1920px",
-        backgroundColor: "#0B0E14",
+        backgroundColor: "#060B14",
         overflow: "hidden",
       }}
     >
@@ -197,14 +314,21 @@ export const TikTokRadarMaster: React.FC<TikTokRadarMasterProps> = ({
             : durationInFrames;
 
         const nextIsDissolve =
-          idx + 1 < beats.length && beats[idx + 1].transitionIn === "dissolve";
+          !isClean3D &&
+          idx + 1 < beats.length &&
+          beats[idx + 1].transitionIn === "dissolve";
         const tailFrames = nextIsDissolve ? DISSOLVE_FRAMES : 0;
         const seqDuration = Math.max(
           1,
-          Math.min(durationInFrames - fromFrame, rawNextFrame - fromFrame + tailFrames)
+          Math.min(
+            durationInFrames - fromFrame,
+            rawNextFrame - fromFrame + tailFrames
+          )
         );
         const fadeInFrames =
-          idx > 0 && beat.transitionIn === "dissolve" ? DISSOLVE_FRAMES : 0;
+          !isClean3D && idx > 0 && beat.transitionIn === "dissolve"
+            ? DISSOLVE_FRAMES
+            : 0;
 
         return (
           <Sequence
@@ -214,22 +338,39 @@ export const TikTokRadarMaster: React.FC<TikTokRadarMasterProps> = ({
             name={`${beat.beatId}_${beat.shotId}`}
           >
             <BeatFadeWrapper fadeInFrames={fadeInFrames} zIndex={idx + 1}>
-              {renderBeatContent(beat, accentColor)}
+              {renderBeatContent(beat, accentColor, visualStyle)}
             </BeatFadeWrapper>
           </Sequence>
         );
       })}
 
       {sourceBadge && sourceBadge.sourceName ? (
-        <EditorialSourceBadge
-          sourceName={sourceBadge.sourceName}
-          genre={sourceBadge.genre}
-          startSec={sourceBadge.startSec}
-          endSec={sourceBadge.endSec}
-        />
+        isClean3D ? (
+          <CleanVerifiedBadge
+            sourceName={sourceBadge.sourceName}
+            startSec={sourceBadge.startSec}
+            endSec={sourceBadge.endSec}
+            accentColor={accentColor}
+          />
+        ) : (
+          <EditorialSourceBadge
+            sourceName={sourceBadge.sourceName}
+            genre={sourceBadge.genre}
+            startSec={sourceBadge.startSec}
+            endSec={sourceBadge.endSec}
+          />
+        )
       ) : null}
 
-      <EditorialKineticCaptions bursts={captionBursts} safeBottomPx={545} />
+      {isClean3D && floatingFacts && floatingFacts.length > 0 ? (
+        <FloatingFactOverlay items={floatingFacts} accentColor={accentColor} />
+      ) : null}
+
+      <EditorialKineticCaptions
+        bursts={captionBursts}
+        safeBottomPx={545}
+        visualStyle={visualStyle}
+      />
     </div>
   );
 };

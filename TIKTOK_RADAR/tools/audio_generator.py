@@ -184,8 +184,16 @@ EPIDEMIC_PRESETS = {
 
 
 def _resolve_genre_soundtrack_key(genre: str) -> str:
-    """Mapea el género o titular de noticia a la clave canónica de GENRE_SOUNDTRACK_CATALOG."""
+    """Mapea el género o pilar educativo a la clave canónica de GENRE_SOUNDTRACK_CATALOG."""
     genre_upper = (genre or "G1").upper()
+    if genre_upper.startswith("E1") or "CIENCIA_CUERPO" in genre_upper or "CUERPO" in genre_upper:
+        return "G1_AVIACION"
+    if genre_upper.startswith("E2") or "HISTORIA" in genre_upper or "SUPERVIVENCIA" in genre_upper:
+        return "G2_CIBERATAQUES"
+    if genre_upper.startswith("E3") or "INGENIERIA" in genre_upper or "MENTE" in genre_upper:
+        return "G3_IA_HARDWARE"
+    if genre_upper.startswith("E4") or "PARADOJA" in genre_upper or "ABISAL" in genre_upper:
+        return "G4_ESPACIO"
     if any(k in genre_upper for k in ["G1", "AVIACION", "AVIACIÓN", "MAYDAY", "VUELO", "AEREO", "AÉREO", "AVION", "AVIÓN", "ACCIDENTE"]):
         return "G1_AVIACION"
     if any(k in genre_upper for k in ["G2", "CIBER", "HACKER", "CYBER", "RANSOMWARE"]):

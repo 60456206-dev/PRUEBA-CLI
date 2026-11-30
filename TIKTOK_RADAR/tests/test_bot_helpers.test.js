@@ -158,6 +158,13 @@ test('parseGenerateCommand parses slots, genres, todos, and counts safely', () =
   assert.deepEqual(parseGenerateCommand('!generar todos').args, ['tools/ejecutar_todo.py', '--all']);
   // Out of bounds count (>10) is ignored
   assert.deepEqual(parseGenerateCommand('!generar g1 99 videos').args, ['tools/ejecutar_todo.py', '--genre', 'G1']);
+  // Edutainment 3D pillars & manual topic override
+  assert.deepEqual(parseGenerateCommand('!generar e1 2 videos').args, ['tools/ejecutar_todo.py', '--genre', 'E1', '--count', '2']);
+  assert.deepEqual(parseGenerateCommand('!generar historia').args, ['tools/ejecutar_todo.py', '--genre', 'E2']);
+  assert.deepEqual(
+    parseGenerateCommand('!generar tema: ¿Qué pasa si caes en Júpiter?').args,
+    ['tools/ejecutar_todo.py', '--topic', '¿Qué pasa si caes en Júpiter?']
+  );
 });
 
 test('resolveWorkspaceDir and resolveChromePath pick existing paths cleanly', () => {

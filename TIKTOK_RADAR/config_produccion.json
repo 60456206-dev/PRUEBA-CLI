@@ -1,23 +1,56 @@
 {
   "_descripcion": "Configuración Central de Producción, Consistencia Visual y Modo de Render (TikTok Radar)",
+  "enfoque_contenido": {
+    "modo_activo": "edutainment_3d_npc",
+    "opciones_modo": {
+      "edutainment_3d_npc": "Curiosidades educativas 100% verificadas (ciencia extrema, cuerpo humano, historia inmersiva, espacio e ingeniería) con NPC 3D estilizado en escenarios fantásticos, narrador cercano y edición limpia (Clean 3D Cinema).",
+      "noticias_editorial_25d": "Modo legado de noticias diarias RSS con láminas documentales Editorial 2.5D."
+    },
+    "estilo_visual_3d": "stylized_fantastic_3d",
+    "edicion_visual": "clean_3d_cinema",
+    "seleccion_tema": "auto_verificado_con_override_manual",
+    "historial_anti_repeticion": "historial_temas_educativos.json",
+    "pilares_educativos": {
+      "E1_CIENCIA_CUERPO": {
+        "nombre": "Ciencia Extrema, Cuerpo Humano y ¿Qué pasaría si...?",
+        "soundtrack_categoria": "G1_AVIACION",
+        "mundo_3d_default": "bio_cutaway"
+      },
+      "E2_HISTORIA_SUPERVIVENCIA": {
+        "nombre": "Historia Inmersiva y Misterios Reales Verificados",
+        "soundtrack_categoria": "G2_CIBERATAQUES",
+        "mundo_3d_default": "history_arena"
+      },
+      "E3_INGENIERIA_MENTE": {
+        "nombre": "Megaconstrucciones, Máquinas por Dentro y Psicología Real",
+        "soundtrack_categoria": "G3_IA_HARDWARE",
+        "mundo_3d_default": "machine_core"
+      },
+      "E4_ESPACIO_PARADOJAS": {
+        "nombre": "Espacio Extremo, Océano Abisal y Paradojas Físicas",
+        "soundtrack_categoria": "G4_ESPACIO",
+        "mundo_3d_default": "cosmos_planet"
+      }
+    }
+  },
   "produccion_diaria": {
     "videos_por_dia": 2,
-    "estrategia": "Opción B: 2 Vídeos Especializados en Estilo Documental Editorial 2.5D",
-    "estandar": "Animación Editorial 2.5D Táctil y Explicación por Primeros Principios",
+    "estrategia": "2 Vídeos Diarios de Edutainment 3D Verificado con NPC Animado y Edición Limpia",
+    "estandar": "Estilizado Fantástico 3D (Clean 3D Cinema · 90% Arte 3D / 10% Tipografía Verificada)",
     "horarios_publicacion_peru": [
       {
         "slot": 1,
         "horario_subida_tiktok": "13:00",
-        "descripcion": "☀️ Almuerzo / Aviación Internacional (G1: Incidentes Mayday, Emergencias de Vuelo y Seguridad Aérea)",
-        "especializacion": "G1_AVIACION",
+        "descripcion": "☀️ Mediodía / Ciencia Extrema, Cuerpo Humano e Historia Inmersiva Verificada (E1 + E2)",
+        "especializacion": "E1_CIENCIA_CUERPO",
         "inicio_servidor_peru": "12:10",
         "inicio_servidor_utc": "17:10"
       },
       {
         "slot": 2,
         "horario_subida_tiktok": "20:30",
-        "descripcion": "🌙 Prime Time Noche / Frontera Tecnológica y Científica (G3: Chips 2nm & IA, G2: Ciberdefensa, G4: Espacio)",
-        "especializacion": "TECH_CIENCIA_FRONTERA",
+        "descripcion": "🌙 Prime Time Noche / Espacio Extremo, Paradojas, Ingeniería y Mente Humana (E4 + E3)",
+        "especializacion": "E4_ESPACIO_PARADOJAS",
         "inicio_servidor_peru": "19:40",
         "inicio_servidor_utc": "00:40"
       }
@@ -26,10 +59,10 @@
   "modo_produccion": {
     "activo": "flow_primario",
     "opciones": {
-      "flow_primario": "Google Flow como motor visual primario para máxima consistencia y referencias visuales ricas. Gráficos FFmpeg nativos reservados únicamente para cuando aporten valor real o telemetría necesaria (NO obligatorios en cada vídeo).",
-      "flow_puro": "13 Planos 100% Cinemáticos en Google Flow",
-      "hibrido_selectivo": "Planos Flow para acción/drama y placas técnicas selectivas únicamente cuando el tema lo justifique",
-      "demo": "Renderizado NLE instantáneo de prueba sin invocar Google Flow (0 créditos)"
+      "flow_primario": "Google Flow como motor visual primario para máxima consistencia 3D NPC + escenas 3D nativas de corte interno en Remotion.",
+      "flow_puro": "13 Planos 100% Cinemáticos 3D en Google Flow",
+      "hibrido_selectivo": "Planos Flow 3D para acción del NPC y cortes internos 3D selectivos en Remotion",
+      "demo": "Renderizado NLE instantáneo de prueba en Remotion 3D sin invocar Google Flow (0 créditos)"
     }
   },
   "google_flow": {
@@ -64,8 +97,10 @@
     "elevenlabs_speed": 1.04
   },
   "consistencia_visual": {
+    "estilo_maestro_3d_npc": "Vertical 9:16, high-end stylized 3D educational animation in the style of Zack D. Films and modern Pixar-Unreal Engine 5 diorama cinema, ultra-clean smooth 3D geometry with soft subsurface scattering, vivid studio global illumination and dramatic volumetric rim lighting, expressive stylized 3D test-subject NPC character (smooth matte-porcelain stylized human figure with expressive eyes, clean athletic explorer suit adapting to the scenario, clear silhouette), fantastical 3D environment and anatomical or mechanical cross-section cutaway view, smooth cinematic camera dolly and orbital motion, shallow depth of field, no clutter, no HUD boxes, no on-screen text overlays, no watermarks",
     "estilo_maestro": "Vertical 9:16, tactile 2.5D editorial documentary illustration and chiaroscuro diorama aesthetic, directional warm study lamp rim light against deep carbon slate shadows, subtle archival paper fiber patina and analog 35mm film grain, layered paper-cutout depth parallax, shallow depth of field, slow continuous camera push-in, no plastic CGI gloss, no uncanny valley, no on-screen text overlays, no watermarks",
-    "motor_render": "Remotion 4 Master NLE (`TikTokRadarMaster` + `EditorialCover916`) + Google Flow AI + FFmpeg EBU R128 Audio Master",
+    "semilla_npc_3d": "assets_3d_npc/NPC_STYLE_ANCHOR.jpg",
+    "motor_render": "Remotion 4 Master NLE (`TikTokRadarMaster` Clean 3D Cinema + `Edutainment3DNpcStage` + `EditorialCover916`) + Google Flow AI + FFmpeg EBU R128 Audio Master",
     "motor_composicion_visual": "remotion_master_v1",
     "motor_respaldo_nle": "ffmpeg_filtergraph_fallback",
     "resolucion": "1080x1920",
@@ -81,6 +116,26 @@
       "blanco_marfil": "0xf8f3e8"
     },
     "anclas_por_categoria": {
+      "E1_CIENCIA_CUERPO": {
+        "npc": "Expressive stylized 3D test-subject NPC character in sleek cobalt-and-white scientific test suit experiencing extreme biological or physical forces",
+        "entorno": "Giant luminous 3D anatomical cross-section or extreme physics simulation chamber with volumetric studio lighting",
+        "corte_interno": "Clean 3D cutaway revealing glowing internal organs, cells, pressure waves or thermal gradients"
+      },
+      "E2_HISTORIA_SUPERVIVENCIA": {
+        "npc": "Expressive stylized 3D NPC character dressed in accurate stylized period attire reacting with vivid emotion inside a living historical world",
+        "entorno": "Grand stylized 3D historical architecture diorama lit by warm torchlight and atmospheric volumetric shafts",
+        "corte_interno": "3D architectural cutaway revealing hidden chambers, ancient engineering mechanisms and survival conditions"
+      },
+      "E3_INGENIERIA_MENTE": {
+        "npc": "Expressive stylized 3D NPC character standing at miniature scale inside a monumental machine cutaway or psychological experiment room",
+        "entorno": "Clean Unreal-style 3D engineering cutaway with precision glowing conduits, gears, turbines or neural pathways",
+        "corte_interno": "Cross-section 3D view exposing internal physics, energy flow and human brain response"
+      },
+      "E4_ESPACIO_PARADOJAS": {
+        "npc": "Expressive stylized 3D astronaut NPC in sleek white-and-amber suit with clear helmet visor inside extreme cosmic or abyssal environments",
+        "entorno": "Fantastical 3D planetary horizon, black hole accretion glow or deep abyssal trench with volumetric light",
+        "corte_interno": "3D planetary/spacecraft cross-section showing atmospheric layers, gravity distortion and extreme pressures"
+      },
       "G1_AVIACION": {
         "personaje": "Tactile editorial illustration of a commercial flight crew member in deep slate cockpit shadows, directional warm amber instrument rim light, calm focused eyes, matte painted surface grain, no face coverings",
         "aeronave": "Commercial airliner matching the exact reported aircraft model, matte editorial illustration texture against moody atmospheric clouds, directional warm rim light",
@@ -105,7 +160,7 @@
   },
   "reglas_infografias_ffmpeg": {
     "obligatorio_en_cada_video": false,
-    "explicacion": "Los gráficos FFmpeg nativos NO son un recurso obligatorio en cada vídeo. Se utilizan únicamente cuando el guion requiera explícitamente un dato numérico duro, telemetría o documento forense y donde visualmente se vea bien, dando prioridad a las referencias cinemáticas y consistencia visual.",
+    "explicacion": "En modo Clean 3D Cinema se eliminan las cajas pesadas: la imagen 3D con el NPC explica visualmente el fenómeno y solo se muestran micro-etiquetas verificadas puntuales.",
     "intro_cinematica": true
   },
   "diseno_sonoro_epidemic_sound": {

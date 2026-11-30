@@ -694,7 +694,7 @@ client.on('message_create', async (msg) => {
         return;
       }
 
-      const { args, modeText } = parseGenerateCommand(lower);
+      const { args, modeText } = parseGenerateCommand(body);
 
       await safeReply(msg, `🤖 🚀 *Iniciando producción autónoma en AWS...*\n🎯 *Objetivo:* ${modeText}.\n_El servidor trabaja de forma autónoma y te enviará el paquete final aquí._`, targetChat);
       const child = spawn('python3', args, {

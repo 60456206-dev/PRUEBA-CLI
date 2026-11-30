@@ -2,7 +2,7 @@
 /******/ 	"use strict";
 /******/ 	var __webpack_modules__ = ({
 
-/***/ 3138
+/***/ 5225
 (__unused_webpack_module, __unused_webpack___webpack_exports__, __webpack_require__) {
 
 
@@ -9237,6 +9237,604 @@ const Editorial25DStoryBeat = ({
   ));
 };
 
+;// ./src/Edutainment3DNpcStage.tsx
+
+
+
+const WORLD_PALETTES = {
+  bio_cutaway: {
+    bgTop: "#091428",
+    bgMid: "#132342",
+    bgBottom: "#050A14",
+    primary: "#38BDF8",
+    secondary: "#FF5A67",
+    rim: "#7DD3FC",
+    suitMain: "#1E3A8A",
+    suitTrim: "#38BDF8",
+    floorGlow: "rgba(56, 189, 248, 0.28)"
+  },
+  abyss_pressure: {
+    bgTop: "#041A2E",
+    bgMid: "#083352",
+    bgBottom: "#020B14",
+    primary: "#22D3EE",
+    secondary: "#F59E0B",
+    rim: "#A5F3FC",
+    suitMain: "#0F4C5C",
+    suitTrim: "#22D3EE",
+    floorGlow: "rgba(34, 211, 238, 0.28)"
+  },
+  history_arena: {
+    bgTop: "#1A110B",
+    bgMid: "#2F1D12",
+    bgBottom: "#0B0705",
+    primary: "#F59E0B",
+    secondary: "#EF4444",
+    rim: "#FDE68A",
+    suitMain: "#78350F",
+    suitTrim: "#FBBF24",
+    floorGlow: "rgba(245, 158, 11, 0.26)"
+  },
+  machine_core: {
+    bgTop: "#0B1626",
+    bgMid: "#172A45",
+    bgBottom: "#060B14",
+    primary: "#38BDF8",
+    secondary: "#FB923C",
+    rim: "#BAE6FD",
+    suitMain: "#1E293B",
+    suitTrim: "#FB923C",
+    floorGlow: "rgba(251, 146, 60, 0.25)"
+  },
+  cosmos_planet: {
+    bgTop: "#0E0924",
+    bgMid: "#1E1442",
+    bgBottom: "#05030E",
+    primary: "#FBBF24",
+    secondary: "#A855F7",
+    rim: "#FDE68A",
+    suitMain: "#E2E8F0",
+    suitTrim: "#F59E0B",
+    floorGlow: "rgba(168, 85, 247, 0.30)"
+  }
+};
+const Edutainment3DNpcStage = ({
+  shotId = "SH03",
+  worldKind = "bio_cutaway",
+  sceneVariant = "cutaway_scan",
+  floatingMetric = "",
+  floatingLabel = "",
+  punchIn = false
+}) => {
+  const frame = (0,esm.useCurrentFrame)();
+  const { fps, durationInFrames } = (0,esm.useVideoConfig)();
+  const pal = WORLD_PALETTES[worldKind] || WORLD_PALETTES.bio_cutaway;
+  const progress = (0,esm.interpolate)(
+    frame,
+    [0, Math.max(1, durationInFrames - 1)],
+    [0, 1],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+  );
+  const introSpring = (0,esm.spring)({
+    frame,
+    fps,
+    config: { damping: 16, mass: 0.7, stiffness: 130 }
+  });
+  let camScaleStart = punchIn ? 1.16 : 1.02;
+  let camScaleEnd = punchIn ? 1.28 : 1.14;
+  let camYStart = 18;
+  let camYEnd = -20;
+  let orbitDeg = (0,esm.interpolate)(progress, [0, 1], [-5, 6]);
+  if (sceneVariant === "hook_danger") {
+    camScaleStart = 1.04;
+    camScaleEnd = 1.22;
+    camYStart = 28;
+    camYEnd = -16;
+  } else if (sceneVariant === "npc_closeup" || sceneVariant === "micro_detail") {
+    camScaleStart = 1.24;
+    camScaleEnd = 1.36;
+    camYStart = 82;
+    camYEnd = 46;
+  } else if (sceneVariant === "scale_compare" || sceneVariant === "resolution_wide") {
+    camScaleStart = 0.94;
+    camScaleEnd = 1.04;
+    camYStart = -18;
+    camYEnd = 10;
+  } else if (sceneVariant === "loop_outro") {
+    camScaleStart = 1.12;
+    camScaleEnd = 0.96;
+    camYStart = 0;
+    camYEnd = 24;
+    orbitDeg = (0,esm.interpolate)(progress, [0, 1], [6, 0]);
+  } else if (sceneVariant === "twist_reveal") {
+    orbitDeg = (0,esm.interpolate)(progress, [0, 1], [-12, 12]);
+    camScaleStart = 1.08;
+    camScaleEnd = 1.2;
+  }
+  const camScale = (0,esm.interpolate)(progress, [0, 1], [camScaleStart, camScaleEnd]);
+  const camY = (0,esm.interpolate)(progress, [0, 1], [camYStart, camYEnd]);
+  const camX = 16 * Math.sin(progress * Math.PI * 1.4);
+  const tSec = frame / fps;
+  const npcHoverY = worldKind === "cosmos_planet" || worldKind === "abyss_pressure" ? 18 * Math.sin(tSec * 2.4) : 7 * Math.sin(tSec * 3.1);
+  const armRaise = sceneVariant === "hook_danger" || sceneVariant === "critical_escalation" || sceneVariant === "twist_reveal" ? 26 + 10 * Math.sin(tSec * 5.2) : 10 + 7 * Math.sin(tSec * 2.6);
+  const headTilt = 4.5 * Math.sin(tSec * 2.1);
+  const isBlinking = frame % 68 >= 64;
+  const eyeScaleY = isBlinking ? 0.14 : 1;
+  const showCutaway = sceneVariant === "cutaway_scan" || sceneVariant === "macro_dive" || sceneVariant === "micro_detail" || sceneVariant === "mechanism_core" || sceneVariant === "twist_reveal";
+  const scanY = (0,esm.interpolate)(
+    frame % 72 / 71,
+    [0, 0.5, 1],
+    [600, 980, 600]
+  );
+  const uid = `npc3d-${shotId}-${worldKind}`;
+  const hasFloatingText = Boolean(
+    floatingMetric && floatingMetric.trim() || floatingLabel && floatingLabel.trim()
+  );
+  const metricOpacity = (0,esm.interpolate)(introSpring, [0, 1], [0, 1]);
+  const metricTranslateY = (0,esm.interpolate)(introSpring, [0, 1], [-18, 0]);
+  return /* @__PURE__ */ react.createElement(
+    "div",
+    {
+      style: {
+        position: "relative",
+        width: "1080px",
+        height: "1920px",
+        overflow: "hidden",
+        background: `linear-gradient(180deg, ${pal.bgTop} 0%, ${pal.bgMid} 52%, ${pal.bgBottom} 100%)`,
+        perspective: "1200px",
+        fontFamily: "'Montserrat Black', 'Montserrat', sans-serif"
+      }
+    },
+    /* @__PURE__ */ react.createElement("style", null, EDITORIAL_FONT_FACE_CSS),
+    /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          position: "absolute",
+          inset: 0,
+          background: `radial-gradient(ellipse 68% 48% at ${50 + orbitDeg * 0.8}% 28%, ${pal.primary}33 0%, transparent 72%)`,
+          pointerEvents: "none"
+        }
+      }
+    ),
+    /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          position: "absolute",
+          inset: 0,
+          transformStyle: "preserve-3d",
+          transform: `translate3d(${camX.toFixed(2)}px, ${camY.toFixed(2)}px, 0) scale(${camScale.toFixed(4)}) rotateY(${orbitDeg.toFixed(2)}deg)`,
+          transformOrigin: "540px 840px"
+        }
+      },
+      /* @__PURE__ */ react.createElement("svg", { width: "1080", height: "1920", viewBox: "0 0 1080 1920" }, /* @__PURE__ */ react.createElement("defs", null, /* @__PURE__ */ react.createElement("radialGradient", { id: `${uid}-head`, cx: "36%", cy: "30%", r: "68%" }, /* @__PURE__ */ react.createElement("stop", { offset: "0%", stopColor: "#FFFFFF" }), /* @__PURE__ */ react.createElement("stop", { offset: "42%", stopColor: "#E2E8F0" }), /* @__PURE__ */ react.createElement("stop", { offset: "82%", stopColor: "#94A3B8" }), /* @__PURE__ */ react.createElement("stop", { offset: "100%", stopColor: pal.rim })), /* @__PURE__ */ react.createElement("linearGradient", { id: `${uid}-suit`, x1: "12%", y1: "10%", x2: "88%", y2: "92%" }, /* @__PURE__ */ react.createElement("stop", { offset: "0%", stopColor: pal.rim, stopOpacity: "0.95" }), /* @__PURE__ */ react.createElement("stop", { offset: "22%", stopColor: pal.suitMain }), /* @__PURE__ */ react.createElement("stop", { offset: "78%", stopColor: "#090F1C" }), /* @__PURE__ */ react.createElement("stop", { offset: "100%", stopColor: pal.secondary, stopOpacity: "0.85" })), /* @__PURE__ */ react.createElement("radialGradient", { id: `${uid}-core`, cx: "50%", cy: "50%", r: "55%" }, /* @__PURE__ */ react.createElement("stop", { offset: "0%", stopColor: "#FFFFFF" }), /* @__PURE__ */ react.createElement("stop", { offset: "35%", stopColor: pal.secondary }), /* @__PURE__ */ react.createElement("stop", { offset: "75%", stopColor: pal.primary, stopOpacity: "0.7" }), /* @__PURE__ */ react.createElement("stop", { offset: "100%", stopColor: pal.primary, stopOpacity: "0" })), /* @__PURE__ */ react.createElement("radialGradient", { id: `${uid}-shadow`, cx: "50%", cy: "50%", r: "50%" }, /* @__PURE__ */ react.createElement("stop", { offset: "0%", stopColor: "rgba(2, 6, 14, 0.82)" }), /* @__PURE__ */ react.createElement("stop", { offset: "65%", stopColor: "rgba(2, 6, 14, 0.32)" }), /* @__PURE__ */ react.createElement("stop", { offset: "100%", stopColor: "rgba(2, 6, 14, 0)" }))), worldKind === "cosmos_planet" ? /* @__PURE__ */ react.createElement("g", null, /* @__PURE__ */ react.createElement(
+        "circle",
+        {
+          cx: 540 - orbitDeg * 6,
+          cy: 520,
+          r: 340,
+          fill: "none",
+          stroke: pal.primary,
+          strokeWidth: "3",
+          strokeOpacity: "0.28"
+        }
+      ), /* @__PURE__ */ react.createElement(
+        "ellipse",
+        {
+          cx: 540 - orbitDeg * 5,
+          cy: 520,
+          rx: 470,
+          ry: 125,
+          fill: "none",
+          stroke: pal.secondary,
+          strokeWidth: "12",
+          strokeOpacity: "0.34",
+          transform: `rotate(${-14 + progress * 8} 540 520)`
+        }
+      ), /* @__PURE__ */ react.createElement(
+        "circle",
+        {
+          cx: 540,
+          cy: 1680,
+          r: 680,
+          fill: pal.bgTop,
+          stroke: pal.rim,
+          strokeWidth: "4",
+          strokeOpacity: "0.45"
+        }
+      )) : worldKind === "history_arena" ? /* @__PURE__ */ react.createElement("g", { opacity: "0.52" }, [-340, -190, 190, 340].map((offsetX, idx) => /* @__PURE__ */ react.createElement("g", { key: idx }, /* @__PURE__ */ react.createElement(
+        "rect",
+        {
+          x: 540 + offsetX - 34,
+          y: 360,
+          width: 68,
+          height: 820,
+          rx: 12,
+          fill: "#1C120C",
+          stroke: pal.primary,
+          strokeOpacity: "0.32",
+          strokeWidth: "2"
+        }
+      ), /* @__PURE__ */ react.createElement(
+        "circle",
+        {
+          cx: 540 + offsetX,
+          cy: 430 + 6 * Math.sin(tSec * 4 + idx),
+          r: 22,
+          fill: `url(#${uid}-core)`
+        }
+      )))) : /* @__PURE__ */ react.createElement("g", { opacity: "0.45" }, [490, 380, 275].map((rad, idx) => /* @__PURE__ */ react.createElement(
+        "circle",
+        {
+          key: idx,
+          cx: 540 + orbitDeg * (idx + 1) * 2.2,
+          cy: 790,
+          r: rad + 10 * Math.sin(tSec * 1.8 + idx),
+          fill: "none",
+          stroke: idx % 2 === 0 ? pal.primary : pal.secondary,
+          strokeWidth: idx === 0 ? 2.5 : 4,
+          strokeDasharray: idx === 1 ? "28 18" : void 0,
+          transform: `rotate(${frame * (idx % 2 === 0 ? 0.45 : -0.6) % 360} 540 790)`
+        }
+      ))), /* @__PURE__ */ react.createElement("g", null, /* @__PURE__ */ react.createElement(
+        "ellipse",
+        {
+          cx: "540",
+          cy: "1185",
+          rx: "430",
+          ry: "108",
+          fill: pal.floorGlow
+        }
+      ), /* @__PURE__ */ react.createElement(
+        "ellipse",
+        {
+          cx: "540",
+          cy: "1185",
+          rx: "390",
+          ry: "92",
+          fill: "none",
+          stroke: pal.primary,
+          strokeWidth: "3",
+          strokeOpacity: "0.55"
+        }
+      ), /* @__PURE__ */ react.createElement(
+        "ellipse",
+        {
+          cx: "540",
+          cy: "1185",
+          rx: "250",
+          ry: "56",
+          fill: "none",
+          stroke: pal.rim,
+          strokeWidth: "2",
+          strokeDasharray: "16 12",
+          strokeOpacity: "0.45"
+        }
+      ), /* @__PURE__ */ react.createElement(
+        "ellipse",
+        {
+          cx: "540",
+          cy: "1182",
+          rx: 135 - npcHoverY * 0.9,
+          ry: 34 - npcHoverY * 0.25,
+          fill: `url(#${uid}-shadow)`
+        }
+      )), sceneVariant === "scale_compare" && /* @__PURE__ */ react.createElement("g", { opacity: "0.72" }, /* @__PURE__ */ react.createElement(
+        "rect",
+        {
+          x: "695",
+          y: "340",
+          width: "150",
+          height: "825",
+          rx: "28",
+          fill: `url(#${uid}-suit)`,
+          stroke: pal.primary,
+          strokeWidth: "3"
+        }
+      ), /* @__PURE__ */ react.createElement(
+        "line",
+        {
+          x1: "665",
+          y1: "340",
+          x2: "665",
+          y2: "1165",
+          stroke: pal.rim,
+          strokeWidth: "3",
+          strokeDasharray: "10 8"
+        }
+      )), /* @__PURE__ */ react.createElement(
+        "g",
+        {
+          transform: `translate(${sceneVariant === "scale_compare" ? -95 : 0}, ${npcHoverY.toFixed(2)})`
+        },
+        /* @__PURE__ */ react.createElement(
+          "circle",
+          {
+            cx: "540",
+            cy: "835",
+            r: 195 + 14 * Math.sin(tSec * 3.6),
+            fill: `url(#${uid}-core)`,
+            opacity: sceneVariant === "hook_danger" || sceneVariant === "critical_escalation" || sceneVariant === "twist_reveal" ? 0.58 : 0.3
+          }
+        ),
+        /* @__PURE__ */ react.createElement(
+          "rect",
+          {
+            x: "476",
+            y: "955",
+            width: "50",
+            height: "205",
+            rx: "25",
+            fill: `url(#${uid}-suit)`,
+            stroke: pal.rim,
+            strokeWidth: "2",
+            strokeOpacity: "0.5",
+            transform: `rotate(${3 * Math.sin(tSec * 2.4)} 501 960)`
+          }
+        ),
+        /* @__PURE__ */ react.createElement(
+          "rect",
+          {
+            x: "554",
+            y: "955",
+            width: "50",
+            height: "205",
+            rx: "25",
+            fill: `url(#${uid}-suit)`,
+            stroke: pal.rim,
+            strokeWidth: "2",
+            strokeOpacity: "0.5",
+            transform: `rotate(${-3 * Math.sin(tSec * 2.4)} 579 960)`
+          }
+        ),
+        /* @__PURE__ */ react.createElement("ellipse", { cx: "498", cy: "1164", rx: "34", ry: "18", fill: "#0F172A", stroke: pal.suitTrim, strokeWidth: "2.5" }),
+        /* @__PURE__ */ react.createElement("ellipse", { cx: "582", cy: "1164", rx: "34", ry: "18", fill: "#0F172A", stroke: pal.suitTrim, strokeWidth: "2.5" }),
+        /* @__PURE__ */ react.createElement("g", { transform: `rotate(${armRaise.toFixed(2)} 448 748)` }, /* @__PURE__ */ react.createElement(
+          "rect",
+          {
+            x: "398",
+            y: "736",
+            width: "46",
+            height: "186",
+            rx: "23",
+            fill: `url(#${uid}-suit)`,
+            stroke: pal.rim,
+            strokeWidth: "2",
+            strokeOpacity: "0.6"
+          }
+        ), /* @__PURE__ */ react.createElement("circle", { cx: "421", cy: "928", r: "22", fill: `url(#${uid}-head)` })),
+        /* @__PURE__ */ react.createElement("g", { transform: `rotate(${(-armRaise).toFixed(2)} 632 748)` }, /* @__PURE__ */ react.createElement(
+          "rect",
+          {
+            x: "636",
+            y: "736",
+            width: "46",
+            height: "186",
+            rx: "23",
+            fill: `url(#${uid}-suit)`,
+            stroke: pal.rim,
+            strokeWidth: "2",
+            strokeOpacity: "0.6"
+          }
+        ), /* @__PURE__ */ react.createElement("circle", { cx: "659", cy: "928", r: "22", fill: `url(#${uid}-head)` })),
+        /* @__PURE__ */ react.createElement(
+          "rect",
+          {
+            x: "442",
+            y: "714",
+            width: "196",
+            height: "258",
+            rx: "68",
+            fill: `url(#${uid}-suit)`,
+            stroke: pal.rim,
+            strokeWidth: "3",
+            strokeOpacity: "0.72"
+          }
+        ),
+        /* @__PURE__ */ react.createElement(
+          "rect",
+          {
+            x: "456",
+            y: "912",
+            width: "168",
+            height: "20",
+            rx: "10",
+            fill: pal.suitTrim,
+            opacity: "0.88"
+          }
+        ),
+        showCutaway ? /* @__PURE__ */ react.createElement("g", null, /* @__PURE__ */ react.createElement(
+          "rect",
+          {
+            x: "468",
+            y: "742",
+            width: "144",
+            height: "156",
+            rx: "44",
+            fill: "#071022",
+            stroke: pal.primary,
+            strokeWidth: "2.5"
+          }
+        ), /* @__PURE__ */ react.createElement(
+          "path",
+          {
+            d: "M540 756 L540 882 M540 788 L492 824 M540 788 L588 824 M540 832 L500 868 M540 832 L580 868",
+            stroke: pal.primary,
+            strokeWidth: "4",
+            strokeLinecap: "round",
+            opacity: "0.85"
+          }
+        ), /* @__PURE__ */ react.createElement(
+          "circle",
+          {
+            cx: "552",
+            cy: "808",
+            r: 22 + 5 * Math.sin(tSec * 7.5),
+            fill: `url(#${uid}-core)`
+          }
+        )) : /* @__PURE__ */ react.createElement(
+          "circle",
+          {
+            cx: "540",
+            cy: "804",
+            r: 26 + 3 * Math.sin(tSec * 4),
+            fill: `url(#${uid}-core)`
+          }
+        ),
+        /* @__PURE__ */ react.createElement("rect", { x: "516", y: "676", width: "48", height: "48", rx: "18", fill: "#CBD5E1" }),
+        /* @__PURE__ */ react.createElement("g", { transform: `rotate(${headTilt.toFixed(2)} 540 605)` }, (worldKind === "cosmos_planet" || worldKind === "abyss_pressure") && /* @__PURE__ */ react.createElement(
+          "circle",
+          {
+            cx: "540",
+            cy: "596",
+            r: "118",
+            fill: "rgba(186, 230, 253, 0.10)",
+            stroke: pal.rim,
+            strokeWidth: "3.5",
+            strokeOpacity: "0.65"
+          }
+        ), /* @__PURE__ */ react.createElement(
+          "circle",
+          {
+            cx: "540",
+            cy: "598",
+            r: "94",
+            fill: `url(#${uid}-head)`
+          }
+        ), /* @__PURE__ */ react.createElement("g", { transform: `translate(0, 0)` }, /* @__PURE__ */ react.createElement(
+          "ellipse",
+          {
+            cx: "506",
+            cy: "592",
+            rx: "15",
+            ry: 18 * eyeScaleY,
+            fill: "#0F172A"
+          }
+        ), /* @__PURE__ */ react.createElement(
+          "ellipse",
+          {
+            cx: "574",
+            cy: "592",
+            rx: "15",
+            ry: 18 * eyeScaleY,
+            fill: "#0F172A"
+          }
+        ), !isBlinking && /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement("circle", { cx: "511", cy: "586", r: "5.5", fill: "#FFFFFF" }), /* @__PURE__ */ react.createElement("circle", { cx: "579", cy: "586", r: "5.5", fill: "#FFFFFF" }))), /* @__PURE__ */ react.createElement(
+          "path",
+          {
+            d: sceneVariant === "hook_danger" || sceneVariant === "critical_escalation" ? "M486 562 Q506 550 524 566 M556 566 Q574 550 594 562" : "M488 564 Q506 556 522 564 M558 564 Q574 556 592 564",
+            stroke: "#1E293B",
+            strokeWidth: "5.5",
+            strokeLinecap: "round",
+            fill: "none"
+          }
+        )),
+        showCutaway && /* @__PURE__ */ react.createElement("g", null, /* @__PURE__ */ react.createElement(
+          "ellipse",
+          {
+            cx: "540",
+            cy: scanY,
+            rx: "225",
+            ry: "28",
+            fill: "none",
+            stroke: pal.primary,
+            strokeWidth: "4",
+            strokeOpacity: "0.88"
+          }
+        ), /* @__PURE__ */ react.createElement(
+          "ellipse",
+          {
+            cx: "540",
+            cy: scanY,
+            rx: "225",
+            ry: "28",
+            fill: pal.primary,
+            fillOpacity: "0.12"
+          }
+        ))
+      ), Array.from({ length: 18 }).map((_, idx) => {
+        const px = (idx * 137 + frame * (idx % 2 === 0 ? 1.8 : -1.4)) % 980 + 50;
+        const py = ((idx * 193 - frame * (1.5 + idx % 3 * 0.7)) % 1500 + 1500) % 1500 + 180;
+        const pr = idx % 4 === 0 ? 5.5 : 3.2;
+        return /* @__PURE__ */ react.createElement(
+          "circle",
+          {
+            key: idx,
+            cx: px,
+            cy: py,
+            r: pr,
+            fill: idx % 3 === 0 ? pal.rim : pal.primary,
+            opacity: 0.42 + 0.25 * Math.sin(tSec * 3 + idx)
+          }
+        );
+      }))
+    ),
+    /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          background: "radial-gradient(ellipse at 50% 48%, transparent 56%, rgba(3, 6, 14, 0.58) 100%)"
+        }
+      }
+    ),
+    hasFloatingText && /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          position: "absolute",
+          top: "212px",
+          left: "68px",
+          width: "844px",
+          pointerEvents: "none",
+          opacity: metricOpacity,
+          transform: `translateY(${metricTranslateY.toFixed(2)}px)`,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "flex-start",
+          gap: "6px"
+        }
+      },
+      floatingLabel ? /* @__PURE__ */ react.createElement(
+        "div",
+        {
+          style: {
+            fontSize: "22px",
+            fontWeight: 800,
+            letterSpacing: "2.4px",
+            textTransform: "uppercase",
+            color: pal.rim,
+            WebkitTextStroke: "5px #050811",
+            paintOrder: "stroke fill",
+            textShadow: "0 4px 14px rgba(0, 0, 0, 0.85)"
+          }
+        },
+        floatingLabel
+      ) : null,
+      floatingMetric ? /* @__PURE__ */ react.createElement(
+        "div",
+        {
+          style: {
+            fontSize: "84px",
+            fontWeight: 900,
+            lineHeight: 1,
+            letterSpacing: "1.5px",
+            textTransform: "uppercase",
+            color: "#FFE500",
+            WebkitTextStroke: "12px #050811",
+            paintOrder: "stroke fill",
+            textShadow: `0 8px 26px rgba(0, 0, 0, 0.92), 0 0 28px ${pal.primary}55`
+          }
+        },
+        floatingMetric
+      ) : null
+    )
+  );
+};
+
 ;// ./src/components/EditorialFlowClipStage.tsx
 
 
@@ -9247,8 +9845,10 @@ const EditorialFlowClipStage = ({
   startTrimSec = 0,
   punchIn = false,
   zoomDirection = "in",
-  accentColor = "#E5A93C"
+  accentColor = "#E5A93C",
+  visualStyle = "editorial_25d"
 }) => {
+  const isClean3D = visualStyle === "clean_3d_cinema";
   const frame = (0,esm.useCurrentFrame)();
   const { fps, durationInFrames } = (0,esm.useVideoConfig)();
   const progress = (0,esm.interpolate)(
@@ -9286,7 +9886,7 @@ const EditorialFlowClipStage = ({
     objectFit: "cover",
     transform: `translate3d(${driftX.toFixed(2)}px, ${driftY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`,
     transformOrigin: "center center",
-    filter: "contrast(1.06) saturate(0.92) brightness(0.98)",
+    filter: isClean3D ? "contrast(1.05) saturate(1.08) brightness(1.01)" : "contrast(1.06) saturate(0.92) brightness(0.98)",
     willChange: "transform"
   };
   const renderVideoElement = () => /* @__PURE__ */ react.createElement(
@@ -9312,7 +9912,7 @@ const EditorialFlowClipStage = ({
       }
     },
     mediaKind === "image" ? /* @__PURE__ */ react.createElement(esm.Img, { src: mediaUrl, style: mediaStyle }) : durationInFrames > usableClipFrames ? /* @__PURE__ */ react.createElement(esm.Loop, { durationInFrames: usableClipFrames }, renderVideoElement()) : renderVideoElement(),
-    /* @__PURE__ */ react.createElement(
+    !isClean3D && /* @__PURE__ */ react.createElement(
       "div",
       {
         style: {
@@ -9324,7 +9924,7 @@ const EditorialFlowClipStage = ({
         }
       }
     ),
-    /* @__PURE__ */ react.createElement(
+    !isClean3D && /* @__PURE__ */ react.createElement(
       "svg",
       {
         width: "1080",
@@ -9372,7 +9972,7 @@ const EditorialFlowClipStage = ({
           position: "absolute",
           inset: 0,
           pointerEvents: "none",
-          background: "radial-gradient(ellipse at 50% 44%, transparent 50%, rgba(5, 7, 11, 0.56) 86%, rgba(2, 4, 7, 0.86) 100%)"
+          background: isClean3D ? "linear-gradient(180deg, rgba(4, 8, 16, 0.18) 0%, transparent 22%, transparent 64%, rgba(3, 6, 12, 0.58) 100%)" : "radial-gradient(ellipse at 50% 44%, transparent 50%, rgba(5, 7, 11, 0.56) 86%, rgba(2, 4, 7, 0.86) 100%)"
         }
       }
     ),
@@ -9405,8 +10005,10 @@ const TONE_COLORS = {
 };
 const EditorialKineticCaptions = ({
   bursts,
-  safeBottomPx = 545
+  safeBottomPx = 545,
+  visualStyle = "editorial_25d"
 }) => {
+  const isClean3D = visualStyle === "clean_3d_cinema";
   const frame = (0,esm.useCurrentFrame)();
   const { fps } = (0,esm.useVideoConfig)();
   const currentSec = frame / fps;
@@ -9461,21 +10063,21 @@ const EditorialKineticCaptions = ({
           flexWrap: "wrap",
           justifyContent: "center",
           alignItems: "baseline",
-          columnGap: "22px",
-          rowGap: "8px",
+          columnGap: "28px",
+          rowGap: "10px",
           textAlign: "center",
           transform: `scale(${popScale.toFixed(4)})`,
           opacity,
           padding: "8px 18px",
           borderRadius: "16px",
-          background: "radial-gradient(ellipse at center, rgba(6, 9, 15, 0.52) 0%, rgba(6, 9, 15, 0.0) 80%)"
+          background: isClean3D ? "transparent" : "radial-gradient(ellipse at center, rgba(6, 9, 15, 0.52) 0%, rgba(6, 9, 15, 0.0) 80%)"
         }
       },
       activeBurst.words.map((w, idx) => {
         const isSpeakingNow = currentSec >= w.startSec - 0.03 && currentSec <= w.endSec + 0.06;
         const baseTone = w.tone || "white";
-        const fillColor = TONE_COLORS[baseTone] || (isSpeakingNow ? "#FFE500" : TONE_COLORS.white);
-        const wordScale = isSpeakingNow ? 1.05 : 1;
+        const fillColor = isClean3D && isSpeakingNow ? "#FFE500" : TONE_COLORS[baseTone] || (isSpeakingNow ? "#FFE500" : TONE_COLORS.white);
+        const wordScale = isSpeakingNow ? isClean3D ? 1.08 : 1.05 : 1;
         return /* @__PURE__ */ react.createElement(
           "span",
           {
@@ -9625,7 +10227,102 @@ const EditorialSourceBadge = ({
   );
 };
 
+;// ./src/components/CleanVerifiedBadge.tsx
+
+
+
+const CleanVerifiedBadge = ({
+  sourceName,
+  startSec,
+  endSec,
+  accentColor = "#38BDF8"
+}) => {
+  const frame = (0,esm.useCurrentFrame)();
+  const { fps } = (0,esm.useVideoConfig)();
+  const currentSec = frame / fps;
+  if (currentSec < startSec || currentSec > endSec) {
+    return null;
+  }
+  const fadeDur = 0.28;
+  const opacity = (0,esm.interpolate)(
+    currentSec,
+    [startSec, startSec + fadeDur, Math.max(startSec + fadeDur, endSec - fadeDur), endSec],
+    [0, 1, 1, 0],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+  );
+  const slideX = (0,esm.interpolate)(
+    currentSec,
+    [startSec, startSec + fadeDur],
+    [-16, 0],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+  );
+  const cleanSource = (sourceName || "CIENCIA VERIFICADA").replace(/^✓\s*/i, "").trim().slice(0, 34).toUpperCase();
+  return /* @__PURE__ */ react.createElement(
+    "div",
+    {
+      style: {
+        position: "absolute",
+        left: "68px",
+        top: "168px",
+        maxWidth: "810px",
+        opacity,
+        transform: `translateX(${slideX.toFixed(2)}px)`,
+        pointerEvents: "none",
+        zIndex: 55,
+        fontFamily: "'Montserrat', sans-serif"
+      }
+    },
+    /* @__PURE__ */ react.createElement("style", null, EDITORIAL_FONT_FACE_CSS),
+    /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          display: "inline-flex",
+          alignItems: "center",
+          gap: "12px",
+          padding: "10px 20px",
+          borderRadius: "999px",
+          backgroundColor: "rgba(6, 11, 22, 0.62)",
+          border: `1.5px solid ${accentColor}77`,
+          boxShadow: "0 8px 22px rgba(0, 0, 0, 0.45)"
+        }
+      },
+      /* @__PURE__ */ react.createElement(
+        "div",
+        {
+          style: {
+            width: "12px",
+            height: "12px",
+            borderRadius: "50%",
+            backgroundColor: "#22C55E",
+            boxShadow: "0 0 12px #22C55E",
+            flexShrink: 0
+          }
+        }
+      ),
+      /* @__PURE__ */ react.createElement(
+        "span",
+        {
+          style: {
+            color: "#F8FAFC",
+            fontSize: "20px",
+            fontWeight: 800,
+            letterSpacing: "1.4px",
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis"
+          }
+        },
+        "\u2713 VERIFICADO \xB7 ",
+        cleanSource
+      )
+    )
+  );
+};
+
 ;// ./src/TikTokRadarMaster.tsx
+
+
 
 
 
@@ -9660,7 +10357,7 @@ const BeatFadeWrapper = ({
     children
   );
 };
-function renderBeatContent(beat, defaultAccent) {
+function renderBeatContent(beat, defaultAccent, visualStyle) {
   const props = beat.componentProps || {};
   if (beat.renderKind === "flow_video" && beat.mediaUrl) {
     return /* @__PURE__ */ react.createElement(
@@ -9672,7 +10369,8 @@ function renderBeatContent(beat, defaultAccent) {
         startTrimSec: beat.startTrimSec || 0,
         punchIn: Boolean(beat.punchIn),
         zoomDirection: beat.zoomDirection || "in",
-        accentColor: String(props.accentColor || defaultAccent)
+        accentColor: String(props.accentColor || defaultAccent),
+        visualStyle
       }
     );
   }
@@ -9684,7 +10382,18 @@ function renderBeatContent(beat, defaultAccent) {
         mediaKind: "image",
         punchIn: Boolean(beat.punchIn),
         zoomDirection: beat.zoomDirection || "in",
-        accentColor: String(props.accentColor || defaultAccent)
+        accentColor: String(props.accentColor || defaultAccent),
+        visualStyle
+      }
+    );
+  }
+  if (beat.renderKind === "npc_3d_stage" || beat.compositionId === "Edutainment3DNpcStage") {
+    return /* @__PURE__ */ react.createElement(
+      Edutainment3DNpcStage,
+      {
+        shotId: beat.shotId,
+        punchIn: Boolean(beat.punchIn),
+        ...props
       }
     );
   }
@@ -9705,6 +10414,16 @@ function renderBeatContent(beat, defaultAccent) {
         return /* @__PURE__ */ react.createElement(Editorial25DFactSheet, { ...props });
     }
   }
+  if (visualStyle === "clean_3d_cinema") {
+    return /* @__PURE__ */ react.createElement(
+      Edutainment3DNpcStage,
+      {
+        shotId: beat.shotId,
+        punchIn: Boolean(beat.punchIn),
+        ...props
+      }
+    );
+  }
   return /* @__PURE__ */ react.createElement(
     Editorial25DStoryBeat,
     {
@@ -9714,14 +10433,88 @@ function renderBeatContent(beat, defaultAccent) {
     }
   );
 }
+const FloatingFactOverlay = ({ items, accentColor }) => {
+  const frame = (0,esm.useCurrentFrame)();
+  const { fps } = (0,esm.useVideoConfig)();
+  const currentSec = frame / fps;
+  const active = items.find(
+    (it) => currentSec >= it.startSec && currentSec <= it.endSec
+  );
+  if (!active || !active.metric) {
+    return null;
+  }
+  const fade = 0.25;
+  const opacity = (0,esm.interpolate)(
+    currentSec,
+    [
+      active.startSec,
+      active.startSec + fade,
+      Math.max(active.startSec + fade, active.endSec - fade),
+      active.endSec
+    ],
+    [0, 1, 1, 0],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+  );
+  return /* @__PURE__ */ react.createElement(
+    "div",
+    {
+      style: {
+        position: "absolute",
+        top: "238px",
+        left: "68px",
+        width: "840px",
+        pointerEvents: "none",
+        opacity,
+        zIndex: 52,
+        fontFamily: "'Montserrat Black', 'Montserrat', sans-serif"
+      }
+    },
+    active.label ? /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          fontSize: "21px",
+          fontWeight: 800,
+          letterSpacing: "2.2px",
+          textTransform: "uppercase",
+          color: "#E2E8F0",
+          WebkitTextStroke: "5px #050811",
+          paintOrder: "stroke fill",
+          marginBottom: "4px"
+        }
+      },
+      active.label
+    ) : null,
+    /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          fontSize: "80px",
+          fontWeight: 900,
+          lineHeight: 1.02,
+          letterSpacing: "1.4px",
+          textTransform: "uppercase",
+          color: "#FFE500",
+          WebkitTextStroke: "12px #050811",
+          paintOrder: "stroke fill",
+          textShadow: `0 8px 24px rgba(0,0,0,0.92), 0 0 24px ${accentColor}55`
+        }
+      },
+      active.metric
+    )
+  );
+};
 const TikTokRadarMaster = ({
+  visualStyle = "editorial_25d",
   beats = [],
   captionBursts = [],
   sourceBadge = null,
+  floatingFacts = [],
   accentColor = "#E5A93C"
 }) => {
   const { fps, durationInFrames } = (0,esm.useVideoConfig)();
   const DISSOLVE_FRAMES = 7;
+  const isClean3D = visualStyle === "clean_3d_cinema";
   return /* @__PURE__ */ react.createElement(
     "div",
     {
@@ -9729,20 +10522,23 @@ const TikTokRadarMaster = ({
         position: "relative",
         width: "1080px",
         height: "1920px",
-        backgroundColor: "#0B0E14",
+        backgroundColor: "#060B14",
         overflow: "hidden"
       }
     },
     beats.map((beat, idx) => {
       const fromFrame = idx === 0 ? 0 : Math.max(0, Math.round(beat.startSec * fps));
       const rawNextFrame = idx + 1 < beats.length ? Math.max(fromFrame + 1, Math.round(beats[idx + 1].startSec * fps)) : durationInFrames;
-      const nextIsDissolve = idx + 1 < beats.length && beats[idx + 1].transitionIn === "dissolve";
+      const nextIsDissolve = !isClean3D && idx + 1 < beats.length && beats[idx + 1].transitionIn === "dissolve";
       const tailFrames = nextIsDissolve ? DISSOLVE_FRAMES : 0;
       const seqDuration = Math.max(
         1,
-        Math.min(durationInFrames - fromFrame, rawNextFrame - fromFrame + tailFrames)
+        Math.min(
+          durationInFrames - fromFrame,
+          rawNextFrame - fromFrame + tailFrames
+        )
       );
-      const fadeInFrames = idx > 0 && beat.transitionIn === "dissolve" ? DISSOLVE_FRAMES : 0;
+      const fadeInFrames = !isClean3D && idx > 0 && beat.transitionIn === "dissolve" ? DISSOLVE_FRAMES : 0;
       return /* @__PURE__ */ react.createElement(
         esm.Sequence,
         {
@@ -9751,10 +10547,18 @@ const TikTokRadarMaster = ({
           durationInFrames: seqDuration,
           name: `${beat.beatId}_${beat.shotId}`
         },
-        /* @__PURE__ */ react.createElement(BeatFadeWrapper, { fadeInFrames, zIndex: idx + 1 }, renderBeatContent(beat, accentColor))
+        /* @__PURE__ */ react.createElement(BeatFadeWrapper, { fadeInFrames, zIndex: idx + 1 }, renderBeatContent(beat, accentColor, visualStyle))
       );
     }),
-    sourceBadge && sourceBadge.sourceName ? /* @__PURE__ */ react.createElement(
+    sourceBadge && sourceBadge.sourceName ? isClean3D ? /* @__PURE__ */ react.createElement(
+      CleanVerifiedBadge,
+      {
+        sourceName: sourceBadge.sourceName,
+        startSec: sourceBadge.startSec,
+        endSec: sourceBadge.endSec,
+        accentColor
+      }
+    ) : /* @__PURE__ */ react.createElement(
       EditorialSourceBadge,
       {
         sourceName: sourceBadge.sourceName,
@@ -9763,7 +10567,15 @@ const TikTokRadarMaster = ({
         endSec: sourceBadge.endSec
       }
     ) : null,
-    /* @__PURE__ */ react.createElement(EditorialKineticCaptions, { bursts: captionBursts, safeBottomPx: 545 })
+    isClean3D && floatingFacts && floatingFacts.length > 0 ? /* @__PURE__ */ react.createElement(FloatingFactOverlay, { items: floatingFacts, accentColor }) : null,
+    /* @__PURE__ */ react.createElement(
+      EditorialKineticCaptions,
+      {
+        bursts: captionBursts,
+        safeBottomPx: 545,
+        visualStyle
+      }
+    )
   );
 };
 
@@ -10141,6 +10953,7 @@ const PersonajeBurstOverlay = ({ burst, currentSec, fps, marginBottomPx }) => {
 
 
 
+
 const Root = () => {
   return /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement(
     esm.Composition,
@@ -10393,6 +11206,30 @@ const Root = () => {
         accentColor: "#E5A93C",
         alertColor: "#E63946",
         sourceStamp: "ARCHIVO EDITORIAL"
+      }
+    }
+  ), /* @__PURE__ */ react.createElement(
+    esm.Composition,
+    {
+      id: "Edutainment3DNpcStage",
+      component: Edutainment3DNpcStage,
+      durationInFrames: 120,
+      fps: 24,
+      width: 1080,
+      height: 1920,
+      calculateMetadata: ({ props }) => {
+        const customProps = props;
+        return { durationInFrames: customProps.durationInFrames || 120 };
+      },
+      defaultProps: {
+        shotId: "SH03",
+        worldKind: "bio_cutaway",
+        sceneVariant: "cutaway_scan",
+        floatingMetric: "30,000 \xB0C",
+        floatingLabel: "TEMPERATURA VERIFICADA",
+        verificationBadge: "\u2713 CIENCIA VERIFICADA",
+        punchIn: false,
+        accentColor: "#38BDF8"
       }
     }
   ), /* @__PURE__ */ react.createElement(
@@ -52101,7 +52938,7 @@ addSequenceStackTraces(Folder);
 /******/ 	
 /******/ 	/* webpack/runtime/getFullHash */
 /******/ 	(() => {
-/******/ 		__webpack_require__.h = () => ("6f59c3eb842cd12c")
+/******/ 		__webpack_require__.h = () => ("4117a66ccb174f56")
 /******/ 	})();
 /******/ 	
 /******/ 	/* webpack/runtime/global */
@@ -52297,7 +53134,7 @@ addSequenceStackTraces(Folder);
 /******/ 	// This entry module is referenced by other modules so it can't be inlined
 /******/ 	__webpack_require__(6507);
 /******/ 	__webpack_require__(3999);
-/******/ 	__webpack_require__(3138);
+/******/ 	__webpack_require__(5225);
 /******/ 	__webpack_require__(3610);
 /******/ 	var __webpack_exports__ = __webpack_require__(3482);
 /******/ 	

@@ -178,12 +178,24 @@ function authorizeMessage({ msg, senderWid, ownerWid, botWid, botLid = null, bod
 /**
  * Parsea !generar y frases equivalentes a argumentos seguros para tools/ejecutar_todo.py.
  */
-function parseGenerateCommand(lowerText) {
-  const lower = String(lowerText || '').toLowerCase();
+function parseGenerateCommand(rawText) {
+  const raw = String(rawText || '').trim();
+  const lower = raw.toLowerCase();
   const args = ['tools/ejecutar_todo.py'];
-  let modeText = 'todos los géneros diarios (Aviación, Ciberataques, IA, Espacio)';
+  let modeText = 'todos los pilares diarios de Edutainment 3D';
 
-  const countMatch = lower.match(/(\d+)\s*(?:videos?|noticias?)/) || lower.match(/!generar\s+(\d+)/);
+  const topicMatch = raw.match(/^(?:!generar\s+)?(?:tema|pregunta|curiosidad)\s*[:=-]\s*(.+)$/i);
+  if (topicMatch && topicMatch[1].trim()) {
+    const cleanTopic = topicMatch[1].trim().slice(0, 220);
+    args.push('--topic', cleanTopic);
+    return {
+      args,
+      modeText: `Tema manual Edutainment 3D ("${cleanTopic}")`,
+      count: 1,
+    };
+  }
+
+  const countMatch = lower.match(/(\d+)\s*(?:videos?|noticias?|temas?)/) || lower.match(/!generar\s+(\d+)/);
   let count = 1;
   if (countMatch) {
     const parsed = parseInt(countMatch[1], 10);
@@ -194,10 +206,22 @@ function parseGenerateCommand(lowerText) {
     args.push('--all');
   } else if (/\bslot[\s_-]*1\b/.test(lower)) {
     args.push('--genre', 'SLOT_1');
-    modeText = 'Slot 1 (✈️ Aviación Internacional & Catástrofes)';
+    modeText = 'Slot 1 (🧬 Ciencia Extrema, Cuerpo Humano & Historia 3D)';
   } else if (/\bslot[\s_-]*2\b/.test(lower)) {
     args.push('--genre', 'SLOT_2');
-    modeText = 'Slot 2 (💻 IA, Chips, Tech & Ciencia Extrema)';
+    modeText = 'Slot 2 (🪐 Espacio Extremo, Paradojas & Ingeniería 3D)';
+  } else if (/\b(e1|cuerpo|biologia|biología|medicina)\b/.test(lower)) {
+    args.push('--genre', 'E1');
+    modeText = 'Pilar E1 (🧬 Ciencia Extrema & Cuerpo Humano 3D)';
+  } else if (/\b(e2|historia|pompeya|antigua|medieval|misterio)\b/.test(lower)) {
+    args.push('--genre', 'E2');
+    modeText = 'Pilar E2 (🏛️ Historia Inmersiva & Misterios Reales 3D)';
+  } else if (/\b(e3|ingenieria|ingeniería|maquina|máquina|mente|psicologia|psicología)\b/.test(lower)) {
+    args.push('--genre', 'E3');
+    modeText = 'Pilar E3 (⚙️ Ingeniería Extrema & Mente Humana 3D)';
+  } else if (/\b(e4|paradoja|paradojas|abisal|planeta|universo)\b/.test(lower)) {
+    args.push('--genre', 'E4');
+    modeText = 'Pilar E4 (🪐 Espacio Extremo & Océano Abisal 3D)';
   } else if (/\b(g1|aviacion|aviación|vuelo|mayday|aereo|aéreo|catastrofe|catástrofe)\b/.test(lower)) {
     args.push('--genre', 'G1');
     modeText = 'Género 1 (✈️ Aviación Internacional & Seguridad Aérea)';
@@ -216,7 +240,7 @@ function parseGenerateCommand(lowerText) {
 
   if (count > 1 && args.includes('--genre')) {
     args.push('--count', count.toString());
-    modeText += ` [Lote de ${count} vídeos ordenados por cronología e impacto]`;
+    modeText += ` [Lote de ${count} vídeos sin repetir temas]`;
   }
 
   return { args, modeText, count };

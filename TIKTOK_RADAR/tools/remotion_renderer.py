@@ -64,6 +64,34 @@ THEME_VISUALS: Dict[str, Dict[str, str]] = {
         "diagramKind": "seismic",
         "markerIcon": "pulse",
     },
+    "edutainment_bio": {
+        "accentColor": "#38BDF8",
+        "alertColor": "#FF5A67",
+        "diagramKind": "seismic",
+        "markerIcon": "pulse",
+        "worldKind": "bio_cutaway",
+    },
+    "edutainment_history": {
+        "accentColor": "#F59E0B",
+        "alertColor": "#EF4444",
+        "diagramKind": "seismic",
+        "markerIcon": "pulse",
+        "worldKind": "history_arena",
+    },
+    "edutainment_machine": {
+        "accentColor": "#38BDF8",
+        "alertColor": "#FB923C",
+        "diagramKind": "chip",
+        "markerIcon": "chip",
+        "worldKind": "machine_core",
+    },
+    "edutainment_cosmos": {
+        "accentColor": "#FBBF24",
+        "alertColor": "#A855F7",
+        "diagramKind": "spacecraft",
+        "markerIcon": "rocket",
+        "worldKind": "cosmos_planet",
+    },
 }
 
 
@@ -100,9 +128,17 @@ def truncate_clean(text: str, max_len: int) -> str:
 
 
 def _resolve_genre_theme(genre: str) -> str:
-    """Mapea la categoría editorial a un tema visual sin falsos positivos por subcadena."""
+    """Mapea la categoría editorial o pilar educativo 3D a un tema visual sin falsos positivos."""
     g = (genre or "").upper()
     tokens = set("".join(ch if ch.isalnum() else " " for ch in g).split())
+    if "E1" in tokens or "CIENCIA_CUERPO" in g:
+        return "edutainment_bio"
+    if "E2" in tokens or "HISTORIA_SUPERVIVENCIA" in g or "HISTORIA" in tokens:
+        return "edutainment_history"
+    if "E3" in tokens or "INGENIERIA_MENTE" in g:
+        return "edutainment_machine"
+    if "E4" in tokens or "ESPACIO_PARADOJAS" in g:
+        return "edutainment_cosmos"
     if "G1" == g or any(k in g for k in ("AVIACION", "VUELO", "ACCIDENTE", "MAYDAY", "AERO")):
         return "aviation"
     if "CATASTROF" in g or "SISMO" in g or "TERREMOTO" in g or "LLUVIA" in g or "DESASTRE" in g:
@@ -117,8 +153,10 @@ def _resolve_genre_theme(genre: str) -> str:
 
 
 def get_composition_for_genre(genre: str) -> str:
-    """Mapea la categoría editorial al componente Remotion 2.5D óptimo."""
+    """Mapea la categoría editorial o pilar educativo al componente Remotion óptimo."""
     theme = _resolve_genre_theme(genre)
+    if theme.startswith("edutainment_"):
+        return "Edutainment3DNpcStage"
     theme_to_comp = {
         "aviation": "Editorial25DMap",
         "cyber": "Editorial25DDiagram",
@@ -137,13 +175,12 @@ def get_composition_for_shot(
     has_receipt: bool = False,
 ) -> str:
     """
-    Selecciona la composición Editorial 2.5D especializada según el plano y su función narrativa:
-    - SH13 / Cierre: Editorial25DOutro (conclusión documental en papel archival).
-    - SH10 / Diagrama / Esquema: Editorial25DDiagram (croquis técnico progresivo).
-    - SH11 / Evidencia / Comparativa: Editorial25DFactSheet (contraste o cifra verificada).
-    - SH01 / Contexto: Editorial25DMap si existe ancla geográfica real, o Editorial25DFactSheet.
-    - SH03 / Recibo: Editorial25DReceipt si es Recibo Documental / `has_receipt=True`, sino FactSheet/Diagram.
+    Selecciona la composición Remotion especializada según el modo y la función narrativa:
+    - En modo Edutainment 3D NPC (`E1..E4`): usa siempre `Edutainment3DNpcStage` (Clean 3D Cinema, cero cajas).
+    - En modo Editorial 2.5D (`G1..G4`): usa `Editorial25DMap`, `Editorial25DReceipt`, `Editorial25DDiagram`, `Editorial25DFactSheet` o `Editorial25DOutro`.
     """
+    if _resolve_genre_theme(genre).startswith("edutainment_"):
+        return "Edutainment3DNpcStage"
     s_id = (shot_id or "").upper().strip()
     s_type = (shot_type or "").upper().strip()
 
@@ -374,6 +411,40 @@ def build_category_props(
             "rightLabel", "rightValue", "rightRatio",
             "sourceStamp", "bottomTakeaway", "accentColor", "alertColor",
         }
+    elif comp_id == "Edutainment3DNpcStage":
+        default_world = vis.get("worldKind", "bio_cutaway")
+        s_id_up = str(ex.get("shotId") or "SH03").upper()[:10]
+        default_variant = {
+            "SH01": "hook_danger",
+            "SH02": "world_orbit",
+            "SH03": "cutaway_scan",
+            "SH04": "npc_closeup",
+            "SH05": "macro_dive",
+            "SH06": "analogy_action",
+            "SH07": "critical_escalation",
+            "SH08": "micro_detail",
+            "SH09": "twist_reveal",
+            "SH10": "mechanism_core",
+            "SH11": "scale_compare",
+            "SH12": "resolution_wide",
+            "SH13": "loop_outro",
+        }.get(s_id_up, "cutaway_scan")
+        props = {
+            "durationInFrames": duration_frames,
+            "shotId": s_id_up,
+            "worldKind": str(ex.get("worldKind") or default_world),
+            "sceneVariant": str(ex.get("sceneVariant") or default_variant),
+            "floatingMetric": str(ex.get("floatingMetric") or "")[:24],
+            "floatingLabel": str(ex.get("floatingLabel") or "")[:36],
+            "verificationBadge": truncate_clean(str(ex.get("verificationBadge") or ex.get("sourceTag") or "✓ CIENCIA VERIFICADA"), 38).upper(),
+            "punchIn": bool(ex.get("punchIn", False)),
+            "accentColor": vis["accentColor"],
+        }
+        allowed = {
+            "durationInFrames", "shotId", "worldKind", "sceneVariant",
+            "floatingMetric", "floatingLabel", "verificationBadge",
+            "punchIn", "accentColor",
+        }
     elif comp_id == "Editorial25DStoryBeat":
         props = {
             "durationInFrames": duration_frames,
@@ -463,7 +534,7 @@ def render_remotion_batch(
             "crf": int(j.get("crf", crf)),
             "concurrency": int(j.get("concurrency", concurrency)),
         }
-        for opt_key in ("kind", "imageFormat", "jpegQuality", "codec"):
+        for opt_key in ("kind", "frame", "imageFormat", "jpegQuality", "codec"):
             if opt_key in j and j[opt_key] is not None:
                 entry[opt_key] = j[opt_key]
         job_items.append(entry)

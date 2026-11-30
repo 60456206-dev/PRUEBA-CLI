@@ -262,10 +262,15 @@ async function main() {
         const imageFormat =
           job.imageFormat || (ext === ".png" ? "png" : "jpeg");
         const jpegQuality = Number(job.jpegQuality ?? 95);
+        const safeFrame = Math.max(
+          0,
+          Math.min((composition.durationInFrames || 1) - 1, Number(job.frame ?? 0))
+        );
         await renderStill({
           composition,
           serveUrl,
           output: outPath,
+          frame: safeFrame,
           inputProps,
           puppeteerInstance: browser,
           chromiumOptions: { gl },

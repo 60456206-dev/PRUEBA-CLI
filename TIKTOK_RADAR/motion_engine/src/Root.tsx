@@ -12,6 +12,10 @@ import { Editorial25DFactSheet, Editorial25DFactSheetProps } from "./Editorial25
 import { Editorial25DOutro, Editorial25DOutroProps } from "./Editorial25DOutro";
 import { Editorial25DReceipt, Editorial25DReceiptProps } from "./Editorial25DReceipt";
 import { Editorial25DStoryBeat, Editorial25DStoryBeatProps } from "./Editorial25DStoryBeat";
+import {
+  Edutainment3DNpcStage,
+  Edutainment3DNpcStageProps,
+} from "./Edutainment3DNpcStage";
 import { TikTokRadarMaster, TikTokRadarMasterProps } from "./TikTokRadarMaster";
 import { EditorialCover916, EditorialCover916Props } from "./EditorialCover916";
 import {
@@ -269,6 +273,32 @@ export const Root: React.FC = () => {
           accentColor: "#E5A93C",
           alertColor: "#E63946",
           sourceStamp: "ARCHIVO EDITORIAL",
+        }}
+      />
+
+      {/* ================================================================= */}
+      {/* SUITE CLEAN 3D CINEMA: ESCENARIOS FANTÁSTICOS + NPC 3D ANIMADO    */}
+      {/* ================================================================= */}
+      <Composition
+        id="Edutainment3DNpcStage"
+        component={Edutainment3DNpcStage}
+        durationInFrames={120}
+        fps={24}
+        width={1080}
+        height={1920}
+        calculateMetadata={({ props }) => {
+          const customProps = props as Edutainment3DNpcStageProps & { durationInFrames?: number };
+          return { durationInFrames: customProps.durationInFrames || 120 };
+        }}
+        defaultProps={{
+          shotId: "SH03",
+          worldKind: "bio_cutaway",
+          sceneVariant: "cutaway_scan",
+          floatingMetric: "30,000 °C",
+          floatingLabel: "TEMPERATURA VERIFICADA",
+          verificationBadge: "✓ CIENCIA VERIFICADA",
+          punchIn: false,
+          accentColor: "#38BDF8",
         }}
       />
 

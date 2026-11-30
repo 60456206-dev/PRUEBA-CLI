@@ -1092,13 +1092,14 @@ def _build_remotion_job_for_shot(
     else:
         has_geo_flag = True
 
-    comp_name = get_composition_for_shot(
+    comp_name = shot_info.get("remotion_composition") or get_composition_for_shot(
         genre,
         shot_id=shot_id,
         shot_type=shot_type,
         has_geo=has_geo_flag,
         has_receipt=bool(extra_props.get("has_receipt")),
     )
+    extra_props.setdefault("shotId", shot_id)
     narrative_sub = (
         shot_info.get("narrative_excerpt")
         or shot_info.get("subtitle")
@@ -1874,8 +1875,11 @@ def build_remotion_master_timeline_props(
     """
     theme = _resolve_genre_theme(genre)
     vis = THEME_VISUALS.get(theme, THEME_VISUALS["universal"])
+    is_clean_3d = theme.startswith("edutainment_") or str(story_metrics.get("visualStyle") or "").lower() == "clean_3d_cinema"
+    visual_style = "clean_3d_cinema" if is_clean_3d else "editorial_25d"
     dissolve_dur = 0.30
     master_beats: List[Dict[str, Any]] = []
+    floating_facts: List[Dict[str, Any]] = []
     badge_win: Optional[Tuple[float, float]] = None
 
     for idx, b in enumerate(aligned_beats):
@@ -1918,7 +1922,7 @@ def build_remotion_master_timeline_props(
                 "startSec": round(float(b["start_sec"]), 3),
                 "durationSec": round(float(b["duration_sec"]), 3),
                 "transitionIn": transition_in,
-                "renderKind": "remotion_graphic",
+                "renderKind": "npc_3d_stage" if job["compositionId"] == "Edutainment3DNpcStage" else "remotion_graphic",
                 "compositionId": job["compositionId"],
                 "componentProps": job["inputProps"],
                 "punchIn": punch_in,
@@ -1967,34 +1971,94 @@ def build_remotion_master_timeline_props(
                 if en_b - st_b >= 1.8:
                     badge_win = (st_b, en_b)
         else:
-            story_props = build_category_props(
-                genre=genre,
-                title=s_obj.get("title") or title,
-                subtitle=b.get("text") or s_obj.get("narrative_excerpt") or title,
-                duration_frames=max(24, int(round(seq_dur * fps))),
-                composition_id="Editorial25DStoryBeat",
-                extra_props={
+            if is_clean_3d:
+                raw_stage_props = dict(s_obj.get("remotion_props") or {})
+                # En beats de acción 3D pura (no SH03/SH10/SH11), despejar textos flotantes para mantener 90%+ arte limpio
+                if sid not in ("SH03", "SH10", "SH11"):
+                    raw_stage_props["floatingMetric"] = ""
+                    raw_stage_props["floatingLabel"] = ""
+                raw_stage_props["shotId"] = sid
+                raw_stage_props["punchIn"] = punch_in
+                if s_obj.get("world_kind"):
+                    raw_stage_props["worldKind"] = s_obj["world_kind"]
+                if s_obj.get("scene_variant"):
+                    raw_stage_props["sceneVariant"] = s_obj["scene_variant"]
+                stage_3d_props = build_category_props(
+                    genre=genre,
+                    title=s_obj.get("title") or title,
+                    subtitle=b.get("text") or title,
+                    duration_frames=max(24, int(round(seq_dur * fps))),
+                    composition_id="Edutainment3DNpcStage",
+                    extra_props=raw_stage_props,
+                )
+                master_beats.append({
+                    "beatId": str(b.get("beat_id") or f"B{idx + 1:02d}"),
                     "shotId": sid,
-                    "kicker": str(b.get("role") or "SECUENCIA DOCUMENTAL"),
-                    "narrativeExcerpt": b.get("text") or s_obj.get("narrative_excerpt") or title,
-                    "visualAction": s_obj.get("action") or s_obj.get("type") or "RECONSTRUCCIÓN DOCUMENTAL",
-                    "actNumber": int(b.get("act") or 2),
+                    "startSec": round(float(b["start_sec"]), 3),
+                    "durationSec": round(float(b["duration_sec"]), 3),
+                    "transitionIn": transition_in,
+                    "renderKind": "npc_3d_stage",
+                    "compositionId": "Edutainment3DNpcStage",
+                    "componentProps": stage_3d_props,
                     "punchIn": punch_in,
-                    "sourceStamp": source_name,
-                },
-            )
-            master_beats.append({
-                "beatId": str(b.get("beat_id") or f"B{idx + 1:02d}"),
-                "shotId": sid,
-                "startSec": round(float(b["start_sec"]), 3),
-                "durationSec": round(float(b["duration_sec"]), 3),
-                "transitionIn": transition_in,
-                "renderKind": "editorial_story",
-                "compositionId": "Editorial25DStoryBeat",
-                "componentProps": story_props,
-                "punchIn": punch_in,
-                "zoomDirection": zoom_dir,
-            })
+                    "zoomDirection": zoom_dir,
+                })
+            else:
+                story_props = build_category_props(
+                    genre=genre,
+                    title=s_obj.get("title") or title,
+                    subtitle=b.get("text") or s_obj.get("narrative_excerpt") or title,
+                    duration_frames=max(24, int(round(seq_dur * fps))),
+                    composition_id="Editorial25DStoryBeat",
+                    extra_props={
+                        "shotId": sid,
+                        "kicker": str(b.get("role") or "SECUENCIA DOCUMENTAL"),
+                        "narrativeExcerpt": b.get("text") or s_obj.get("narrative_excerpt") or title,
+                        "visualAction": s_obj.get("action") or s_obj.get("type") or "RECONSTRUCCIÓN DOCUMENTAL",
+                        "actNumber": int(b.get("act") or 2),
+                        "punchIn": punch_in,
+                        "sourceStamp": source_name,
+                    },
+                )
+                master_beats.append({
+                    "beatId": str(b.get("beat_id") or f"B{idx + 1:02d}"),
+                    "shotId": sid,
+                    "startSec": round(float(b["start_sec"]), 3),
+                    "durationSec": round(float(b["duration_sec"]), 3),
+                    "transitionIn": transition_in,
+                    "renderKind": "editorial_story",
+                    "compositionId": "Editorial25DStoryBeat",
+                    "componentProps": story_props,
+                    "punchIn": punch_in,
+                    "zoomDirection": zoom_dir,
+                })
+
+    if is_clean_3d and badge_win is None and total_dur >= 4.0:
+        st_clean = 1.8 if total_dur >= 8.0 else 0.6
+        en_clean = min(round(total_dur - 0.3, 2), round(st_clean + 3.4, 2))
+        if en_clean - st_clean >= 1.4:
+            badge_win = (st_clean, en_clean)
+
+    if is_clean_3d:
+        extracted_nums = list(story_metrics.get("extractedNumbers") or [])
+        if extracted_nums and any(mb["renderKind"] in ("flow_video", "flow_image") for mb in master_beats):
+            flow_candidates = [
+                mb for mb in master_beats
+                if mb["renderKind"] in ("flow_video", "flow_image")
+                and mb["startSec"] >= 6.5
+                and mb["durationSec"] >= 2.2
+            ]
+            for f_idx, f_mb in enumerate(flow_candidates[:2]):
+                if f_idx < len(extracted_nums):
+                    f_st = round(float(f_mb["startSec"]) + 0.25, 2)
+                    f_en = round(min(float(f_mb["startSec"]) + float(f_mb["durationSec"]) - 0.2, f_st + 2.4), 2)
+                    if f_en - f_st >= 1.2:
+                        floating_facts.append({
+                            "startSec": f_st,
+                            "endSec": f_en,
+                            "metric": str(extracted_nums[f_idx]).upper()[:22],
+                            "label": "DATO MEDIDO",
+                        })
 
     source_badge_payload = (
         {
@@ -2010,9 +2074,11 @@ def build_remotion_master_timeline_props(
     return {
         "durationInFrames": max(24, int(round(total_dur * fps))),
         "totalDurationSec": round(total_dur, 3),
+        "visualStyle": visual_style,
         "beats": master_beats,
         "captionBursts": caption_bursts,
         "sourceBadge": source_badge_payload,
+        "floatingFacts": floating_facts,
         "accentColor": vis["accentColor"],
     }
 
