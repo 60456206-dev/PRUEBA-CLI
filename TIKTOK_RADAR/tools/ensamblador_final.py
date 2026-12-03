@@ -204,14 +204,25 @@ def extract_acoustic_speech_blocks(
         return [(0.10, max(0.10, total_duration - 0.20))]
 
 
-def _split_words_into_chunks(words: List[str]) -> List[List[str]]:
+def _split_words_into_chunks(words: List[str], max_words: int = 3) -> List[List[str]]:
     chunks: List[List[str]] = []
     current: List[str] = []
     for w in words:
         current.append(w)
-        if len(current) >= 3 or (len(current) >= 1 and w.endswith((".", "?", "!", ":"))):
-            chunks.append(current)
-            current = []
+        clean_len = len(re.sub(r"[^\wáéíóúñüÁÉÍÓÚÑÜ]", "", w))
+        if max_words <= 2:
+            # Estilo @Sikelpa / @martin_detective: 1 palabra potente si es sustanciosa (>=6 letras) o máximo 2 cortas
+            if (
+                len(current) >= 2
+                or clean_len >= 6
+                or w.endswith((".", "?", "!", ":", ",", ";"))
+            ):
+                chunks.append(current)
+                current = []
+        else:
+            if len(current) >= max_words or (len(current) >= 1 and w.endswith((".", "?", "!", ":"))):
+                chunks.append(current)
+                current = []
     if current:
         chunks.append(current)
     return chunks
@@ -437,13 +448,14 @@ def build_kinetic_caption_bursts(
     voice_audio: Optional[Path] = None,
     sentence_boundaries_file: Optional[Path] = None,
     word_boundaries_file: Optional[Path] = None,
+    max_words_per_burst: int = 3,
 ) -> List[Dict[str, Any]]:
     """
     Construye las ráfagas estructuradas de subtítulos cinéticos (con marcas individuales
     palabra a palabra y tonos cromáticos) para `EditorialKineticCaptions.tsx` en Remotion.
     """
     words = (script or "").split()
-    chunks = _split_words_into_chunks(words)
+    chunks = _split_words_into_chunks(words, max_words=max_words_per_burst)
     if not chunks:
         return []
 
@@ -463,7 +475,10 @@ def build_kinetic_caption_bursts(
                 if isinstance(w, dict) and str(w.get("text", "")).strip() and float(w.get("end", 0)) >= float(w.get("start", 0))
             ]
             if len(valid_words) >= max(2, int(len(words) * 0.65)):
-                w_chunks = _split_words_into_chunks([str(w["text"]).strip() for w in valid_words])
+                w_chunks = _split_words_into_chunks(
+                    [str(w["text"]).strip() for w in valid_words],
+                    max_words=max_words_per_burst,
+                )
                 cursor = 0
                 for wc in w_chunks:
                     span = valid_words[cursor:cursor + len(wc)]
@@ -1875,12 +1890,20 @@ def build_remotion_master_timeline_props(
     """
     theme = _resolve_genre_theme(genre)
     vis = THEME_VISUALS.get(theme, THEME_VISUALS["universal"])
-    is_clean_3d = theme.startswith("edutainment_") or str(story_metrics.get("visualStyle") or "").lower() == "clean_3d_cinema"
-    visual_style = "clean_3d_cinema" if is_clean_3d else "editorial_25d"
+    raw_vis_style = str(story_metrics.get("visualStyle") or "").lower().strip()
+    is_blocky_scholar = raw_vis_style == "blocky_scholar_cinema"
+    is_clean_3d = is_blocky_scholar or theme.startswith("edutainment_") or raw_vis_style == "clean_3d_cinema"
+    visual_style = (
+        "blocky_scholar_cinema"
+        if is_blocky_scholar
+        else ("clean_3d_cinema" if is_clean_3d else "editorial_25d")
+    )
+    brick_plaque_str = str(story_metrics.get("brickPlaque") or source_name or "").strip()[:24]
     dissolve_dur = 0.30
     master_beats: List[Dict[str, Any]] = []
     floating_facts: List[Dict[str, Any]] = []
     badge_win: Optional[Tuple[float, float]] = None
+    total_beats_n = max(1, len(aligned_beats))
 
     for idx, b in enumerate(aligned_beats):
         sid = str(b.get("shot_id") or f"SH{idx + 1:02d}")
@@ -1905,7 +1928,33 @@ def build_remotion_master_timeline_props(
         if b.get("text"):
             beat_shot["narrative_excerpt"] = b["text"]
 
-        if (is_infographic and not (is_clean_3d and (has_valid_raw or still_img is not None))) or (
+        if is_blocky_scholar and not has_valid_raw and still_img is None:
+            from editorial_director import infer_blocky_scholar_stage_props
+            blocky_props = infer_blocky_scholar_stage_props(
+                beat_text=str(b.get("text") or title),
+                beat_idx=idx,
+                total_beats=total_beats_n,
+                genre=genre,
+                title=title,
+                brick_plaque=brick_plaque_str,
+                punch_in=punch_in,
+                music_drop=bool(b.get("music_drop")),
+            )
+            blocky_props["shotId"] = sid
+            blocky_props["durationInFrames"] = max(24, int(round(seq_dur * fps)))
+            master_beats.append({
+                "beatId": str(b.get("beat_id") or f"B{idx + 1:02d}"),
+                "shotId": sid,
+                "startSec": round(float(b["start_sec"]), 3),
+                "durationSec": round(float(b["duration_sec"]), 3),
+                "transitionIn": "cut",
+                "renderKind": "blocky_scholar_stage",
+                "compositionId": "BlockyScholarStage",
+                "componentProps": blocky_props,
+                "punchIn": punch_in,
+                "zoomDirection": zoom_dir,
+            })
+        elif (is_infographic and not (is_clean_3d and (has_valid_raw or still_img is not None))) or (
             not has_valid_raw and still_img is None and _is_remotion_tech_shot(s_obj, s_idx)
         ):
             job = _build_remotion_job_for_shot(
@@ -2251,12 +2300,17 @@ def assemble_final_video(
     master_cached = False
 
     if prefer_remotion_master:
+        is_blocky_ep = (
+            str(meta.get("visual_style") or story_metrics.get("visualStyle") or "").lower().strip()
+            == "blocky_scholar_cinema"
+        )
         caption_bursts = build_kinetic_caption_bursts(
             script,
             total_dur,
             voice_audio=voice_mp3,
             sentence_boundaries_file=sentence_bounds_file if sentence_bounds_file.exists() else None,
             word_boundaries_file=word_bounds_file if word_bounds_file.exists() else None,
+            max_words_per_burst=(2 if is_blocky_ep else 3),
         )
         master_props = build_remotion_master_timeline_props(
             aligned_beats=aligned_beats,
@@ -2317,7 +2371,7 @@ def assemble_final_video(
                 master_props=master_props,
                 concurrency=2,
                 crf=18,
-                timeout_sec=900,
+                timeout_sec=7200,
             )
             if remotion_ok and remotion_visual_mp4.exists() and remotion_visual_mp4.stat().st_size > 50_000:
                 log("4/4 [MUX] Uniendo vídeo maestro Remotion + audio -14.0 LUFS sin recodificar (-c:v copy -c:a copy)...")

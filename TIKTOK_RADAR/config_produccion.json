@@ -6,8 +6,8 @@
       "edutainment_3d_npc": "Curiosidades educativas 100% verificadas (ciencia extrema, cuerpo humano, historia inmersiva, espacio e ingeniería) con NPC 3D estilizado en escenarios fantásticos, narrador cercano y edición limpia (Clean 3D Cinema).",
       "noticias_editorial_25d": "Modo legado de noticias diarias RSS con láminas documentales Editorial 2.5D."
     },
-    "estilo_visual_3d": "stylized_fantastic_3d",
-    "edicion_visual": "clean_3d_cinema",
+    "estilo_visual_3d": "toy_brick_scholar_3d",
+    "edicion_visual": "blocky_scholar_cinema",
     "seleccion_tema": "auto_verificado_con_override_manual",
     "historial_anti_repeticion": "historial_temas_educativos.json",
     "pilares_educativos": {

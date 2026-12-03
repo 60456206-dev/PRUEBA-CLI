@@ -513,7 +513,7 @@ def render_remotion_batch(
     jobs: List[Dict[str, Any]],
     concurrency: int = 2,
     crf: int = 14,
-    gl: str = "angle",
+    gl: str = "swangle",
     timeout_sec: int = 360,
 ) -> Dict[str, Optional[Path]]:
     """
@@ -622,7 +622,7 @@ def render_remotion_scene(
         composition_id,
         str(out_file),
         f"--concurrency={concurrency}",
-        "--gl=angle",
+        "--gl=swangle",
     ]
 
     if transparent:
@@ -685,7 +685,7 @@ def render_remotion_still(
         composition_id,
         str(out_file),
         f"--frame={frame_number}",
-        "--gl=angle",
+        "--gl=swangle",
         "--jpeg-quality=95",
         "--overwrite",
     ]

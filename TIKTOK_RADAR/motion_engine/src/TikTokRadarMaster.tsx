@@ -27,6 +27,11 @@ import {
   Edutainment3DNpcStage,
   Edutainment3DNpcStageProps,
 } from "./Edutainment3DNpcStage";
+import { LowPoly3DStage, LowPoly3DStageProps } from "./LowPoly3DStage";
+import {
+  BlockyScholarStage,
+  BlockyScholarStageProps,
+} from "./BlockyScholarStage";
 import { EditorialFlowClipStage } from "./components/EditorialFlowClipStage";
 import {
   CaptionBurst,
@@ -46,7 +51,8 @@ export interface MasterTimelineBeat {
     | "flow_video"
     | "flow_image"
     | "editorial_story"
-    | "npc_3d_stage";
+    | "npc_3d_stage"
+    | "blocky_scholar_stage";
   compositionId?: string;
   componentProps?: Record<string, unknown>;
   mediaUrl?: string;
@@ -66,7 +72,7 @@ export interface FloatingFactOverlayItem {
 export interface TikTokRadarMasterProps {
   durationInFrames?: number;
   totalDurationSec?: number;
-  visualStyle?: "editorial_25d" | "clean_3d_cinema";
+  visualStyle?: "editorial_25d" | "clean_3d_cinema" | "blocky_scholar_cinema";
   beats: MasterTimelineBeat[];
   captionBursts: CaptionBurst[];
   sourceBadge?: {
@@ -116,9 +122,11 @@ const BeatFadeWrapper: React.FC<BeatFadeWrapperProps> = ({
 function renderBeatContent(
   beat: MasterTimelineBeat,
   defaultAccent: string,
-  visualStyle: "editorial_25d" | "clean_3d_cinema"
+  visualStyle: "editorial_25d" | "clean_3d_cinema" | "blocky_scholar_cinema"
 ): React.ReactNode {
   const props = (beat.componentProps || {}) as Record<string, unknown>;
+  const flowStyle =
+    visualStyle === "editorial_25d" ? "editorial_25d" : "clean_3d_cinema";
 
   if (beat.renderKind === "flow_video" && beat.mediaUrl) {
     return (
@@ -130,7 +138,7 @@ function renderBeatContent(
         punchIn={Boolean(beat.punchIn)}
         zoomDirection={beat.zoomDirection || "in"}
         accentColor={String(props.accentColor || defaultAccent)}
-        visualStyle={visualStyle}
+        visualStyle={flowStyle}
       />
     );
   }
@@ -143,9 +151,26 @@ function renderBeatContent(
         punchIn={Boolean(beat.punchIn)}
         zoomDirection={beat.zoomDirection || "in"}
         accentColor={String(props.accentColor || defaultAccent)}
-        visualStyle={visualStyle}
+        visualStyle={flowStyle}
       />
     );
+  }
+
+  if (
+    beat.renderKind === "blocky_scholar_stage" ||
+    beat.compositionId === "BlockyScholarStage"
+  ) {
+    return (
+      <BlockyScholarStage
+        shotId={beat.shotId}
+        punchIn={Boolean(beat.punchIn)}
+        {...(props as BlockyScholarStageProps)}
+      />
+    );
+  }
+
+  if (beat.compositionId === "LowPoly3DStage") {
+    return <LowPoly3DStage {...(props as LowPoly3DStageProps)} />;
   }
 
   if (
@@ -181,6 +206,16 @@ function renderBeatContent(
           <Editorial25DFactSheet {...(props as Editorial25DFactSheetProps)} />
         );
     }
+  }
+
+  if (visualStyle === "blocky_scholar_cinema") {
+    return (
+      <BlockyScholarStage
+        shotId={beat.shotId}
+        punchIn={Boolean(beat.punchIn)}
+        {...(props as BlockyScholarStageProps)}
+      />
+    );
   }
 
   if (visualStyle === "clean_3d_cinema") {
@@ -293,7 +328,11 @@ export const TikTokRadarMaster: React.FC<TikTokRadarMasterProps> = ({
 }) => {
   const { fps, durationInFrames } = useVideoConfig();
   const DISSOLVE_FRAMES = 7; // ~0.29s @ 24fps
-  const isClean3D = visualStyle === "clean_3d_cinema";
+  const isBlockyScholar = visualStyle === "blocky_scholar_cinema";
+  const isClean3D = visualStyle === "clean_3d_cinema" || isBlockyScholar;
+  const hasAnyFlowClip = beats.some(
+    (b) => b.renderKind === "flow_video" || b.renderKind === "flow_image"
+  );
 
   return (
     <div
@@ -344,7 +383,7 @@ export const TikTokRadarMaster: React.FC<TikTokRadarMasterProps> = ({
         );
       })}
 
-      {sourceBadge && sourceBadge.sourceName ? (
+      {sourceBadge && sourceBadge.sourceName && (!isBlockyScholar || hasAnyFlowClip) ? (
         isClean3D ? (
           <CleanVerifiedBadge
             sourceName={sourceBadge.sourceName}
@@ -362,13 +401,16 @@ export const TikTokRadarMaster: React.FC<TikTokRadarMasterProps> = ({
         )
       ) : null}
 
-      {isClean3D && floatingFacts && floatingFacts.length > 0 ? (
+      {isClean3D &&
+      (!isBlockyScholar || hasAnyFlowClip) &&
+      floatingFacts &&
+      floatingFacts.length > 0 ? (
         <FloatingFactOverlay items={floatingFacts} accentColor={accentColor} />
       ) : null}
 
       <EditorialKineticCaptions
         bursts={captionBursts}
-        safeBottomPx={545}
+        safeBottomPx={isBlockyScholar ? 505 : 545}
         visualStyle={visualStyle}
       />
     </div>

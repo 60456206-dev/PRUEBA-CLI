@@ -1360,6 +1360,8 @@ class TestEdutainment3DNpcUpgrade(unittest.TestCase):
             rank_index=0,
             fetch_remote=False,
         )
+        # Modo explícito Clean 3D Cinema sigue funcionando al 100% como respaldo/opción
+        item_clean3d = dict(item, visual_style="clean_3d_cinema")
         with mock.patch.object(
             pipeline_autonomo,
             "generate_edutainment_3d_script",
@@ -1371,7 +1373,7 @@ class TestEdutainment3DNpcUpgrade(unittest.TestCase):
                 "Ese diseño biológico mantiene la vida en la oscuridad total."
             ),
         ), mock.patch.object(pipeline_autonomo, "build_dynamic_3d_npc_visuals", return_value=None):
-            sb = pipeline_autonomo.generate_monetizable_storyboard(item)
+            sb = pipeline_autonomo.generate_monetizable_storyboard(item_clean3d)
 
         self.assertEqual(sb["content_mode"], "edutainment_3d_npc")
         self.assertEqual(sb["visual_style"], "clean_3d_cinema")
@@ -1419,6 +1421,141 @@ class TestEdutainment3DNpcUpgrade(unittest.TestCase):
         self.assertIn("#animacion3d", tags["hashtags"])
         self.assertIn("#curiosidades", tags["hashtags"])
         self.assertNotIn("última hora", tags["tiktok_caption"].lower())
+
+
+class TestBlockyScholarAndFeynmanUpgrade(unittest.TestCase):
+    def test_scholar_dossier_reconstructs_openalex_and_formats_brick_plaque(self):
+        import scholar_researcher
+
+        fake_openalex = {
+            "results": [
+                {
+                    "title": "Sleep starts and hypnic jerks at sleep onset",
+                    "abstract_inverted_index": {
+                        "Around": [0],
+                        "70%": [1],
+                        "of": [2],
+                        "healthy": [3],
+                        "adults": [4],
+                        "experience": [5],
+                        "sudden": [6],
+                        "myoclonic": [7],
+                        "twitches": [8],
+                        "during": [9],
+                        "stage": [10],
+                        "1": [11],
+                        "sleep": [12],
+                        "onset": [13],
+                        "measured": [14],
+                        "in": [15],
+                        "milliseconds.": [16],
+                    },
+                    "publication_year": 2023,
+                    "cited_by_count": 148,
+                    "doi": "https://doi.org/10.1093/sleep/zsad001",
+                    "primary_location": {"source": {"display_name": "Mayo Clinic Proceedings"}},
+                    "authorships": [{"institutions": [{"display_name": "Mayo Clinic"}]}],
+                }
+            ]
+        }
+        with mock.patch.object(
+            scholar_researcher,
+            "_http_get_json",
+            side_effect=[fake_openalex, {"resultList": {"result": []}}, {"data": []}],
+        ):
+            dossier = scholar_researcher.fetch_scholar_dossier(
+                topic_title="¿Por qué sientes que te caes al vacío justo cuando te estás quedando dormido?",
+                topic_id="e1_caida_al_dormir_hipnico",
+                wiki_en="Hypnic_jerk",
+                fallback_authority="Mayo Clinic",
+                fetch_remote=True,
+            )
+
+        self.assertGreaterEqual(dossier["papers_count"], 1)
+        self.assertEqual(dossier["brick_plaque"], "MAYO CLINIC · 2023")
+        self.assertIn("70%", dossier["combined_academic_context"])
+        self.assertIn("doi.org/10.1093", dossier["top_paper"]["url"])
+
+    def test_blocky_scholar_default_routing_semantic_beats_and_2word_captions(self):
+        import edutainment_researcher
+        import editorial_director
+
+        item = edutainment_researcher.select_verified_curiosity(
+            genre_or_slot="E1",
+            rank_index=0,
+            fetch_remote=False,
+        )
+        self.assertEqual(item["visual_style"], "blocky_scholar_cinema")
+        self.assertTrue(any("60%" in n or "70%" in n for n in item["extracted_numbers"]))
+
+        # Bloqueo semántico 1:1 (Gelo + Sikelpa + Chetito + Shirusekaii + Martin Detective)
+        p_hook = editorial_director.infer_blocky_scholar_stage_props(
+            beat_text="Llevas doscientas sesenta y cuatro horas despierto sin cerrar los ojos.",
+            beat_idx=0,
+            total_beats=12,
+            genre="E1_CIENCIA_CUERPO",
+            title="¿Qué pasa si no duermes?",
+            brick_plaque="STANFORD · 1964",
+        )
+        self.assertEqual(p_hook["costume"], "sleep_subject")
+        self.assertEqual(p_hook["worldKind"], "night_dream")
+        self.assertEqual(p_hook["propKind"], "alarm_clock")
+        self.assertIn("264 HORAS", p_hook["overheadBadge"])
+        self.assertEqual(p_hook["brickPlaque"], "STANFORD · 1964")
+
+        p_cutaway = editorial_director.infer_blocky_scholar_stage_props(
+            beat_text="Por dentro tu cerebro apaga sus focos por turnos para no quemarse.",
+            beat_idx=3,
+            total_beats=12,
+            genre="E1_CIENCIA_CUERPO",
+            title="¿Qué pasa si no duermes?",
+            brick_plaque="STANFORD · 1964",
+        )
+        self.assertEqual(p_cutaway["worldKind"], "cutaway_toybox")
+        self.assertEqual(p_cutaway["cutawayKind"], "brain_bulbs")
+        self.assertEqual(p_cutaway["skyCallout"], "LUCES POR TURNOS")
+
+        with mock.patch.object(
+            pipeline_autonomo,
+            "generate_edutainment_3d_script",
+            return_value=(
+                "Sientes que te caes al vacío justo cuando te estás quedando dormido. "
+                "El setenta por ciento de las personas vive este susto en la cama. "
+                "Por dentro tu cerebro cree que resbalas y lanza una chispa eléctrica. "
+                "Así tus piernas saltan de golpe para protegerte aunque estés seguro."
+            ),
+        ), mock.patch.object(pipeline_autonomo, "build_dynamic_3d_npc_visuals", return_value=None):
+            sb = pipeline_autonomo.generate_monetizable_storyboard(item)
+
+        self.assertEqual(sb["visual_style"], "blocky_scholar_cinema")
+        with tempfile.TemporaryDirectory() as tmp:
+            shots_dir = Path(tmp) / "shots"
+            shots_dir.mkdir()
+            shots_by_id = {s["id"]: (i, s) for i, s in enumerate(sb["shots"])}
+            aligned = ensamblador_final.align_beats_to_audio(sb["beats"], [], [], 16.0, script=sb["script"])
+            bursts = ensamblador_final.build_kinetic_caption_bursts(
+                sb["script"],
+                16.0,
+                max_words_per_burst=2,
+            )
+            self.assertTrue(bursts)
+            self.assertTrue(all(len(b["words"]) <= 2 for b in bursts))
+
+            m_props = ensamblador_final.build_remotion_master_timeline_props(
+                aligned_beats=aligned,
+                shots_by_id=shots_by_id,
+                shots_dir=shots_dir,
+                total_dur=16.0,
+                genre="E1_CIENCIA_CUERPO",
+                title=sb["title"],
+                source_name=sb["source"],
+                story_metrics=sb["story_metrics"],
+                caption_bursts=bursts,
+                fps=24,
+            )
+            self.assertEqual(m_props["visualStyle"], "blocky_scholar_cinema")
+            self.assertTrue(all(b["renderKind"] == "blocky_scholar_stage" for b in m_props["beats"]))
+            self.assertTrue(all(b["compositionId"] == "BlockyScholarStage" for b in m_props["beats"]))
 
 
 if __name__ == "__main__":

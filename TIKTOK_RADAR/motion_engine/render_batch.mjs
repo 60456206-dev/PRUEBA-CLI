@@ -230,10 +230,12 @@ async function main() {
   const { server: mediaServer, baseUrl: mediaBaseUrl } =
     await startLocalMediaServer(mediaRegistry);
 
-  const gl = payload.gl || "angle";
+  const gl =
+    payload.gl && payload.gl !== "angle" ? payload.gl : "swangle";
+  const chromiumOptions = { gl, enableMultiProcessOnLinux: true };
   const defaultConcurrency = Number(payload.concurrency || 2);
   const browser = await openBrowser("chrome", {
-    chromiumOptions: { gl },
+    chromiumOptions,
   });
 
   try {
@@ -254,7 +256,7 @@ async function main() {
         id: compId,
         inputProps,
         puppeteerInstance: browser,
-        chromiumOptions: { gl },
+        chromiumOptions,
       });
 
       if (isStill) {
@@ -273,7 +275,7 @@ async function main() {
           frame: safeFrame,
           inputProps,
           puppeteerInstance: browser,
-          chromiumOptions: { gl },
+          chromiumOptions,
           imageFormat,
           ...(imageFormat === "jpeg" ? { jpegQuality } : {}),
           overwrite: true,
@@ -296,7 +298,7 @@ async function main() {
           outputLocation: outPath,
           inputProps,
           puppeteerInstance: browser,
-          chromiumOptions: { gl },
+          chromiumOptions,
           concurrency,
           imageFormat,
           ...(imageFormat === "jpeg" ? { jpegQuality } : {}),

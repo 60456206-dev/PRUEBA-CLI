@@ -48,6 +48,7 @@ from edutainment_researcher import (
     register_used_topic,
     select_verified_curiosity,
 )
+from scholar_researcher import generate_feynman_sikelpa_script
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 ENTREGAS_DIR = ROOT_DIR / "entregas"
@@ -87,97 +88,11 @@ if not STYLE_PREFIX_3D_NPC.endswith(". ") and not STYLE_PREFIX_3D_NPC.endswith("
 
 def generate_edutainment_3d_script(item: Dict[str, Any], genre_label: str) -> str:
     """
-    Genera un guión educativo verificado de máxima retención (estilo Zack D. Films / Fern / Veritasium)
-    diseñado para acompañar a un personaje NPC 3D animado en escenarios fantásticos y cortes internos:
-    - Español peruano coloquial cercano (`es-PE`, trato de «tú», cero tono de noticiero rígido).
-    - Longitud exacta: 220 a 236 palabras (~61.5–64.5s nativos con voz Gemini `Puck`).
-    - 100% anclado a las cifras y mecanismos verificados en `article_text` (cero datos inventados).
+    Genera el guión narrativo infantil respaldado obligatoriamente por estudios de Google Scholar /
+    OpenAlex / PubMed (`scholar_dossier`), combinando narrativa vivida estilo @Sikelpa/@Chetitowcc
+    con analogías sencillas estilo @shirusekaii (Método Feynman para niños, 218-234 palabras en «tú»).
     """
-    question = item.get("title", "¿Qué pasa realmente en este escenario extremo?")
-    source = item.get("source_name", "Ciencia Verificada")
-    article_excerpt = str(item.get("article_text") or item.get("summary_full") or item.get("summary") or "")[:2200]
-    extracted_nums = ", ".join(str(x) for x in (item.get("extracted_numbers") or [])[:7]) or "Usa solo proporciones reales del texto"
-    cause_hint = str(item.get("technical_cause") or "")
-    key = os.getenv("GEMINI_API_KEY")
-
-    if key:
-        prompt = f"""Eres el mejor narrador y guionista de vídeos educativos virales con animación 3D (estilo Zack D. Films y Fern en español, contado con cercanía peruana natural).
-Escribe el guión hablado para un vídeo vertical de TikTok de 61 a 64 segundos (estrictamente entre 220 y 236 palabras) que acompaña en pantalla a un personaje 3D animado viviendo físicamente el fenómeno.
-
-PREGUNTA / TEMA DEL EPISODIO: {question}
-FUENTE CIENTÍFICA / HISTÓRICA VERIFICADA: {source}
-PILAR EDUCATIVO: {genre_label}
-EXPEDIENTE FACTUAL VERIFICADO: {article_excerpt}
-CIFRAS REALES DISPONIBLES: {extracted_nums}
-MECANISMO CLAVE: {cause_hint}
-
-ESTRUCTURA DE RETENCIÓN 3D OBLIGATORIA:
-1. GANCHO INMEDIATO (0-3s, primera frase cortísima y directa): Mete de golpe a quien te escucha dentro de la escena física ("Si en este mismo segundo...", "En el instante exacto en que bajas..."). PROHIBIDO saludar, prohibido decir "Última hora", "Según un reporte" o "Imagina por un momento".
-2. ESCALADA FÍSICA VISUAL (3-22s): Narra paso a paso qué le ocurre al cuerpo, al personaje o al entorno usando las cifras reales verificadas del expediente (temperaturas, metros, segundos, presión), de forma que se vea en pantalla sin leer carteles.
-3. CORTE INTERNO / PRIMEROS PRINCIPIOS (22-42s): Viaja hacia adentro (órganos, células, átomos, engranajes o arquitectura oculta) y explica con una analogía física cotidiana súper clara POR QUÉ ocurre ese fenómeno.
-4. GIRO CIENTÍFICO ASOMBROSO (42-52s): Revela el detalle más contra-intuitivo o inesperado confirmado por la ciencia o la historia (justo para el corte dramático de música).
-5. DESENLACE Y CIERRE LIMPIO (52-62s): Remata el desenlace real con una frase memorable que conecte sutilmente con la apertura. PROHIBIDO pedir likes, prohibido decir "comenta abajo", "sígueme" o muletillas clichés.
-
-REGLAS DE VOZ Y RIGOR:
-- Español peruano coloquial, ágil y cercano hablando SIEMPRE de "tú" (cero "usted", cero "vosotros", cero formalidad académica pesada, pero SIN jerga forzada tipo "mano" o "causa").
-- Escribe todas las cifras y unidades como se dicen hablando natural (ej. "treinta mil grados", "once mil metros", "doscientas sesenta y cuatro horas", sin guiones raros ni abreviaturas mudas como "km/h" o "°C").
-- PROHIBIDO inventar datos, porcentajes o muertes que no estén respaldados por el expediente verificado.
-- Longitud estricta: entre 220 y 236 palabras exactas.
-- Devuelve ÚNICAMENTE el texto limpio que leerá el narrador, sin títulos, sin corchetes ni notas de escena."""
-
-        def _call_gemini_edu(model_name: str, prompt_text: str) -> str:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={key}"
-            body = {"contents": [{"parts": [{"text": prompt_text}]}]}
-            req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=25) as resp:
-                data = json.load(resp)
-                return data["candidates"][0]["content"]["parts"][0]["text"].strip()
-
-        for model in ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash"]:
-            try:
-                text = _call_gemini_edu(model, prompt)
-                words = text.split()
-                if len(words) > 240:
-                    condense_p = (
-                        "Ajusta el siguiente guión educativo para que tenga estrictamente entre 220 y 234 palabras, "
-                        "conservando el gancho inmediato en primera línea, todas las cifras escritas en palabras habladas, "
-                        "el tono cercano peruano en 'tú' sin 'mano' ni 'causa' y el cierre limpio sin encabezados:\n\n"
-                        f"{text}"
-                    )
-                    condensed = _call_gemini_edu(model, condense_p)
-                    c_words = condensed.split()
-                    if 208 <= len(c_words) < len(words):
-                        text, words = condensed, c_words
-                elif 95 <= len(words) < 214:
-                    expand_p = (
-                        "Amplía el siguiente guión educativo para que tenga estrictamente entre 220 y 234 palabras, "
-                        "profundizando la visualización física paso a paso y el mecanismo interno sin inventar datos nuevos, "
-                        "en español peruano cercano hablando de 'tú' y con cifras escritas como se hablan:\n\n"
-                        f"{text}"
-                    )
-                    expanded = _call_gemini_edu(model, expand_p)
-                    e_words = expanded.split()
-                    if 210 <= len(e_words) <= 242:
-                        text, words = expanded, e_words
-                if len(words) >= 205:
-                    print(f"[EDU-SCRIPT] ✅ Guión educativo 3D generado por {model} ({len(words)} palabras)", flush=True)
-                    return text
-            except Exception as e:
-                print(f"[EDU-SCRIPT] ⚠️ Aviso generando guión educativo con {model}: {e}", flush=True)
-                time.sleep(0.8)
-
-    # Fallback determinista (~226 palabras en «tú») anclado directamente a los datos reales verificados del tema
-    base_facts = re.sub(r"\s+", " ", str(item.get("summary") or article_excerpt or "")).strip()
-    return (
-        f"En el segundo exacto en que entras a este escenario extremo, tu cuerpo descubre que las reglas normales dejan de protegerte. "
-        f"Mira bien lo que ocurre paso a paso porque la ciencia ya midió cada detalle real de este fenómeno. "
-        f"{base_facts} "
-        f"Fíjate en por qué pasa esto por dentro: nosotros evolucionamos para funcionar dentro de un margen físico súper estrecho de presión, temperatura y equilibrio interno. "
-        f"Apenas cruzas esa frontera, cada tejido, cada fluido y cada señal eléctrica intenta compensar el golpe a toda velocidad antes de que la estructura entera colapse. "
-        f"Es tal cual sumergir un reloj de precisión sin blindaje en una cámara de fuerza: por fuera parece resistir los primeros instantes, pero adentro la presión busca cualquier cavidad libre para abrirse paso de inmediato. "
-        f"Y aquí viene el giro más sorprendente que confirman los estudios de {source}: muchas veces no es el impacto inicial lo que decide el resultado, sino la reacción en cadena que se dispara milisegundos después en el interior. "
-        f"Entender esa mecánica oculta cambia por completo cómo vemos los límites reales de la naturaleza y hasta dónde puede aguantar el cuerpo humano."
-    )
+    return generate_feynman_sikelpa_script(item, pillar_key=genre_label)
 
 
 def score_news(item: Dict[str, Any]) -> float:
@@ -398,8 +313,18 @@ def generate_monetizable_storyboard(news: Dict[str, Any]) -> Dict[str, Any]:
             article_text=article_text,
             receipt_facts=receipt_facts,
         )
-        story_metrics["visualStyle"] = "clean_3d_cinema"
-        story_metrics["verificationBadge"] = str(news_enriched.get("verification_badge") or f"✓ VERIFICADO · {source.upper()[:22]}")
+        vis_style = str(news_enriched.get("visual_style") or "blocky_scholar_cinema")
+        brick_plaque = str(
+            news_enriched.get("brick_plaque")
+            or (news_enriched.get("scholar_dossier") or {}).get("brick_plaque")
+            or source.split("·")[0].strip().upper()[:22]
+        )
+        story_metrics["visualStyle"] = vis_style
+        story_metrics["brickPlaque"] = brick_plaque
+        story_metrics["scholarDossier"] = news_enriched.get("scholar_dossier") or {}
+        story_metrics["verificationBadge"] = str(
+            news_enriched.get("verification_badge") or f"✓ ESTUDIO · {brick_plaque}"
+        )
 
         dynamic_3d = (
             build_dynamic_3d_npc_visuals(news_enriched, script, pillar_key, story_metrics=story_metrics)
@@ -432,7 +357,9 @@ def generate_monetizable_storyboard(news: Dict[str, Any]) -> Dict[str, Any]:
 
         return {
             "content_mode": "edutainment_3d_npc",
-            "visual_style": "clean_3d_cinema",
+            "visual_style": vis_style,
+            "brick_plaque": brick_plaque,
+            "scholar_dossier": news_enriched.get("scholar_dossier") or {},
             "topic_id": news_enriched.get("topic_id") or "",
             "world_kind": news_enriched.get("world_kind") or PILLAR_META[pillar_key]["world_kind"],
             "npc_suit": news_enriched.get("npc_suit") or PILLAR_META[pillar_key]["npc_suit"],
@@ -692,6 +619,30 @@ async def synthesize_voiceover(script: str, output_path: Path, voice: Optional[s
             dur = probe_duration(output_path)
             print(f"[PIPELINE] ✅ Duración ajustada a rango óptimo: {dur:.2f}s", flush=True)
 
+    # Garantizar siempre >= 0.42s de aire musical limpio después de la última palabra hablada
+    wb_path = output_path.parent / "WORD_BOUNDARIES.json"
+    if wb_path.exists() and dur > 1.0:
+        try:
+            wb_items = json.loads(wb_path.read_text(encoding="utf-8"))
+            if isinstance(wb_items, list) and wb_items:
+                last_end = float(wb_items[-1].get("end") or dur)
+                tail_gap = dur - last_end
+                if tail_gap < 0.38:
+                    extra_tail = round(0.45 - max(0.0, tail_gap), 3)
+                    tail_path = output_path.with_suffix(".tail.mp3")
+                    cmd_tail = [
+                        "ffmpeg", "-y", "-i", str(output_path),
+                        "-af", f"apad=pad_dur={extra_tail:.3f}",
+                        "-b:a", "256k",
+                        str(tail_path),
+                    ]
+                    subprocess.run(cmd_tail, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    tail_path.replace(output_path)
+                    dur = probe_duration(output_path)
+                    print(f"[PIPELINE] ✅ Aire musical final añadido (+{extra_tail:.2f}s -> {dur:.2f}s totales)", flush=True)
+        except Exception:
+            pass
+
     return dur
 
 
@@ -866,6 +817,8 @@ def run_pipeline(
         "date": today_str,
         "content_mode": storyboard.get("content_mode", "noticias_editorial_25d"),
         "visual_style": storyboard.get("visual_style", "editorial_25d"),
+        "brick_plaque": storyboard.get("brick_plaque", ""),
+        "scholar_dossier": storyboard.get("scholar_dossier", {}),
         "topic_id": storyboard.get("topic_id", ""),
         "world_kind": storyboard.get("world_kind", ""),
         "npc_suit": storyboard.get("npc_suit", ""),

@@ -23,7 +23,7 @@ export interface CaptionBurst {
 export interface EditorialKineticCaptionsProps {
   bursts: CaptionBurst[];
   safeBottomPx?: number;
-  visualStyle?: "editorial_25d" | "clean_3d_cinema";
+  visualStyle?: "editorial_25d" | "clean_3d_cinema" | "blocky_scholar_cinema";
 }
 
 const TONE_COLORS: Record<string, string> = {
@@ -45,7 +45,8 @@ export const EditorialKineticCaptions: React.FC<EditorialKineticCaptionsProps> =
   safeBottomPx = 545,
   visualStyle = "editorial_25d",
 }) => {
-  const isClean3D = visualStyle === "clean_3d_cinema";
+  const isBlocky = visualStyle === "blocky_scholar_cinema";
+  const isClean3D = visualStyle === "clean_3d_cinema" || isBlocky;
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const currentSec = frame / fps;
@@ -65,9 +66,11 @@ export const EditorialKineticCaptions: React.FC<EditorialKineticCaptionsProps> =
   const popSpring = spring({
     frame: localFrame,
     fps,
-    config: { damping: 14, mass: 0.55, stiffness: 210 },
+    config: isBlocky
+      ? { damping: 11, mass: 0.48, stiffness: 260 }
+      : { damping: 14, mass: 0.55, stiffness: 210 },
   });
-  const popScale = interpolate(popSpring, [0, 1], [0.88, 1.0]);
+  const popScale = interpolate(popSpring, [0, 1], [isBlocky ? 0.78 : 0.88, 1.0]);
   const fadeOutFrames = Math.max(
     0,
     Math.round((activeBurst.endSec - currentSec) * fps)
@@ -81,7 +84,17 @@ export const EditorialKineticCaptions: React.FC<EditorialKineticCaptionsProps> =
     .map((w) => w.text || "")
     .join(" ")
     .trim().length;
-  const fontSize = joinedLen > 24 ? 50 : joinedLen > 17 ? 57 : 64;
+  const fontSize = isBlocky
+    ? joinedLen > 16
+      ? 60
+      : joinedLen > 10
+      ? 72
+      : 82
+    : joinedLen > 24
+    ? 50
+    : joinedLen > 17
+    ? 57
+    : 64;
 
   return (
     <div
@@ -121,12 +134,15 @@ export const EditorialKineticCaptions: React.FC<EditorialKineticCaptionsProps> =
           const isSpeakingNow =
             currentSec >= w.startSec - 0.03 && currentSec <= w.endSec + 0.06;
           const baseTone = w.tone || "white";
-          const fillColor =
-            isClean3D && isSpeakingNow
-              ? "#FFE500"
-              : TONE_COLORS[baseTone] ||
-                (isSpeakingNow ? "#FFE500" : TONE_COLORS.white);
-          const wordScale = isSpeakingNow ? (isClean3D ? 1.08 : 1.05) : 1.0;
+          const isImpactBlocky =
+            isBlocky && (baseTone !== "white" || (activeBurst.words.length === 1 && w.text.length >= 5));
+          const fillColor = isImpactBlocky
+            ? "#FFB800"
+            : isClean3D && isSpeakingNow
+            ? "#FFE500"
+            : TONE_COLORS[baseTone] ||
+              (isSpeakingNow ? "#FFE500" : TONE_COLORS.white);
+          const wordScale = isSpeakingNow ? (isBlocky ? 1.10 : isClean3D ? 1.08 : 1.05) : 1.0;
 
           return (
             <span
@@ -135,14 +151,14 @@ export const EditorialKineticCaptions: React.FC<EditorialKineticCaptionsProps> =
                 display: "inline-block",
                 fontSize: `${fontSize}px`,
                 fontWeight: 900,
-                lineHeight: 1.12,
-                letterSpacing: "1.1px",
+                lineHeight: 1.10,
+                letterSpacing: isBlocky ? "1.6px" : "1.1px",
                 textTransform: "uppercase",
                 color: fillColor,
-                WebkitTextStroke: "11px #06080D",
+                WebkitTextStroke: isBlocky ? "14px #080B12" : "11px #06080D",
                 paintOrder: "stroke fill",
                 textShadow:
-                  "0 6px 18px rgba(0, 0, 0, 0.92), 0 2px 4px rgba(0, 0, 0, 0.95)",
+                  "0 7px 18px rgba(0, 0, 0, 0.92), 0 3px 4px rgba(0, 0, 0, 0.96)",
                 transform: `scale(${wordScale})`,
               }}
             >

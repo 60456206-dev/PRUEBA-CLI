@@ -17,6 +17,11 @@ import {
   Edutainment3DNpcStageProps,
 } from "./Edutainment3DNpcStage";
 import { TikTokRadarMaster, TikTokRadarMasterProps } from "./TikTokRadarMaster";
+import { LowPoly3DStage, LowPoly3DStageProps } from "./LowPoly3DStage";
+import {
+  BlockyScholarStage,
+  BlockyScholarStageProps,
+} from "./BlockyScholarStage";
 import { EditorialCover916, EditorialCover916Props } from "./EditorialCover916";
 import {
   PersonajeGenjutsuMaster,
@@ -26,6 +31,60 @@ import {
 export const Root: React.FC = () => {
   return (
     <>
+      {/* Escena 3D Élite Toy-Brick + Ciencia Académica (Sikelpa + Chetito + Shirusekaii + Gelo) */}
+      <Composition
+        id="BlockyScholarStage"
+        component={BlockyScholarStage}
+        durationInFrames={96}
+        fps={24}
+        width={1080}
+        height={1920}
+        calculateMetadata={({ props }) => {
+          const p = props as BlockyScholarStageProps;
+          return { durationInFrames: p.durationInFrames || 96 };
+        }}
+        defaultProps={{
+          worldKind: "sunny_town",
+          costume: "investigator",
+          emotion: "curious",
+          action: "hero_present",
+          cameraMove: "hero_push",
+          propKind: "none",
+          cutawayKind: "none",
+          floorClutter: "none",
+          brickPlaque: "",
+          overheadBadge: "",
+          skyCallout: "",
+          speaking: true,
+          blush: false,
+          sweatDrop: false,
+          lightningFlash: false,
+          crowdCount: 1,
+          seed: 11,
+        } as BlockyScholarStageProps}
+      />
+      {/* Escena 3D REAL low-poly (WebGL/Three.js) con personaje rigged animado */}
+      <Composition
+        id="LowPoly3DStage"
+        component={LowPoly3DStage}
+        durationInFrames={96}
+        fps={24}
+        width={1080}
+        height={1920}
+        calculateMetadata={({ props }) => {
+          const p = props as LowPoly3DStageProps;
+          return { durationInFrames: p.durationInFrames || 96 };
+        }}
+        defaultProps={{
+          world: "storm_field",
+          action: "shock_react",
+          camera: "low_hero",
+          lightningAtSec: [0.6],
+          floatingLabel: "DESCARGA REAL MEDIDA",
+          floatingMetric: "300 M VOLTIOS",
+          seed: 7,
+        } as LowPoly3DStageProps}
+      />
       {/* ================================================================= */}
       {/* COMPOSICIONES NLE MAESTRAS DE EPISODIO COMPLETO (100% REMOTION)   */}
       {/* ================================================================= */}

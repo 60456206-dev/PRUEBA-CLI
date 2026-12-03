@@ -1044,6 +1044,243 @@ def build_edutainment_3d_shots(
     return shots
 
 
+SPOKEN_SPANISH_METRIC_PATTERNS: List[Tuple[str, str]] = [
+    (r"\bdoscient[ao]s\s+sesenta\s+y\s+cuatro\s+horas\b", "🕒 264 HORAS"),
+    (r"\bonce\s+d[ií]as\b", "📅 11 DÍAS SIN DORMIR"),
+    (r"\bcuarenta\s+y\s+ocho\s+horas\b", "🕒 48 HORAS"),
+    (r"\bsetenta\s+y\s+dos\s+horas\b", "🕒 72 HORAS"),
+    (r"\bcatorce\s+horas\b", "😴 14 HORAS DE SUEÑO"),
+    (r"\btreinta\s+mil\s+grados\b", "🌡️ 30,000 °C"),
+    (r"\btrescientos\s+millones\b", "⚡ 300 MILLONES V"),
+    (r"\btreinta\s+mil\s+amperios\b", "⚡ 30,000 AMPERIOS"),
+    (r"\bmil\s+quinientos\s+metros\b", "📏 1,500 METROS"),
+    (r"\bcinco\s+veces\s+m[aá]s\s+caliente\b", "☀️ 5X EL SOL"),
+    (r"\b(?:noventa\s+por\s+ciento|nueve\s+de\s+cada\s+diez)\b", "🛡️ 9 DE 10 VIVEN"),
+    (r"\bveinticuatro\s+veces\b", "💥 PRESIÓN X24"),
+    (r"\bciento\s+sesenta\s+kil[oó]metros\b", "💨 160 KM/H"),
+    (r"\btreinta\s+y\s+siete\s+grados\b", "🌡️ 37 °C NORMAL"),
+    (r"\btreinta\s+y\s+cinco\s+grados\b", "❄️ BAJO 35 °C"),
+    (r"\bveintiocho\s+grados\b", "🥶 BAJO 28 °C"),
+    (r"\bcuarenta\s+y\s+cinco\s+minutos\b", "⏱️ 45 MINUTOS"),
+]
+
+
+def extract_beat_locked_metric(beat_text: str) -> str:
+    """
+    Extrae ÚNICAMENTE la cifra mencionada literalmente dentro de `beat_text`
+    (ya sea escrita en palabras habladas o dígitos) para garantizar 0.000s de desfase voz-pantalla.
+    """
+    low = (beat_text or "").lower()
+    for pat, label in SPOKEN_SPANISH_METRIC_PATTERNS:
+        if re.search(pat, low):
+            return label
+    m_num = re.search(
+        r"\b(\d+(?:[.,]\d+)?\s*(?:°C|grados|horas|d[ií]as|minutos|segundos|milisegundos|metros|kil[oó]metros|bares|dB|%|veces|millones))\b",
+        beat_text or "",
+        flags=re.IGNORECASE,
+    )
+    if m_num:
+        return m_num.group(1).upper()[:24]
+    return ""
+
+
+def infer_blocky_scholar_stage_props(
+    beat_text: str,
+    beat_idx: int,
+    total_beats: int,
+    genre: str = "E1_CIENCIA_CUERPO",
+    title: str = "",
+    brick_plaque: str = "",
+    punch_in: bool = False,
+    music_drop: bool = False,
+) -> Dict[str, Any]:
+    """
+    Bloqueo Semántico 1:1 (`Beat-to-Action Lock`):
+    Traduce cada oración hablada (`beat_text`) en la acción exacta del muñeco Toy-Brick,
+    su emoción facial 2D/3D, la utilería en su mano en 'C', la maqueta abierta estilo @shirusekaii
+    y el dato flotante exacto pronunciado en esa frase.
+    """
+    low = f"{beat_text or ''}".lower()
+    title_low = f"{title or ''}".lower()
+    g_up = (genre or "").upper()
+
+    # 1. Traje temático según pilar o contexto (fusión Gelo + Sikelpa + Chetito)
+    if "E4" in g_up or any(k in title_low for k in ("espacio", "planeta", "luna", "agujero", "sol")):
+        costume = "astronaut"
+        default_world = "cosmic_arena"
+    elif any(k in title_low for k in ("dormir", "sueño", "duermes", "caes")):
+        costume = "sleep_subject"
+        default_world = "night_dream"
+    elif "E3" in g_up or any(k in low for k in ("laboratorio", "científico", "médico", "experimento")):
+        costume = "scientist"
+        default_world = "pastel_lab"
+    elif "E2" in g_up or any(k in low for k in ("caso", "secreto", "encontr", "ocult", "pista", "misterio")):
+        costume = "investigator"
+        default_world = "brick_alley"
+    else:
+        costume = "investigator"
+        default_world = "sunny_town"
+
+    world_kind = default_world
+    emotion = "curious"
+    action = "hero_present"
+    camera_move = "hero_push"
+    prop_kind = "none"
+    cutaway_kind = "none"
+    floor_clutter = "none"
+    sky_callout = ""
+    blush = False
+    sweat_drop = False
+    lightning_flash = False
+    crowd_count = 1
+
+    # 2. Detección semántica estricta frase por frase
+    is_cutaway_phrase = any(
+        k in low
+        for k in (
+            "por dentro", "interior", "cerebro", "neurona", "focos", "luces", "cuartos",
+            "apaga", "glinfático", "corazón", "escudo", "barrera", "mucosa", "ácido",
+            "capas", "hamburguesa", "presión", "aire", "pulmones", "tímpano", "vasos sanguíneos",
+        )
+    )
+
+    if is_cutaway_phrase and beat_idx not in (0, total_beats - 1):
+        world_kind = "cutaway_toybox"
+        camera_move = "cutaway_focus"
+        action = "point_cutaway"
+        if any(k in low for k in ("cerebro", "neurona", "focos", "luces", "cuartos", "apaga", "dormir", "sueño", "memoria")):
+            cutaway_kind = "brain_bulbs"
+            sky_callout = "LUCES POR TURNOS"
+            emotion = "awe_sparkle" if not music_drop else "panic_shock"
+        elif any(k in low for k in ("capas", "hamburguesa", "pared", "renueva", "bicarbonato")):
+            cutaway_kind = "burger_layers"
+            sky_callout = "CAPAS DE ESCUDO"
+            emotion = "curious"
+        elif any(k in low for k in ("presión", "aire", "estornud", "pulmon", "tímpano", "aplasta", "vacío")):
+            cutaway_kind = "pressure_piston"
+            sky_callout = "PRESIÓN INTERNA"
+            emotion = "panic_shock"
+            sweat_drop = True
+        else:
+            cutaway_kind = "heart_shield"
+            sky_callout = "ESCUDO INTERNO"
+            emotion = "panic_shock" if any(k in low for k in ("detener", "falla", "peligro")) else "awe_sparkle"
+    else:
+        # Acción exterior vivida estilo @Sikelpa / @Chetitowcc
+        if any(k in low for k in ("rayo", "voltios", "amperios", "corriente", "descarga", "tormenta")):
+            prop_kind = "lightning_orb"
+            floor_clutter = "sparks"
+            lightning_flash = True
+            emotion = "panic_shock"
+            action = "panic_hands_head"
+            sweat_drop = True
+            blush = True
+        elif any(k in low for k in ("dormir", "despierto", "sueño", "ojos", "alucinac", "cansad", "horas", "días")):
+            prop_kind = "alarm_clock"
+            floor_clutter = "cookies" if beat_idx < 4 else "none"
+            emotion = "dizzy_tired" if beat_idx > 0 else "panic_shock"
+            action = "sleepwalk_awake" if ("camina" in low or "abiertos" in low or beat_idx % 2 == 1) else "hold_prop_closeup"
+            blush = True
+            sweat_drop = beat_idx == 0
+        elif any(k in low for k in ("frío", "congel", "hielo", "hipotermia", "calor")):
+            prop_kind = "thermometer"
+            floor_clutter = "snow"
+            emotion = "pain_ouch"
+            action = "shiver_react"
+            blush = True
+        elif any(k in low for k in ("corazón", "latido", "pecho", "sangre")):
+            prop_kind = "heart_model"
+            emotion = "panic_shock"
+            action = "hold_prop_closeup"
+        elif any(k in low for k in ("científico", "médico", "estudio", "investig", "midieron", "descubr")):
+            world_kind = "pastel_lab"
+            prop_kind = "magnifying_glass"
+            emotion = "curious"
+            action = "hold_prop_closeup"
+        elif any(k in low for k in ("prohibido", "peligro", "regla", "cuidado", "error")):
+            floor_clutter = "warning_sign"
+            emotion = "panic_shock"
+            action = "panic_hands_head"
+            sweat_drop = True
+        else:
+            action = "walk_story" if beat_idx % 2 == 1 else "hero_present"
+            emotion = "curious"
+
+        # Multitud comparativa si la frase menciona proporción de sobrevivientes / personas
+        if any(k in low for k in ("nueve de cada diez", "noventa por ciento", "mayor parte", "mayoría")):
+            crowd_count = 10
+            camera_move = "wide_town"
+            emotion = "happy"
+            action = "hero_present"
+
+        # Variedad cinematográfica de cámaras entre beats consecutivos (incluye planos @Gelo2MC)
+        if crowd_count == 1:
+            cam_cycle = [
+                "prop_pov",
+                "over_shoulder",
+                "close_emotion",
+                "corridor_sneak",
+                "dramatic_low",
+                "orbit_reveal",
+                "wide_town",
+                "hero_push",
+            ]
+            camera_move = cam_cycle[beat_idx % len(cam_cycle)]
+            if camera_move == "corridor_sneak" and world_kind == "sunny_town":
+                world_kind = "brick_alley"
+            elif camera_move == "over_shoulder" and floor_clutter == "none":
+                floor_clutter = "parcel_box"
+
+    # Gancho inicial (B01) y Cierre en Loop (último beat)
+    if beat_idx == 0:
+        camera_move = "prop_pov" if prop_kind != "none" else "close_emotion"
+        if cutaway_kind == "none":
+            action = "hold_prop_closeup" if prop_kind != "none" else "panic_hands_head"
+            emotion = "panic_shock"
+            sweat_drop = True
+            blush = True
+    elif music_drop:
+        camera_move = "dramatic_low" if cutaway_kind == "none" else "cutaway_focus"
+        emotion = "panic_shock"
+        sweat_drop = True
+    elif beat_idx == total_beats - 1:
+        world_kind = default_world
+        cutaway_kind = "none"
+        camera_move = "pullback_loop"
+        action = "celebrate_loop"
+        emotion = "confident"
+        sweat_drop = False
+
+    # Ladrillo académico visible en la apertura, en beats de laboratorio/estudio y en el cierre
+    show_plaque = (
+        beat_idx in (0, 1, total_beats - 1)
+        or world_kind == "pastel_lab"
+        or any(k in low for k in ("estudio", "universidad", "stanford", "harvard", "médico", "científico"))
+    )
+    overhead_metric = extract_beat_locked_metric(beat_text)
+
+    return {
+        "worldKind": world_kind,
+        "emotion": emotion,
+        "action": action,
+        "cameraMove": camera_move,
+        "propKind": prop_kind,
+        "cutawayKind": cutaway_kind,
+        "floorClutter": floor_clutter,
+        "costume": costume,
+        "brickPlaque": brick_plaque[:24] if (show_plaque and brick_plaque) else "",
+        "overheadBadge": overhead_metric,
+        "skyCallout": sky_callout if cutaway_kind != "none" else "",
+        "speaking": True,
+        "blush": blush,
+        "sweatDrop": sweat_drop,
+        "lightningFlash": lightning_flash,
+        "crowdCount": crowd_count,
+        "punchIn": punch_in,
+        "seed": 11 + beat_idx * 7,
+    }
+
+
 def build_dynamic_3d_npc_visuals(
     news: Dict[str, Any],
     script: str,

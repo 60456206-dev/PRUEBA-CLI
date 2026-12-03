@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
 
 from news_radar import extract_verified_receipt_facts, title_tokens
+from scholar_researcher import fetch_scholar_dossier
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_HISTORY_PATH = ROOT_DIR / "historial_temas_educativos.json"
@@ -62,6 +63,21 @@ PILLAR_META: Dict[str, Dict[str, str]] = {
 # Banco curado de micro-documentales verificados de altísima retención (estilo Zack D. Films / Fern / Kurzgesagt)
 CURATED_VERIFIED_TOPICS: List[Dict[str, Any]] = [
     # --- E1: CIENCIA EXTREMA, CUERPO HUMANO Y "¿QUÉ PASARÍA SI...?" ---
+    {
+        "topic_id": "e1_caida_al_dormir_hipnico",
+        "pillar": "E1_CIENCIA_CUERPO",
+        "title": "¿Por qué sientes que te caes al vacío justo cuando te estás quedando dormido?",
+        "wiki_es": "Sacudida_hipnagógica",
+        "wiki_en": "Hypnic_jerk",
+        "authority": "American Academy of Sleep Medicine · Mayo Clinic",
+        "world_kind": "bio_cutaway",
+        "npc_scenario_en": "expressive toy-brick character in crimson star-and-moon pajamas jolting awake on a floating bed under a starry night sky, cutting into a 3D brain cross-section firing an emergency wake-up spark",
+        "verified_fallback_facts": (
+            "Entre el 60% y el 70% de las personas experimentan sacudidas hipnagógicas o espasmos mioclónicos justo al pasar de la vigilia a la fase 1 del sueño ligero. "
+            "Al relajarse de golpe los músculos y bajar la frecuencia cardíaca y la respiración, el sistema reticular activador del tronco encefálico interpreta erróneamente esa pérdida súbita de tono muscular como una caída física libre desde altura "
+            "y envía un impulso eléctrico de emergencia en milisegundos para tensar piernas y brazos, acompañado a menudo de una alucinación sensorial de tropiezo o vacío."
+        ),
+    },
     {
         "topic_id": "e1_rayo_30000_grados_cuerpo",
         "pillar": "E1_CIENCIA_CUERPO",
@@ -633,11 +649,31 @@ def _build_verified_edutainment_item(
 
     authority = str(seed.get("authority") or p_meta["badge_prefix"])
     title = str(seed.get("title") or "¿Qué ocurre realmente detrás de este fenómeno extremo?")
+    t_id = str(seed.get("topic_id") or slugify_topic(title))
+
+    # Enriquecimiento académico obligatorio (ecosistema Google Scholar: SerpApi/OpenAlex/PubMed/SemanticScholar)
+    scholar_dossier = fetch_scholar_dossier(
+        topic_title=title,
+        topic_id=t_id,
+        wiki_en=str(seed.get("wiki_en") or ""),
+        fallback_authority=authority,
+        fallback_facts=fallback_facts or combined_text,
+        fetch_remote=fetch_remote,
+    )
+    if scholar_dossier.get("papers_count", 0) > 0:
+        fetched_ok = True
+        top_p = scholar_dossier.get("top_paper") or {}
+        if top_p.get("url"):
+            canonical_url = str(top_p["url"])
+        acad_ctx = str(scholar_dossier.get("combined_academic_context") or "").strip()
+        if acad_ctx:
+            combined_text = f"{combined_text}\n\n{acad_ctx}".strip()
+
     facts = extract_verified_receipt_facts(combined_text or title, title=title, source=authority)
 
-    # Extraer unidades científicas extra frecuentes en Edutainment (°C, atm, bares, decibelios, G, metros, años, días)
+    # Extraer unidades científicas extra frecuentes en Edutainment (°C, atm, bares, decibelios, G, metros, años, días, %)
     sci_nums = re.findall(
-        r"\b\d+(?:[.,]\d+)?\s*(?:°C|grados\s+Celsius|atmósferas|bares|decibelios|dB|kilómetros\s+por\s+hora|km/h|metros|kilómetros|milisegundos|segundos|horas|días|años|millones|G|%|kHz)\b",
+        r"\b\d+(?:[.,]\d+)?\s*(?:°C|grados\s+Celsius|atmósferas|bares|decibelios|dB|kilómetros\s+por\s+hora|km/h|metros|kilómetros|milisegundos|segundos|horas|días|años|millones|G|%|kHz)(?:\b|(?=\s|[.,;:!?)']|$))",
         combined_text,
         flags=re.IGNORECASE,
     )
@@ -652,10 +688,11 @@ def _build_verified_edutainment_item(
             break
 
     world_kind = str(seed.get("world_kind") or p_meta["world_kind"])
+    brick_plaque = str(scholar_dossier.get("brick_plaque") or authority.split("·")[0].strip().upper()[:22])
     return {
         "content_mode": "edutainment_3d_npc",
-        "visual_style": "clean_3d_cinema",
-        "topic_id": str(seed.get("topic_id") or slugify_topic(title)),
+        "visual_style": "blocky_scholar_cinema",
+        "topic_id": t_id,
         "pillar": pillar,
         "genre": pillar,
         "genre_label": p_meta["label"],
@@ -664,16 +701,18 @@ def _build_verified_edutainment_item(
         "npc_suit": p_meta["npc_suit"],
         "npc_scenario_en": str(
             seed.get("npc_scenario_en")
-            or f"stylized 3D explorer NPC in {p_meta['npc_suit']} experiencing the physical phenomenon of '{title}' inside a fantastical 3D diorama cutaway"
+            or f"expressive Lego-inspired rounded blocky toy character in {p_meta['npc_suit']} experiencing '{title}' inside a vibrant 3D cutaway toy diorama"
         ),
         "title": title,
         "curiosity_question": title,
-        "source_name": authority,
-        "verification_badge": f"✓ {p_meta['badge_prefix']} · {authority.split('·')[0].strip().upper()[:22]}",
+        "source_name": brick_plaque if scholar_dossier.get("papers_count", 0) > 0 else authority,
+        "brick_plaque": brick_plaque,
+        "scholar_dossier": scholar_dossier,
+        "verification_badge": f"✓ ESTUDIO · {brick_plaque}",
         "link": canonical_url,
         "summary": (fallback_facts or combined_text)[:320],
-        "summary_full": (combined_text or fallback_facts)[:1500],
-        "article_text": (combined_text or fallback_facts)[:4200],
+        "summary_full": (combined_text or fallback_facts)[:1800],
+        "article_text": (combined_text or fallback_facts)[:4600],
         "extracted_numbers": merged_nums,
         "receipt_quote": facts["receipt_quote"],
         "highlight_phrase": facts["highlight_phrase"],

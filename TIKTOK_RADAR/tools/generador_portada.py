@@ -434,10 +434,59 @@ def generate_ai_cover_background(genre: str, title: str, delivery_dir: Path, for
 
     clean_title_ctx = re.sub(r"[^\w\s\-:]", " ", title or "").strip()[:100]
     if is_edu_3d:
+        vis_meta_early = ""
+        meta_cand_early = delivery_dir / "metadata.json"
+        if meta_cand_early.exists():
+            try:
+                vis_meta_early = str(
+                    json.loads(meta_cand_early.read_text(encoding="utf-8")).get("visual_style") or ""
+                ).lower()
+            except Exception:
+                vis_meta_early = ""
+
+        if vis_meta_early == "blocky_scholar_cinema" and getattr(_try_gemini_image_cover, "__module__", "") == __name__:
+            try:
+                from remotion_renderer import is_remotion_available, render_remotion_batch
+                from editorial_director import infer_blocky_scholar_stage_props
+                if is_remotion_available():
+                    work_dir = delivery_dir / "_build_nle"
+                    work_dir.mkdir(parents=True, exist_ok=True)
+                    blocky_bg_jpg = work_dir / "blocky_scholar_cover_stage.jpg"
+                    hero_cover_props = infer_blocky_scholar_stage_props(
+                        beat_text=title,
+                        beat_idx=0,
+                        total_beats=12,
+                        genre=genre,
+                        title=title,
+                        brick_plaque="",
+                    )
+                    hero_cover_props["brickPlaque"] = ""
+                    hero_cover_props["overheadBadge"] = ""
+                    hero_cover_props["skyCallout"] = ""
+                    res_b = render_remotion_batch(
+                        jobs=[{
+                            "kind": "still",
+                            "frame": 18,
+                            "compositionId": "BlockyScholarStage",
+                            "outputLocation": str(blocky_bg_jpg),
+                            "inputProps": hero_cover_props,
+                            "imageFormat": "jpeg",
+                            "jpegQuality": 95,
+                        }],
+                        concurrency=1,
+                        timeout_sec=120,
+                    )
+                    if res_b.get(str(blocky_bg_jpg)) and blocky_bg_jpg.exists():
+                        ai_cache.write_bytes(blocky_bg_jpg.read_bytes())
+                        print("[PORTADA-3D] 🎬 Portada 3D Toy-Brick renderizada con BlockyScholarStage (100% continuidad).", flush=True)
+                        return Image.open(blocky_bg_jpg).convert("RGBA").resize((1080, 1920), Image.Resampling.LANCZOS)
+            except Exception as e:
+                print(f"[PORTADA-3D] Aviso en portada prioritaria BlockyScholarStage ({e}).", flush=True)
+
         edu_style = (
-            "Vertical 9:16, high-end stylized 3D educational animation poster in the style of Zack D. Films and Pixar-Unreal Engine 5 diorama cinema, "
-            "ultra-clean smooth 3D geometry with soft subsurface scattering, vivid volumetric studio lighting, "
-            "expressive stylized 3D test-subject NPC character at the center of a fantastical 3D cutaway scene, no text, no captions, no watermarks"
+            "Vertical 9:16, vibrant 3D glossy ABS toy-brick animation poster inspired by Lego and Sikelpa/Shirusekaii cutaway dioramas, "
+            "cute rounded-block mascot character in coral-red hoodie with multicolor propeller explorer cap and curved C-grip hands, "
+            "expressive cartoon eyes and shocked mouth, sunny colorful 3D toy cutaway world, no text, no captions, no watermarks"
         )
         prompt = f"{edu_style}, illustrating the curiosity question: '{clean_title_ctx}'"
         accent_rgb = (56, 189, 248) if "E1" in (genre or "").upper() or "E3" in (genre or "").upper() else (251, 191, 36)
@@ -533,6 +582,54 @@ def generate_ai_cover_background(genre: str, title: str, delivery_dir: Path, for
                 tmp_frame.unlink(missing_ok=True)
 
     if is_edu_3d and getattr(_try_gemini_image_cover, "__module__", "") == __name__:
+        vis_style_meta = ""
+        meta_cand = delivery_dir / "metadata.json"
+        if meta_cand.exists():
+            try:
+                vis_style_meta = str(
+                    json.loads(meta_cand.read_text(encoding="utf-8")).get("visual_style") or ""
+                ).lower()
+            except Exception:
+                vis_style_meta = ""
+
+        if vis_style_meta == "blocky_scholar_cinema":
+            try:
+                from remotion_renderer import is_remotion_available, render_remotion_batch
+                from editorial_director import infer_blocky_scholar_stage_props
+                if is_remotion_available():
+                    work_dir = delivery_dir / "_build_nle"
+                    work_dir.mkdir(parents=True, exist_ok=True)
+                    blocky_bg_jpg = work_dir / "blocky_scholar_cover_stage.jpg"
+                    hero_cover_props = infer_blocky_scholar_stage_props(
+                        beat_text=title,
+                        beat_idx=0,
+                        total_beats=12,
+                        genre=genre,
+                        title=title,
+                        brick_plaque="",
+                    )
+                    hero_cover_props["brickPlaque"] = ""
+                    hero_cover_props["overheadBadge"] = ""
+                    hero_cover_props["skyCallout"] = ""
+                    res_b = render_remotion_batch(
+                        jobs=[{
+                            "kind": "still",
+                            "frame": 18,
+                            "compositionId": "BlockyScholarStage",
+                            "outputLocation": str(blocky_bg_jpg),
+                            "inputProps": hero_cover_props,
+                            "imageFormat": "jpeg",
+                            "jpegQuality": 95,
+                        }],
+                        concurrency=1,
+                        timeout_sec=120,
+                    )
+                    if res_b.get(str(blocky_bg_jpg)) and blocky_bg_jpg.exists():
+                        print("[PORTADA-3D] 🎬 Portada 3D Toy-Brick renderizada con BlockyScholarStage.", flush=True)
+                        return Image.open(blocky_bg_jpg).convert("RGBA").resize((1080, 1920), Image.Resampling.LANCZOS)
+            except Exception as e:
+                print(f"[PORTADA-3D] Aviso renderizando portada BlockyScholarStage ({e}).", flush=True)
+
         anchor_3d = Path(__file__).resolve().parent.parent / "assets_3d_npc" / "NPC_STYLE_ANCHOR.jpg"
         if anchor_3d.exists() and anchor_3d.stat().st_size > 20_000:
             try:
