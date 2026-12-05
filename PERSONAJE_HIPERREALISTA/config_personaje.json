@@ -77,12 +77,14 @@
     "sfx_search_dirs": [
       "04_motor_video_voz/assets",
       "../MASTER_SERIES_PACKAGE/AUDIO/EPIDEMIC_SOUND/SFX",
-      "../TIKTOK_RADAR/audio_assets"
+      "../TIKTOK_RADAR/audio_assets",
+      "../TIKTOK-NEWS/audio_assets"
     ],
     "music_search_dirs": [
       "04_motor_video_voz/assets",
       "../MASTER_SERIES_PACKAGE/AUDIO/EPIDEMIC_SOUND/MUSIC",
-      "../TIKTOK_RADAR/audio_assets"
+      "../TIKTOK_RADAR/audio_assets",
+      "../TIKTOK-NEWS/audio_assets"
     ],
     "music_bed_candidates": [
       "CREEPING_ANXIETY_INSTRUMENTS.wav",

@@ -293,9 +293,13 @@ def render_personaje_via_remotion(
     (vía PNG sin pérdida en keyframes o vídeo I2V ya restaurado por separación de frecuencias)
     y muxea el audio masterizado -14.0 LUFS.
     """
-    radar_tools = REPO_ROOT / "TIKTOK_RADAR" / "tools"
-    if str(radar_tools) not in sys.path:
-        sys.path.insert(0, str(radar_tools))
+    for candidate_dir in (
+        REPO_ROOT / "TIKTOK_RADAR" / "tools",
+        REPO_ROOT / "TIKTOK-NEWS" / "tools",
+    ):
+        if candidate_dir.exists() and str(candidate_dir) not in sys.path:
+            sys.path.insert(0, str(candidate_dir))
+            break
     try:
         from remotion_renderer import (  # type: ignore
             is_remotion_available,

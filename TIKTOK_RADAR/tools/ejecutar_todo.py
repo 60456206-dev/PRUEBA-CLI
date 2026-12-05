@@ -93,7 +93,23 @@ def produce_single_genre(
         )
         print("")
 
-    if not skip_flow:
+    needs_flow = not skip_flow
+    if needs_flow:
+        meta_path = delivery_dir / "metadata.json"
+        if meta_path.exists():
+            try:
+                meta_obj = json.loads(meta_path.read_text(encoding="utf-8"))
+                shots_list = meta_obj.get("shots") or []
+                if shots_list and not any(s.get("render_mode") == "flow" for s in shots_list):
+                    needs_flow = False
+                    print(
+                        "[FASE 2] Modo 3D WebGL Nativo (BlockyScholarStage): "
+                        "0 planos Flow requeridos, pasando directo al render Remotion Master.\n"
+                    )
+            except Exception:
+                pass
+
+    if needs_flow:
         print("[FASE 2] Iniciando Inyector Autónomo Google Flow Modo Híbrido (8 Planos Flow + 5 Remotion/HUD)...")
         from flow_generator import run_flow_generator
         flow_ok = asyncio.run(run_flow_generator(delivery_dir))
@@ -102,7 +118,7 @@ def produce_single_genre(
                 "\n⚠️ [AVISO FASE 2] Algunos planos no se pudieron descargar de Flow en esta tanda. "
                 "El Ensamblador NLE completará automáticamente los planos faltantes con placas Remotion/HUD 3D.\n"
             )
-    else:
+    elif skip_flow:
         print("[FASE 2] Omitida por bandera --skip-flow.\n")
 
     print("[FASE 3] Ejecutando Ensamblador Algorítmico NLE (Remotion + Vector HUD + Transiciones + Subtítulos Kinetic + Audio -14.0 LUFS)...")

@@ -1480,11 +1480,14 @@ class TestBlockyScholarAndFeynmanUpgrade(unittest.TestCase):
         import edutainment_researcher
         import editorial_director
 
-        item = edutainment_researcher.select_verified_curiosity(
-            genre_or_slot="E1",
-            rank_index=0,
-            fetch_remote=False,
-        )
+        with tempfile.TemporaryDirectory() as iso_tmp:
+            item = edutainment_researcher.select_verified_curiosity(
+                genre_or_slot="E1",
+                rank_index=0,
+                fetch_remote=False,
+                history_path=Path(iso_tmp) / "historial.json",
+                entregas_dir=Path(iso_tmp) / "entregas_vacias",
+            )
         self.assertEqual(item["visual_style"], "blocky_scholar_cinema")
         self.assertTrue(any("60%" in n or "70%" in n for n in item["extracted_numbers"]))
 
@@ -1528,6 +1531,8 @@ class TestBlockyScholarAndFeynmanUpgrade(unittest.TestCase):
             sb = pipeline_autonomo.generate_monetizable_storyboard(item)
 
         self.assertEqual(sb["visual_style"], "blocky_scholar_cinema")
+        self.assertTrue(all(s["render_mode"] == "remotion" for s in sb["shots"]))
+        self.assertTrue(all(s["remotion_composition"] == "BlockyScholarStage" for s in sb["shots"]))
         with tempfile.TemporaryDirectory() as tmp:
             shots_dir = Path(tmp) / "shots"
             shots_dir.mkdir()

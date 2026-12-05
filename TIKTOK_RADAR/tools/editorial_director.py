@@ -870,6 +870,9 @@ def build_edutainment_3d_shots(
     )
     title_clean = _clean_short(title or "fenómeno extremo verificado", 72)
     metrics = dict(story_metrics or {})
+    vis_style = str(metrics.get("visualStyle") or ni.get("visual_style") or "").lower().strip()
+    is_blocky_scholar = vis_style == "blocky_scholar_cinema"
+    brick_plaque = str(metrics.get("brickPlaque") or ni.get("brick_plaque") or "").strip()[:24]
     extracted_nums = list(metrics.get("extractedNumbers") or ni.get("extracted_numbers") or [])
     m_primary = str(extracted_nums[0]).upper()[:22] if len(extracted_nums) >= 1 else str(metrics.get("heroValue") or "").upper()[:22]
     m_secondary = str(extracted_nums[1]).upper()[:22] if len(extracted_nums) >= 2 else ""
@@ -994,9 +997,10 @@ def build_edutainment_3d_shots(
     dyn_3d = (dynamic_visuals or {}).get("clean_3d_stages") or {}
 
     shots: List[Dict[str, Any]] = []
-    for s in base_3d:
+    total_base = len(base_3d)
+    for idx, s in enumerate(base_3d):
         sid = s["id"]
-        mode = "flow" if is_full_flow else s["render_mode"]
+        mode = "flow" if is_full_flow else ("remotion" if is_blocky_scholar else s["render_mode"])
         action = s["action"]
         visual_en = s["visual_en"]
         fallback_en = s["fallback_en"]
@@ -1016,14 +1020,28 @@ def build_edutainment_3d_shots(
             if st_ov.get("floatingLabel") is not None:
                 f_label = str(st_ov.get("floatingLabel") or "").strip()[:36]
 
-        stage_props: Dict[str, Any] = {
-            "shotId": sid,
-            "worldKind": world_kind,
-            "sceneVariant": s["scene_variant"],
-            "floatingMetric": f_metric,
-            "floatingLabel": f_label,
-            "verificationBadge": source_badge,
-        }
+        if is_blocky_scholar and not is_full_flow:
+            stage_props = infer_blocky_scholar_stage_props(
+                beat_text=action or title,
+                beat_idx=idx,
+                total_beats=total_base,
+                genre=genre_label,
+                title=title,
+                brick_plaque=brick_plaque,
+                music_drop=(sid == "SH09"),
+            )
+            stage_props["shotId"] = sid
+            remotion_comp = "BlockyScholarStage"
+        else:
+            stage_props = {
+                "shotId": sid,
+                "worldKind": world_kind,
+                "sceneVariant": s["scene_variant"],
+                "floatingMetric": f_metric,
+                "floatingLabel": f_label,
+                "verificationBadge": source_badge,
+            }
+            remotion_comp = "Edutainment3DNpcStage"
 
         item: Dict[str, Any] = {
             "id": sid,
@@ -1037,7 +1055,7 @@ def build_edutainment_3d_shots(
             "action": action,
             "prompt": prefix + visual_en,
             "fallback_prompt": prefix + fallback_en,
-            "remotion_composition": "Edutainment3DNpcStage",
+            "remotion_composition": remotion_comp,
             "remotion_props": stage_props,
         }
         shots.append(item)
