@@ -123,6 +123,7 @@ CURATED_VERIFIED_TOPICS: List[Dict[str, Any]] = [
             "El estómago mezcla el alimento con jugo gástrico. El ácido facilita la acción de la pepsina sobre las proteínas. "
             "El moco retiene bicarbonato junto a las células de la pared, donde la acidez es menor que en el contenido del estómago."
         ),
+        "reviewed_authority": "PMID 15591243",
         "reviewed_sources": [
             "https://pubmed.ncbi.nlm.nih.gov/15591243/",
             "https://www.ncbi.nlm.nih.gov/books/NBK535425/",
@@ -196,16 +197,36 @@ CURATED_VERIFIED_TOPICS: List[Dict[str, Any]] = [
     {
         "topic_id": "e2_pompeya_18_horas_vesubio",
         "pillar": "E2_HISTORIA_SUPERVIVENCIA",
-        "title": "¿Cómo fueron las últimas 18 horas reales de un habitante dentro de Pompeya?",
+        "title": "¿Qué ocurrió en Pompeya durante las dieciocho horas de lluvia de piedra pómez?",
         "wiki_es": "Erupción_del_Vesubio_en_79",
         "wiki_en": "Eruption_of_Mount_Vesuvius_in_79_AD",
         "authority": "Parque Arqueológico de Pompeya · Vulcanología",
         "world_kind": "history_arena",
         "npc_scenario_en": "stylized 3D Roman citizen NPC in a tunica standing on a sunlit stone street of Pompeii as a colossal 32-kilometer ash column rises from Mount Vesuvius in the background",
         "verified_fallback_facts": (
-            "En el año 79 d. C., la erupción pliniana del monte Vesubio expulsó una columna de piedra pómez y ceniza de hasta 33 kilómetros de altura a razón de 1,5 millones de toneladas por segundo. "
-            "Durante las primeras 12 horas muchos habitantes sobrevivieron refugiados bajo techos que luego colapsaron por el peso de casi 3 metros de pómez. "
-            "La fase letal llegó de madrugada con oleadas piroclásticas de gases y ceniza de entre 300 y 500 grados Celsius viajando a más de 100 kilómetros por hora, provocando un choque térmico instantáneo."
+            "La caída de piedra pómez durante la erupción del año 79 duró unas dieciocho horas. "
+            "En Pompeya los depósitos pasan de piedra pómez blanca a gris y en algunos puntos alcanzan 2,8 metros. "
+            "Las capas de ceniza también registran el paso de corrientes volcánicas."
+        ),
+        "reviewed_authority": "Earth-Science Reviews",
+        "reviewed_sources": [
+            "https://doi.org/10.1016/j.earscirev.2022.104072",
+            "https://doi.org/10.1029/2006JB004775",
+            "https://mostre.museogalileo.it/homofaber/en/introduction.html",
+        ],
+        "reviewed_script": (
+            "¿Cómo sabes qué cayó primero en Pompeya si llegaste casi dos mil años tarde? "
+            "Imagina que estás frente al corte de una calle antigua y puedes mirar el suelo de lado. "
+            "La calle romana está al fondo y encima hay una capa gruesa de piedritas claras. "
+            "Son trozos de piedra pómez que cayeron del cielo cuando el Vesubio entró en erupción en el año setenta y nueve. "
+            "Piensa en el patio abierto de una casa de Pompeya y en lo que pasa cuando esas piedras se acumulan. "
+            "Al principio todavía ves el suelo entre ellas, pero cada nueva tanda va cubriendo la anterior. "
+            "También se juntaron en calles y callejones, y en algunos puntos el depósito llegó a casi tres metros de espesor. "
+            "Si levantas la vista siguiendo el corte, verás que más arriba las piedras pasan del blanco al gris. "
+            "Ese cambio quedó guardado porque las piedras grises llegaron después de las blancas. "
+            "La lluvia de piedra pómez duró unas dieciocho horas y dejó pistas que todavía se pueden medir. "
+            "La ceniza también cuenta una parte de la historia: corrientes de gas y partículas alcanzaron la ciudad y dejaron otras capas. "
+            "Por eso, cuando visitas una excavación, hasta el borde de una calle puede contarte en qué orden un volcán la fue enterrando."
         ),
     },
     {
@@ -710,7 +731,7 @@ def _build_verified_edutainment_item(
     world_kind = str(seed.get("world_kind") or p_meta["world_kind"])
     brick_plaque = str(scholar_dossier.get("brick_plaque") or authority.split("·")[0].strip().upper()[:22])
     if seed.get("reviewed_script"):
-        brick_plaque = "PMID 15591243"
+        brick_plaque = seed.get("reviewed_authority") or authority
         canonical_url = seed["reviewed_sources"][0]
     return {
         "content_mode": "edutainment_3d_npc",

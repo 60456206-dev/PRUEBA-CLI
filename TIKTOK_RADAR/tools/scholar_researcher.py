@@ -18,11 +18,13 @@ Diferenciador central del canal:
 from __future__ import annotations
 
 import html
+import http.client
 import json
 import math
 import os
 import re
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any, Dict, List, Optional
@@ -406,6 +408,44 @@ def fetch_scholar_dossier(
     }
 
 
+class ScriptReviewError(RuntimeError):
+    """La locución no tiene aún un guion contrastado con fuentes."""
+
+
+def _request_script_text(model: str, prompt: str, api_key: str) -> str:
+    request = urllib.request.Request(
+        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+        data=json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8"),
+        headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+    )
+    for attempt in range(1, 4):
+        wait = 2 ** attempt
+        try:
+            with urllib.request.urlopen(request, timeout=45) as response:
+                payload = json.load(response)
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (408, 429, 500, 502, 503, 504) or attempt == 3:
+                raise
+            retry_after = (exc.headers or {}).get("Retry-After", "")
+            if retry_after:
+                try:
+                    wait = max(wait, int(retry_after))
+                except ValueError:
+                    raise exc
+                if wait > 30:
+                    raise
+            reason = f"HTTP {exc.code}"
+        except (TimeoutError, ConnectionError, urllib.error.URLError, http.client.IncompleteRead) as exc:
+            if attempt == 3:
+                raise
+            reason = type(exc).__name__
+        else:
+            parts = payload["candidates"][0]["content"]["parts"]
+            return "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
+        print(f"[GUION] {model}: {reason}. Reintento {attempt + 1}/3 en {wait} s.", flush=True)
+        time.sleep(wait)
+
+
 def generate_feynman_sikelpa_script(item: Dict[str, Any], pillar_key: str = "E1_CIENCIA_CUERPO") -> str:
     """
     Traductor Feynman Infantil + Narrativa Vivida estilo `@Sikelpa` / `@Chetitowcc` / `@shirusekaii`:
@@ -437,21 +477,9 @@ Distingue una comparación de una observación. Evita escenas de peligro inventa
 promesas absolutas y atribuciones genéricas. Ante una duda, omite el dato.
 Entrega solo la locución, sin acotaciones."""
 
-        def _call_gemini(model_name: str, prompt_txt: str) -> str:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={key}"
-            body = {"contents": [{"parts": [{"text": prompt_txt}]}]}
-            req = urllib.request.Request(
-                url,
-                data=json.dumps(body).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
-            )
-            with urllib.request.urlopen(req, timeout=25) as resp:
-                payload = json.load(resp)
-            return payload["candidates"][0]["content"]["parts"][0]["text"].strip()
-
-        for model in ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash"]:
+        for model in ("gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"):
             try:
-                txt = _call_gemini(model, prompt)
+                txt = _request_script_text(model, prompt, key)
                 txt = re.sub(r"^[\"'«»\s]+|[\"'«»\s]+$", "", txt)
                 words = txt.split()
                 if len(words) > 238:
@@ -461,7 +489,7 @@ Entrega solo la locución, sin acotaciones."""
                         "y español peruano cercano en 'tú' sin encabezados:\n\n"
                         f"{txt}"
                     )
-                    cand = _call_gemini(model, c_prompt)
+                    cand = _request_script_text(model, c_prompt, key)
                     if 206 <= len(cand.split()) < len(words):
                         txt, words = cand, cand.split()
                 elif 95 <= len(words) < 212:
@@ -470,25 +498,27 @@ Entrega solo la locución, sin acotaciones."""
                         "haciendo aún más visual la comparación con objetos cotidianos sin inventar datos falsos y manteniendo tono cercano en 'tú':\n\n"
                         f"{txt}"
                     )
-                    cand = _call_gemini(model, e_prompt)
+                    cand = _request_script_text(model, e_prompt, key)
                     if 210 <= len(cand.split()) <= 240:
                         txt, words = cand, cand.split()
                 if 204 <= len(words) <= 240:
-                    review = _call_gemini(model, f"""Contrasta el título y cada afirmación del guion con el material de referencia.
+                    review = _request_script_text(model, f"""Contrasta el título y cada afirmación del guion con el material de referencia.
 Responde exactamente RESPALDADO solo si todas están sustentadas, las analogías se identifican como tales
 y se respetan especie, condiciones, causalidad y alcance. De otro modo responde REVISAR.
 TÍTULO: {question}
 REFERENCIAS: {academic_ctx}
-GUION: {txt}""")
+GUION: {txt}""", key)
                     if review.strip().upper() != "RESPALDADO":
+                        print(f"[GUION] {model}: la revisión pide cambios. Probando otro modelo.", flush=True)
                         continue
                     print(
                         f"[SCHOLAR-FEYNMAN] ✅ Guión infantil respaldado por paper ({brick_plaque}) generado con {model} ({len(words)} palabras)",
                         flush=True,
                     )
                     return txt
+                print(f"[GUION] {model}: longitud fuera de rango ({len(words)} palabras).", flush=True)
             except Exception as e:
                 print(f"[SCHOLAR-FEYNMAN] ⚠️ Aviso en {model}: {e}", flush=True)
                 time.sleep(0.6)
 
-    raise RuntimeError("Guion educativo pendiente de revisión: se necesita un texto contrastado con fuentes.")
+    raise ScriptReviewError("Guion educativo pendiente de revisión: se necesita un texto contrastado con fuentes.")

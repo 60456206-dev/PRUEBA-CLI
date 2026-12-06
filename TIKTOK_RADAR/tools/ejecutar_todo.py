@@ -169,6 +169,21 @@ def main():
     parser.add_argument("--all", action="store_true", help="Producir los 4 pilares automáticamente en lote")
     args = parser.parse_args()
 
+    try:
+        _run_production(args)
+    except Exception as error:
+        if not args.no_whatsapp:
+            try:
+                from whatsapp_monitor import send_whatsapp
+                from scholar_researcher import ScriptReviewError
+                reason = str(error) if isinstance(error, ScriptReviewError) else f"Error de producción ({type(error).__name__})."
+                send_whatsapp(f"⚠️ TikTok Radar detuvo la producción. {reason} Consulta el registro con !fallas.")
+            except Exception as notify_error:
+                print(f"[WHATSAPP] Falló el aviso de producción detenida: {type(notify_error).__name__}", flush=True)
+        raise
+
+
+def _run_production(args):
     print("======================================================================")
     print("🚀 INICIANDO FÁBRICA AUTÓNOMA EDUTAINMENT 3D NPC (TIKTOK RADAR >60s)")
     print("======================================================================\n")

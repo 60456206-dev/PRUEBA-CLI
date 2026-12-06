@@ -3,12 +3,14 @@
 Tests unitarios offline para las correcciones críticas de TIKTOK_RADAR/tools/.
 """
 
+import io
 import json
 import os
 import sys
 import tempfile
 import time
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -16,6 +18,7 @@ TOOLS_DIR = Path(__file__).resolve().parent.parent / "tools"
 sys.path.insert(0, str(TOOLS_DIR))
 
 import whatsapp_monitor
+import scholar_researcher
 import news_radar
 import audio_generator
 import flow_generator
@@ -25,6 +28,40 @@ import ensamblador_final
 import ejecutar_todo
 from video_qc_inspector import VideoQCInspector
 import generador_portada
+
+
+class TestScriptRetries(unittest.TestCase):
+    def test_transient_timeout_retries_the_same_request(self):
+        response = io.BytesIO(json.dumps({"candidates": [{"content": {"parts": [
+            {"text": "interno", "thought": True}, {"text": "guion"},
+        ]}}]}).encode())
+        with mock.patch("urllib.request.urlopen", side_effect=[TimeoutError(), response]) as fetch, \
+             mock.patch.object(time, "sleep") as sleep:
+            self.assertEqual(scholar_researcher._request_script_text("test", "pregunta", "key"), "guion")
+        self.assertIs(fetch.call_args_list[0].args[0], fetch.call_args_list[1].args[0])
+        sleep.assert_called_once_with(2)
+
+    def test_permanent_error_skips_retry_and_outage_stops_at_three(self):
+        for code, attempts in [(404, 1), (503, 3)]:
+            with self.subTest(code=code):
+                error = urllib.error.HTTPError("test", code, "simulado", {}, None)
+                with mock.patch("urllib.request.urlopen", side_effect=error) as fetch, \
+                     mock.patch.object(time, "sleep") as sleep, self.assertRaises(urllib.error.HTTPError):
+                    scholar_researcher._request_script_text("test", "pregunta", "key")
+                self.assertEqual(fetch.call_count, attempts)
+                self.assertEqual(sleep.call_count, attempts - 1)
+
+    def test_failed_script_alert_respects_delivery_flag(self):
+        error = scholar_researcher.ScriptReviewError("Guion pendiente de revisión.")
+        for notify in [True, False]:
+            argv = ["ejecutar_todo.py"] + ([] if notify else ["--no-whatsapp"])
+            with mock.patch.object(sys, "argv", argv), \
+                 mock.patch.object(ejecutar_todo, "_run_production", side_effect=error), \
+                 mock.patch.object(whatsapp_monitor, "send_whatsapp") as send, self.assertRaises(type(error)):
+                ejecutar_todo.main()
+            self.assertEqual(send.call_count, int(notify))
+            if notify:
+                self.assertIn("Guion pendiente", send.call_args.args[0])
 
 
 class TestWhatsAppMonitor(unittest.TestCase):

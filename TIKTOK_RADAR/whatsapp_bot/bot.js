@@ -757,17 +757,26 @@ client.on('message_create', async (msg) => {
       const { args, modeText } = parseGenerateCommand(body);
 
       await safeReply(msg, `🤖 🚀 *Iniciando producción autónoma en AWS...*\n🎯 *Objetivo:* ${modeText}.\n_El servidor trabaja de forma autónoma y te enviará el paquete final aquí._`, targetChat);
-      const child = spawn('python3', args, {
-        cwd: WORKSPACE_DIR,
-        detached: true,
-        stdio: 'ignore',
-      });
+      const logFd = fs.openSync(path.join(os.homedir(), 'produccion_radar.log'), 'a');
+      let child;
+      try {
+        fs.writeSync(logFd, `\n[${new Date().toISOString()}] Producción solicitada por WhatsApp: ${modeText}\n`);
+        child = spawn('python3', ['-u', ...args], {
+          cwd: WORKSPACE_DIR,
+          detached: true,
+          stdio: ['ignore', logFd, logFd],
+        });
+      } finally {
+        fs.closeSync(logFd);
+      }
       activeProductionChild = child;
       child.on('exit', () => {
         if (activeProductionChild === child) activeProductionChild = null;
       });
-      child.on('error', () => {
+      child.on('error', async (error) => {
         if (activeProductionChild === child) activeProductionChild = null;
+        console.error('[WA-BOT] Error iniciando producción:', error.message);
+        await safeReply(msg, '🤖 No pude iniciar la producción en AWS.', targetChat);
       });
       child.unref();
       return;
