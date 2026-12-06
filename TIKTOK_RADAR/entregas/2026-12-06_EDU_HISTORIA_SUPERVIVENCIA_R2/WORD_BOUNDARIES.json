@@ -1,0 +1,1072 @@
+[
+  {
+    "text": "¿Cómo",
+    "start": 0.0,
+    "end": 0.083
+  },
+  {
+    "text": "sabes",
+    "start": 0.083,
+    "end": 0.312
+  },
+  {
+    "text": "qué",
+    "start": 0.312,
+    "end": 0.5
+  },
+  {
+    "text": "cayó",
+    "start": 0.5,
+    "end": 0.708
+  },
+  {
+    "text": "primero",
+    "start": 0.708,
+    "end": 0.958
+  },
+  {
+    "text": "en",
+    "start": 0.958,
+    "end": 1.188
+  },
+  {
+    "text": "Pompeya",
+    "start": 1.188,
+    "end": 1.542
+  },
+  {
+    "text": "si",
+    "start": 1.542,
+    "end": 1.75
+  },
+  {
+    "text": "llegaste",
+    "start": 1.75,
+    "end": 2.0
+  },
+  {
+    "text": "casi",
+    "start": 2.0,
+    "end": 2.229
+  },
+  {
+    "text": "dos",
+    "start": 2.229,
+    "end": 2.5
+  },
+  {
+    "text": "mil",
+    "start": 2.5,
+    "end": 2.646
+  },
+  {
+    "text": "años",
+    "start": 2.646,
+    "end": 2.854
+  },
+  {
+    "text": "tarde?",
+    "start": 2.854,
+    "end": 3.167
+  },
+  {
+    "text": "Imagina",
+    "start": 3.813,
+    "end": 4.146
+  },
+  {
+    "text": "que",
+    "start": 4.146,
+    "end": 4.312
+  },
+  {
+    "text": "estás",
+    "start": 4.312,
+    "end": 4.438
+  },
+  {
+    "text": "frente",
+    "start": 4.438,
+    "end": 4.604
+  },
+  {
+    "text": "al",
+    "start": 4.604,
+    "end": 4.833
+  },
+  {
+    "text": "corte",
+    "start": 4.833,
+    "end": 5.208
+  },
+  {
+    "text": "de",
+    "start": 5.208,
+    "end": 5.312
+  },
+  {
+    "text": "una",
+    "start": 5.312,
+    "end": 5.458
+  },
+  {
+    "text": "calle",
+    "start": 5.458,
+    "end": 5.604
+  },
+  {
+    "text": "antigua",
+    "start": 5.604,
+    "end": 6.083
+  },
+  {
+    "text": "y",
+    "start": 6.083,
+    "end": 6.188
+  },
+  {
+    "text": "puedes",
+    "start": 6.188,
+    "end": 6.417
+  },
+  {
+    "text": "mirar",
+    "start": 6.417,
+    "end": 6.708
+  },
+  {
+    "text": "el",
+    "start": 6.708,
+    "end": 6.875
+  },
+  {
+    "text": "suelo",
+    "start": 6.875,
+    "end": 7.083
+  },
+  {
+    "text": "de",
+    "start": 7.083,
+    "end": 7.229
+  },
+  {
+    "text": "lado.",
+    "start": 7.229,
+    "end": 7.479
+  },
+  {
+    "text": "La",
+    "start": 7.938,
+    "end": 8.104
+  },
+  {
+    "text": "calle",
+    "start": 8.104,
+    "end": 8.271
+  },
+  {
+    "text": "romana",
+    "start": 8.271,
+    "end": 8.542
+  },
+  {
+    "text": "está",
+    "start": 8.542,
+    "end": 8.75
+  },
+  {
+    "text": "al",
+    "start": 8.75,
+    "end": 8.813
+  },
+  {
+    "text": "fondo",
+    "start": 8.813,
+    "end": 9.0
+  },
+  {
+    "text": "y",
+    "start": 9.0,
+    "end": 9.271
+  },
+  {
+    "text": "encima",
+    "start": 9.271,
+    "end": 9.583
+  },
+  {
+    "text": "hay",
+    "start": 9.583,
+    "end": 9.708
+  },
+  {
+    "text": "una",
+    "start": 9.708,
+    "end": 9.854
+  },
+  {
+    "text": "capa",
+    "start": 9.854,
+    "end": 10.062
+  },
+  {
+    "text": "gruesa",
+    "start": 10.062,
+    "end": 10.521
+  },
+  {
+    "text": "de",
+    "start": 10.521,
+    "end": 10.625
+  },
+  {
+    "text": "piedritas",
+    "start": 10.625,
+    "end": 11.125
+  },
+  {
+    "text": "claras.",
+    "start": 11.125,
+    "end": 11.5
+  },
+  {
+    "text": "Son",
+    "start": 11.833,
+    "end": 12.063
+  },
+  {
+    "text": "trozos",
+    "start": 12.063,
+    "end": 12.438
+  },
+  {
+    "text": "de",
+    "start": 12.438,
+    "end": 12.583
+  },
+  {
+    "text": "piedra",
+    "start": 12.583,
+    "end": 12.813
+  },
+  {
+    "text": "pómez",
+    "start": 12.813,
+    "end": 13.167
+  },
+  {
+    "text": "que",
+    "start": 13.167,
+    "end": 13.396
+  },
+  {
+    "text": "cayeron",
+    "start": 13.396,
+    "end": 13.729
+  },
+  {
+    "text": "del",
+    "start": 13.729,
+    "end": 13.917
+  },
+  {
+    "text": "cielo",
+    "start": 13.917,
+    "end": 14.229
+  },
+  {
+    "text": "cuando",
+    "start": 14.229,
+    "end": 14.5
+  },
+  {
+    "text": "el",
+    "start": 14.5,
+    "end": 14.688
+  },
+  {
+    "text": "Vesubio",
+    "start": 14.688,
+    "end": 15.023
+  },
+  {
+    "text": "entró",
+    "start": 15.023,
+    "end": 15.251
+  },
+  {
+    "text": "en",
+    "start": 15.251,
+    "end": 15.358
+  },
+  {
+    "text": "erupción",
+    "start": 15.358,
+    "end": 15.708
+  },
+  {
+    "text": "en",
+    "start": 15.708,
+    "end": 15.917
+  },
+  {
+    "text": "el",
+    "start": 15.917,
+    "end": 16.062
+  },
+  {
+    "text": "año",
+    "start": 16.062,
+    "end": 16.229
+  },
+  {
+    "text": "setenta",
+    "start": 16.229,
+    "end": 16.397
+  },
+  {
+    "text": "y",
+    "start": 16.397,
+    "end": 16.443
+  },
+  {
+    "text": "nueve.",
+    "start": 16.443,
+    "end": 16.583
+  },
+  {
+    "text": "Piensa",
+    "start": 17.5,
+    "end": 17.854
+  },
+  {
+    "text": "en",
+    "start": 17.854,
+    "end": 17.938
+  },
+  {
+    "text": "el",
+    "start": 17.938,
+    "end": 18.042
+  },
+  {
+    "text": "patio",
+    "start": 18.042,
+    "end": 18.271
+  },
+  {
+    "text": "abierto",
+    "start": 18.271,
+    "end": 18.498
+  },
+  {
+    "text": "de",
+    "start": 18.498,
+    "end": 18.545
+  },
+  {
+    "text": "una",
+    "start": 18.545,
+    "end": 18.75
+  },
+  {
+    "text": "casa",
+    "start": 18.75,
+    "end": 18.958
+  },
+  {
+    "text": "de",
+    "start": 18.958,
+    "end": 19.063
+  },
+  {
+    "text": "Pompeya",
+    "start": 19.063,
+    "end": 19.521
+  },
+  {
+    "text": "y",
+    "start": 19.521,
+    "end": 19.917
+  },
+  {
+    "text": "en",
+    "start": 19.917,
+    "end": 20.0
+  },
+  {
+    "text": "lo",
+    "start": 20.0,
+    "end": 20.036
+  },
+  {
+    "text": "que",
+    "start": 20.036,
+    "end": 20.146
+  },
+  {
+    "text": "pasa",
+    "start": 20.146,
+    "end": 20.271
+  },
+  {
+    "text": "cuando",
+    "start": 20.271,
+    "end": 20.542
+  },
+  {
+    "text": "esas",
+    "start": 20.542,
+    "end": 20.708
+  },
+  {
+    "text": "piedras",
+    "start": 20.708,
+    "end": 21.018
+  },
+  {
+    "text": "se",
+    "start": 21.018,
+    "end": 21.066
+  },
+  {
+    "text": "acumulan.",
+    "start": 21.066,
+    "end": 21.583
+  },
+  {
+    "text": "Al",
+    "start": 22.125,
+    "end": 22.25
+  },
+  {
+    "text": "principio",
+    "start": 22.25,
+    "end": 22.542
+  },
+  {
+    "text": "todavía",
+    "start": 22.542,
+    "end": 22.938
+  },
+  {
+    "text": "ves",
+    "start": 22.938,
+    "end": 23.188
+  },
+  {
+    "text": "el",
+    "start": 23.188,
+    "end": 23.271
+  },
+  {
+    "text": "suelo",
+    "start": 23.271,
+    "end": 23.458
+  },
+  {
+    "text": "entre",
+    "start": 23.458,
+    "end": 23.646
+  },
+  {
+    "text": "ellas,",
+    "start": 23.646,
+    "end": 23.854
+  },
+  {
+    "text": "pero",
+    "start": 23.958,
+    "end": 24.063
+  },
+  {
+    "text": "cada",
+    "start": 24.063,
+    "end": 24.396
+  },
+  {
+    "text": "nueva",
+    "start": 24.396,
+    "end": 24.667
+  },
+  {
+    "text": "tanda",
+    "start": 24.667,
+    "end": 25.0
+  },
+  {
+    "text": "va",
+    "start": 25.0,
+    "end": 25.167
+  },
+  {
+    "text": "cubriendo",
+    "start": 25.167,
+    "end": 25.583
+  },
+  {
+    "text": "la",
+    "start": 25.583,
+    "end": 25.688
+  },
+  {
+    "text": "anterior.",
+    "start": 25.688,
+    "end": 26.042
+  },
+  {
+    "text": "También",
+    "start": 26.646,
+    "end": 26.875
+  },
+  {
+    "text": "se",
+    "start": 26.875,
+    "end": 27.063
+  },
+  {
+    "text": "juntaron",
+    "start": 27.063,
+    "end": 27.417
+  },
+  {
+    "text": "en",
+    "start": 27.417,
+    "end": 27.604
+  },
+  {
+    "text": "calles",
+    "start": 27.604,
+    "end": 28.0
+  },
+  {
+    "text": "y",
+    "start": 28.0,
+    "end": 28.104
+  },
+  {
+    "text": "callejones,",
+    "start": 28.104,
+    "end": 28.583
+  },
+  {
+    "text": "y",
+    "start": 28.583,
+    "end": 29.062
+  },
+  {
+    "text": "en",
+    "start": 29.062,
+    "end": 29.146
+  },
+  {
+    "text": "algunos",
+    "start": 29.146,
+    "end": 29.396
+  },
+  {
+    "text": "puntos",
+    "start": 29.396,
+    "end": 29.667
+  },
+  {
+    "text": "el",
+    "start": 29.667,
+    "end": 29.896
+  },
+  {
+    "text": "depósito",
+    "start": 29.896,
+    "end": 30.313
+  },
+  {
+    "text": "llegó",
+    "start": 30.313,
+    "end": 30.542
+  },
+  {
+    "text": "a",
+    "start": 30.542,
+    "end": 30.667
+  },
+  {
+    "text": "casi",
+    "start": 30.667,
+    "end": 30.875
+  },
+  {
+    "text": "tres",
+    "start": 30.875,
+    "end": 31.25
+  },
+  {
+    "text": "metros",
+    "start": 31.25,
+    "end": 31.479
+  },
+  {
+    "text": "de",
+    "start": 31.479,
+    "end": 31.729
+  },
+  {
+    "text": "espesor.",
+    "start": 31.729,
+    "end": 32.042
+  },
+  {
+    "text": "Si",
+    "start": 32.688,
+    "end": 32.854
+  },
+  {
+    "text": "levantas",
+    "start": 32.854,
+    "end": 33.146
+  },
+  {
+    "text": "la",
+    "start": 33.146,
+    "end": 33.25
+  },
+  {
+    "text": "vista",
+    "start": 33.25,
+    "end": 33.396
+  },
+  {
+    "text": "siguiendo",
+    "start": 33.396,
+    "end": 33.812
+  },
+  {
+    "text": "el",
+    "start": 33.812,
+    "end": 33.917
+  },
+  {
+    "text": "corte,",
+    "start": 33.917,
+    "end": 34.188
+  },
+  {
+    "text": "verás",
+    "start": 34.188,
+    "end": 34.417
+  },
+  {
+    "text": "que",
+    "start": 34.417,
+    "end": 34.604
+  },
+  {
+    "text": "más",
+    "start": 34.604,
+    "end": 35.062
+  },
+  {
+    "text": "arriba",
+    "start": 35.062,
+    "end": 35.458
+  },
+  {
+    "text": "las",
+    "start": 35.458,
+    "end": 35.646
+  },
+  {
+    "text": "piedras",
+    "start": 35.646,
+    "end": 35.896
+  },
+  {
+    "text": "pasan",
+    "start": 35.896,
+    "end": 36.208
+  },
+  {
+    "text": "del",
+    "start": 36.208,
+    "end": 36.354
+  },
+  {
+    "text": "blanco",
+    "start": 36.354,
+    "end": 36.729
+  },
+  {
+    "text": "al",
+    "start": 36.729,
+    "end": 36.875
+  },
+  {
+    "text": "gris.",
+    "start": 36.875,
+    "end": 37.104
+  },
+  {
+    "text": "Ese",
+    "start": 37.729,
+    "end": 37.917
+  },
+  {
+    "text": "cambio",
+    "start": 37.917,
+    "end": 38.208
+  },
+  {
+    "text": "quedó",
+    "start": 38.208,
+    "end": 38.479
+  },
+  {
+    "text": "guardado",
+    "start": 38.479,
+    "end": 38.812
+  },
+  {
+    "text": "porque",
+    "start": 38.812,
+    "end": 39.062
+  },
+  {
+    "text": "las",
+    "start": 39.062,
+    "end": 39.208
+  },
+  {
+    "text": "piedras",
+    "start": 39.208,
+    "end": 39.521
+  },
+  {
+    "text": "grises",
+    "start": 39.521,
+    "end": 39.854
+  },
+  {
+    "text": "llegaron",
+    "start": 39.854,
+    "end": 40.167
+  },
+  {
+    "text": "después",
+    "start": 40.167,
+    "end": 40.479
+  },
+  {
+    "text": "de",
+    "start": 40.479,
+    "end": 40.667
+  },
+  {
+    "text": "las",
+    "start": 40.667,
+    "end": 40.792
+  },
+  {
+    "text": "blancas.",
+    "start": 40.792,
+    "end": 41.104
+  },
+  {
+    "text": "La",
+    "start": 41.729,
+    "end": 41.917
+  },
+  {
+    "text": "lluvia",
+    "start": 41.917,
+    "end": 42.042
+  },
+  {
+    "text": "de",
+    "start": 42.042,
+    "end": 42.229
+  },
+  {
+    "text": "piedra",
+    "start": 42.229,
+    "end": 42.521
+  },
+  {
+    "text": "pómez",
+    "start": 42.521,
+    "end": 42.792
+  },
+  {
+    "text": "duró",
+    "start": 42.792,
+    "end": 43.104
+  },
+  {
+    "text": "unas",
+    "start": 43.104,
+    "end": 43.312
+  },
+  {
+    "text": "dieciocho",
+    "start": 43.312,
+    "end": 43.792
+  },
+  {
+    "text": "horas",
+    "start": 43.792,
+    "end": 44.229
+  },
+  {
+    "text": "y",
+    "start": 44.229,
+    "end": 44.438
+  },
+  {
+    "text": "dejó",
+    "start": 44.438,
+    "end": 44.667
+  },
+  {
+    "text": "pistas",
+    "start": 44.667,
+    "end": 45.0
+  },
+  {
+    "text": "que",
+    "start": 45.0,
+    "end": 45.125
+  },
+  {
+    "text": "todavía",
+    "start": 45.125,
+    "end": 45.438
+  },
+  {
+    "text": "se",
+    "start": 45.438,
+    "end": 45.625
+  },
+  {
+    "text": "pueden",
+    "start": 45.625,
+    "end": 45.833
+  },
+  {
+    "text": "medir.",
+    "start": 45.833,
+    "end": 46.104
+  },
+  {
+    "text": "La",
+    "start": 46.625,
+    "end": 46.729
+  },
+  {
+    "text": "ceniza",
+    "start": 46.729,
+    "end": 47.062
+  },
+  {
+    "text": "también",
+    "start": 47.062,
+    "end": 47.292
+  },
+  {
+    "text": "cuenta",
+    "start": 47.292,
+    "end": 47.583
+  },
+  {
+    "text": "una",
+    "start": 47.583,
+    "end": 47.729
+  },
+  {
+    "text": "parte",
+    "start": 47.729,
+    "end": 47.958
+  },
+  {
+    "text": "de",
+    "start": 47.958,
+    "end": 48.104
+  },
+  {
+    "text": "la",
+    "start": 48.104,
+    "end": 48.141
+  },
+  {
+    "text": "historia:",
+    "start": 48.141,
+    "end": 48.458
+  },
+  {
+    "text": "corrientes",
+    "start": 49.021,
+    "end": 49.333
+  },
+  {
+    "text": "de",
+    "start": 49.333,
+    "end": 49.479
+  },
+  {
+    "text": "gas",
+    "start": 49.479,
+    "end": 49.646
+  },
+  {
+    "text": "y",
+    "start": 49.646,
+    "end": 49.958
+  },
+  {
+    "text": "partículas",
+    "start": 49.958,
+    "end": 50.562
+  },
+  {
+    "text": "alcanzaron",
+    "start": 50.562,
+    "end": 51.0
+  },
+  {
+    "text": "la",
+    "start": 51.0,
+    "end": 51.146
+  },
+  {
+    "text": "ciudad",
+    "start": 51.146,
+    "end": 51.312
+  },
+  {
+    "text": "y",
+    "start": 51.312,
+    "end": 51.542
+  },
+  {
+    "text": "dejaron",
+    "start": 51.542,
+    "end": 51.833
+  },
+  {
+    "text": "otras",
+    "start": 51.833,
+    "end": 52.083
+  },
+  {
+    "text": "capas.",
+    "start": 52.083,
+    "end": 52.396
+  },
+  {
+    "text": "Por",
+    "start": 52.896,
+    "end": 53.0
+  },
+  {
+    "text": "eso,",
+    "start": 53.0,
+    "end": 53.229
+  },
+  {
+    "text": "cuando",
+    "start": 53.438,
+    "end": 53.625
+  },
+  {
+    "text": "visitas",
+    "start": 53.625,
+    "end": 53.958
+  },
+  {
+    "text": "una",
+    "start": 53.958,
+    "end": 54.167
+  },
+  {
+    "text": "excavación,",
+    "start": 54.167,
+    "end": 54.625
+  },
+  {
+    "text": "hasta",
+    "start": 54.979,
+    "end": 55.146
+  },
+  {
+    "text": "el",
+    "start": 55.146,
+    "end": 55.313
+  },
+  {
+    "text": "borde",
+    "start": 55.313,
+    "end": 55.542
+  },
+  {
+    "text": "de",
+    "start": 55.542,
+    "end": 55.708
+  },
+  {
+    "text": "una",
+    "start": 55.708,
+    "end": 55.833
+  },
+  {
+    "text": "calle",
+    "start": 55.833,
+    "end": 56.104
+  },
+  {
+    "text": "puede",
+    "start": 56.104,
+    "end": 56.333
+  },
+  {
+    "text": "contarte",
+    "start": 56.333,
+    "end": 56.729
+  },
+  {
+    "text": "en",
+    "start": 56.729,
+    "end": 56.896
+  },
+  {
+    "text": "qué",
+    "start": 56.896,
+    "end": 57.083
+  },
+  {
+    "text": "orden",
+    "start": 57.083,
+    "end": 57.375
+  },
+  {
+    "text": "un",
+    "start": 57.375,
+    "end": 57.542
+  },
+  {
+    "text": "volcán",
+    "start": 57.542,
+    "end": 57.854
+  },
+  {
+    "text": "la",
+    "start": 57.854,
+    "end": 57.935
+  },
+  {
+    "text": "fue",
+    "start": 57.935,
+    "end": 58.028
+  },
+  {
+    "text": "enterrando.",
+    "start": 58.028,
+    "end": 58.417
+  }
+]

@@ -1,0 +1,137 @@
+{
+  "file": "NOTICIERO_FINAL_62S.mp4",
+  "video_path": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-06_EDU_HISTORIA_SUPERVIVENCIA_R2/NOTICIERO_FINAL_62S.mp4",
+  "output_dir": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-06_EDU_HISTORIA_SUPERVIVENCIA_R2",
+  "verdict": "PASS",
+  "score": 100,
+  "stream_info": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24.0,
+    "fps_str": "24/1",
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "audio_sample_rate": 48000,
+    "audio_channels": 2,
+    "duration": 61.5,
+    "size_mb": 17.86,
+    "bitrate_kbps": 2435.7
+  },
+  "audio_qc": {
+    "measurement_ok": true,
+    "integrated_lufs": -14.0,
+    "target_lufs_range": [
+      -15.5,
+      -13.5
+    ],
+    "lufs_pass": true,
+    "loudness_range_lra": 1.5,
+    "true_peak_dbfs": -1.0,
+    "true_peak_pass": true,
+    "silence_events": [],
+    "silence_count": 0
+  },
+  "visual_qc": {
+    "solid_scene_events": [],
+    "solid_check_error": false,
+    "freeze_events": [],
+    "freeze_count": 0,
+    "black_events": [],
+    "black_count": 0,
+    "clean_playback": true
+  },
+  "safezone_qc": {
+    "ass_present": true,
+    "capcut_margin_v": 560,
+    "capcut_y_est": 1360,
+    "capcut_safezone_ok": true,
+    "hook_margin_v": null,
+    "hook_safezone_ok": null,
+    "subtitle_events_count": 81,
+    "cover_present": true,
+    "render_engine": "remotion_master_v1",
+    "editorial_issues": [],
+    "missing_flow_shots": []
+  },
+  "warnings": [],
+  "errors": [],
+  "artifacts": {
+    "contact_sheet": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-06_EDU_HISTORIA_SUPERVIVENCIA_R2/CONTACT_SHEET_QC.jpg",
+    "safezone_video": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-06_EDU_HISTORIA_SUPERVIVENCIA_R2/VIDEO_QC_SAFEZONE.mp4",
+    "html_report": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-06_EDU_HISTORIA_SUPERVIVENCIA_R2/REPORTE_INSPECCION.html"
+  },
+  "narration_cues": [
+    {
+      "shot": "SH01",
+      "text": "¿Cómo sabes qué cayó primero en Pompeya si llegaste casi dos mil años tarde?",
+      "start": 0.0,
+      "end": 3.167
+    },
+    {
+      "shot": "SH02",
+      "text": "Imagina que estás frente al corte de una calle antigua y puedes mirar el suelo de lado.",
+      "start": 3.813,
+      "end": 7.479
+    },
+    {
+      "shot": "SH03",
+      "text": "La calle romana está al fondo y encima hay una capa gruesa de piedritas claras.",
+      "start": 7.938,
+      "end": 11.5
+    },
+    {
+      "shot": "SH04",
+      "text": "Son trozos de piedra pómez que cayeron del cielo cuando el Vesubio entró en erupción en el año setenta y nueve.",
+      "start": 11.833,
+      "end": 16.583
+    },
+    {
+      "shot": "SH05",
+      "text": "Piensa en el patio abierto de una casa de Pompeya y en lo que pasa cuando esas piedras se acumulan.",
+      "start": 17.5,
+      "end": 21.583
+    },
+    {
+      "shot": "SH06",
+      "text": "Al principio todavía ves el suelo entre ellas, pero cada nueva tanda va cubriendo la anterior.",
+      "start": 22.125,
+      "end": 26.042
+    },
+    {
+      "shot": "SH07",
+      "text": "También se juntaron en calles y callejones, y en algunos puntos el depósito llegó a casi tres metros de espesor.",
+      "start": 26.646,
+      "end": 32.042
+    },
+    {
+      "shot": "SH08",
+      "text": "Si levantas la vista siguiendo el corte, verás que más arriba las piedras pasan del blanco al gris.",
+      "start": 32.688,
+      "end": 37.104
+    },
+    {
+      "shot": "SH09",
+      "text": "Ese cambio quedó guardado porque las piedras grises llegaron después de las blancas.",
+      "start": 37.729,
+      "end": 41.104
+    },
+    {
+      "shot": "SH10",
+      "text": "La lluvia de piedra pómez duró unas dieciocho horas y dejó pistas que todavía se pueden medir.",
+      "start": 41.729,
+      "end": 46.104
+    },
+    {
+      "shot": "SH11",
+      "text": "La ceniza también cuenta una parte de la historia: corrientes de gas y partículas alcanzaron la ciudad y dejaron otras capas.",
+      "start": 46.625,
+      "end": 52.396
+    },
+    {
+      "shot": "SH12",
+      "text": "Por eso, cuando visitas una excavación, hasta el borde de una calle puede contarte en qué orden un volcán la fue enterrando.",
+      "start": 52.896,
+      "end": 58.417
+    }
+  ]
+}

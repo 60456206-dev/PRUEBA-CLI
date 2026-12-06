@@ -2,6 +2,12 @@
 
 Actualizado: 2026-12-06.
 
+## TikTok Radar · Pompeya R2 corregida
+
+- La V1 tapaba al personaje al cruzar las paredes del callejón con la cámara lateral. El nuevo control detecta seis intervalos casi monocromos en esa versión. Se limitaron las cámaras del callejón y se sustituyeron los 12 planos de Pompeya por una maqueta arqueológica con acciones vinculadas a las palabras de la narración.
+- R2 generada, revisada por frase y enviada al WhatsApp como documento con portada. Máster en `entregas/2026-12-06_EDU_HISTORIA_SUPERVIVENCIA_R2/`, SHA-256 `8dcf7afd…` idéntico en local y AWS, 61,5 s, 1080×1920 a 24 fps, mezcla de audio idéntica a V1. Decodificación completa, QC PASS 100/100, cero intervalos casi monocromos. El visor permite saltar a cada frase; `REVISION_VOZ_IMAGEN.jpg` muestra diez cambios antes y después de la palabra. Recomendada para conservar; recepción y aceptación pendientes del usuario.
+- Código y pruebas sincronizados en ambas copias y AWS. Pasaron 60 pruebas Python y 9 del bot.
+
 ## TikTok Radar · reintento de Pompeya
 
 - Generado y revisado el episodio sobre las capas de piedra pómez. Máster de 61,5 s, 1080×1920 a 24 fps, voz Puck, 214 marcas de palabra, audio a −14 LUFS. Auditoría técnica PASS 100/100, decodificación completa y SHA-256 local/AWS coincidente (`d834a5d7…`). Guardado en `entregas/2026-12-06_EDU_HISTORIA_SUPERVIVENCIA/`.
