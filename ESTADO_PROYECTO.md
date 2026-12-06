@@ -2,6 +2,12 @@
 
 Actualizado: 2026-12-06.
 
+## TikTok Radar · pedido de Pompeya y envío por WhatsApp
+
+- El 6 de diciembre a las 15:03:59 UTC, AWS inició el pedido de otro vídeo hecho por WhatsApp y seleccionó las últimas 18 horas de un habitante de Pompeya. El registro de producción termina a las 15:05 UTC en la fase de guion: Gemini 3.5 Flash agotó el tiempo de espera y Gemini 2.5 Flash devolvió HTTP 404. El proceso terminó sin guion contrastado ni MP4. A las 17:27 UTC no había un render en marcha.
+- El último documento MP4 que el bot registró como enviado era la R3 del episodio gástrico. Su SHA-256 local y de AWS coincide (`85bc3203…`). La recepción en el teléfono y la aceptación de la R3 siguen pendientes de confirmación.
+- El código de las dos copias locales incorpora el cambio activo en AWS que envía el máster siempre como documento. Siguen pendientes el bloqueo ante una auditoría ausente o ilegible y distinguir el envío del adjunto del mero aviso de texto para reintentar los fallos.
+
 ## TikTok Radar · limpieza de rótulos y códigos superiores en vídeo final
 
 - Por instrucción directa del usuario, se eliminaron todas las placas de códigos técnicos (`brickPlaque`, ej. `PMID 15591243`), rótulos superiores de maqueta (`MODELO · ...` / `skyCallout`), medidores flotantes (`overheadBadge`, `floatingFacts`) y sellos superiores (`CleanVerifiedBadge`, `EditorialSourceBadge` y `source_badge.png` en respaldo FFmpeg) en [`BlockyScholarStage.tsx`](file:///workspaces/PRUEBA-CLI/TIKTOK_RADAR/motion_engine/src/BlockyScholarStage.tsx), [`TikTokRadarMaster.tsx`](file:///workspaces/PRUEBA-CLI/TIKTOK_RADAR/motion_engine/src/TikTokRadarMaster.tsx), [`Edutainment3DNpcStage.tsx`](file:///workspaces/PRUEBA-CLI/TIKTOK_RADAR/motion_engine/src/Edutainment3DNpcStage.tsx), [`LowPoly3DStage.tsx`](file:///workspaces/PRUEBA-CLI/TIKTOK_RADAR/motion_engine/src/LowPoly3DStage.tsx), [`editorial_director.py`](file:///workspaces/PRUEBA-CLI/TIKTOK_RADAR/tools/editorial_director.py) y [`ensamblador_final.py`](file:///workspaces/PRUEBA-CLI/TIKTOK_RADAR/tools/ensamblador_final.py), dejando en el vídeo únicamente la animación 3D y los subtítulos cinéticos. En [`bot.js`](file:///workspaces/PRUEBA-CLI/TIKTOK_RADAR/whatsapp_bot/bot.js) también se excluyeron archivos `_QC_` en `!video`.

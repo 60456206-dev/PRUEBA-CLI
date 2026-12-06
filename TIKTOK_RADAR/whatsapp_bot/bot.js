@@ -193,6 +193,7 @@ async function sendDeliveryPackage(targetWid, deliveryDir) {
   const videoCaption =
     `🎬 *${newsTitle}*\n` +
     `📦 Tamaño: ${sizeMb} MB | ⏱️ ${durationLabel} (>60s Monetizable)\n` +
+    `💎 *Calidad:* Documento MP4 100% Nativo (cero compresión WhatsApp)\n` +
     qcStatusLine + `\n` +
     `📝 *TEXTO Y HASHTAGS LISTOS PARA COPIAR:*\n` +
     `━━━━━━━━━━━━━━━━━━━━\n` +
@@ -201,7 +202,8 @@ async function sendDeliveryPackage(targetWid, deliveryDir) {
     `_Generado de forma autónoma por TikTok Radar._`;
 
   const videoMedia = MessageMedia.fromFilePath(vidPath);
-  const sendAsDoc = stat.size > 48 * 1024 * 1024;
+  // Enviar siempre el MP4 como documento para evitar la recompresión de WhatsApp y preservar calidad nativa 1080x1920
+  const sendAsDoc = true;
   await trackAndSend(targetWid, videoMedia, {
     caption: videoCaption,
     sendMediaAsDocument: sendAsDoc,
@@ -844,7 +846,7 @@ app.post('/send', async (req, res) => {
   }
 
   loadOwner();
-  const { message, mediaPath, phone, caption } = req.body || {};
+  const { message, mediaPath, phone, caption, asDocument } = req.body || {};
   const cleanedPhone = phone ? String(phone).replace(/[^\d]/g, '') : '';
   const targetWid = cleanedPhone ? `${cleanedPhone}@c.us` : ownerWid;
 
@@ -856,8 +858,10 @@ app.post('/send', async (req, res) => {
     if (mediaPath && fs.existsSync(mediaPath)) {
       const media = MessageMedia.fromFilePath(mediaPath);
       const cap = caption || message || '';
-      await trackAndSend(targetWid, media, { caption: cap, sendMediaAsDocument: false });
-      console.log(`[WA-BOT] 📤 Archivo multimedia enviado a ${targetWid}: ${mediaPath}`);
+      const isVideoFile = /\.(mp4|mov|mkv|webm)$/i.test(mediaPath);
+      const sendAsDoc = typeof asDocument === 'boolean' ? asDocument : isVideoFile;
+      await trackAndSend(targetWid, media, { caption: cap, sendMediaAsDocument: sendAsDoc });
+      console.log(`[WA-BOT] 📤 Archivo multimedia enviado (doc=${sendAsDoc}) a ${targetWid}: ${mediaPath}`);
     } else if (message) {
       await trackAndSend(targetWid, message);
       console.log(`[WA-BOT] 📤 Mensaje de texto enviado a ${targetWid}`);
