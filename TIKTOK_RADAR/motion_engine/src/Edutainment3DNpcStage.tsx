@@ -1,7 +1,6 @@
 import React from "react";
 import {
   interpolate,
-  spring,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
@@ -122,8 +121,6 @@ export const Edutainment3DNpcStage: React.FC<Edutainment3DNpcStageProps> = ({
   shotId = "SH03",
   worldKind = "bio_cutaway",
   sceneVariant = "cutaway_scan",
-  floatingMetric = "",
-  floatingLabel = "",
   punchIn = false,
 }) => {
   const frame = useCurrentFrame();
@@ -136,12 +133,6 @@ export const Edutainment3DNpcStage: React.FC<Edutainment3DNpcStageProps> = ({
     [0, 1],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
-
-  const introSpring = spring({
-    frame,
-    fps,
-    config: { damping: 16, mass: 0.7, stiffness: 130 },
-  });
 
   // Cinemática de cámara 3D según variante narrativa
   let camScaleStart = punchIn ? 1.16 : 1.02;
@@ -211,12 +202,6 @@ export const Edutainment3DNpcStage: React.FC<Edutainment3DNpcStageProps> = ({
   );
 
   const uid = `npc3d-${shotId}-${worldKind}`;
-  const hasFloatingText = Boolean(
-    (floatingMetric && floatingMetric.trim()) ||
-      (floatingLabel && floatingLabel.trim())
-  );
-  const metricOpacity = interpolate(introSpring, [0, 1], [0, 1]);
-  const metricTranslateY = interpolate(introSpring, [0, 1], [-18, 0]);
 
   return (
     <div
@@ -684,59 +669,6 @@ export const Edutainment3DNpcStage: React.FC<Edutainment3DNpcStageProps> = ({
             "radial-gradient(ellipse at 50% 48%, transparent 56%, rgba(3, 6, 14, 0.58) 100%)",
         }}
       />
-
-      {/* Micro-telemetría flotante limpia (10% tipografía, CERO cajas/fondos pesados, Safe Zone superior) */}
-      {hasFloatingText && (
-        <div
-          style={{
-            position: "absolute",
-            top: "212px",
-            left: "68px",
-            width: "844px",
-            pointerEvents: "none",
-            opacity: metricOpacity,
-            transform: `translateY(${metricTranslateY.toFixed(2)}px)`,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "flex-start",
-            gap: "6px",
-          }}
-        >
-          {floatingLabel ? (
-            <div
-              style={{
-                fontSize: "22px",
-                fontWeight: 800,
-                letterSpacing: "2.4px",
-                textTransform: "uppercase",
-                color: pal.rim,
-                WebkitTextStroke: "5px #050811",
-                paintOrder: "stroke fill",
-                textShadow: "0 4px 14px rgba(0, 0, 0, 0.85)",
-              }}
-            >
-              {floatingLabel}
-            </div>
-          ) : null}
-          {floatingMetric ? (
-            <div
-              style={{
-                fontSize: "84px",
-                fontWeight: 900,
-                lineHeight: 1.0,
-                letterSpacing: "1.5px",
-                textTransform: "uppercase",
-                color: "#FFE500",
-                WebkitTextStroke: "12px #050811",
-                paintOrder: "stroke fill",
-                textShadow: `0 8px 26px rgba(0, 0, 0, 0.92), 0 0 28px ${pal.primary}55`,
-              }}
-            >
-              {floatingMetric}
-            </div>
-          ) : null}
-        </div>
-      )}
     </div>
   );
 };

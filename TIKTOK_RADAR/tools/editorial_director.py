@@ -1042,9 +1042,9 @@ def build_edutainment_3d_shots(
             "shotId": sid,
             "worldKind": world_kind,
             "sceneVariant": s["scene_variant"],
-            "floatingMetric": f_metric,
-            "floatingLabel": f_label,
-            "verificationBadge": source_badge,
+            "floatingMetric": "",
+            "floatingLabel": "",
+            "verificationBadge": "",
         }
         remotion_comp = "Edutainment3DNpcStage"
 
@@ -1152,8 +1152,8 @@ def infer_blocky_scholar_stage_props(
         "worldKind": world, "cutawayBackdrop": backdrop, "emotion": "curious",
         "action": "point_cutaway" if mechanism != "none" else ("hold_prop_closeup" if prop != "none" else "hero_present"),
         "cameraMove": camera, "propKind": prop, "cutawayKind": mechanism, "floorClutter": "none",
-        "costume": costume, "brickPlaque": brick_plaque[:24] if beat_idx in (0, total_beats - 1) else "",
-        "overheadBadge": extract_beat_locked_metric(beat_text), "skyCallout": callout, "speaking": True,
+        "costume": costume, "brickPlaque": "",
+        "overheadBadge": "", "skyCallout": "", "speaking": True,
         "dramaLevel": "calm", "hallucinationMode": False, "blush": False, "sweatDrop": False,
         "lightningFlash": False, "crowdCount": 1, "punchIn": False, "seed": 11 + beat_idx * 13,
     }

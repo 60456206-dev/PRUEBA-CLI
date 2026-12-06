@@ -14,8 +14,8 @@
     "audio_sample_rate": 48000,
     "audio_channels": 2,
     "duration": 61.97,
-    "size_mb": 24.99,
-    "bitrate_kbps": 3383.1
+    "size_mb": 24.7,
+    "bitrate_kbps": 3343.5
   },
   "audio_qc": {
     "measurement_ok": true,

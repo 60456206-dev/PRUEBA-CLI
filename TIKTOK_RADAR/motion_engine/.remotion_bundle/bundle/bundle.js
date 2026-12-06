@@ -2,7 +2,7 @@
 /******/ 	"use strict";
 /******/ 	var __webpack_modules__ = ({
 
-/***/ 1731
+/***/ 1441
 (__unused_webpack_module, __unused_webpack___webpack_exports__, __webpack_require__) {
 
 
@@ -9724,8 +9724,6 @@ const Edutainment3DNpcStage = ({
   shotId = "SH03",
   worldKind = "bio_cutaway",
   sceneVariant = "cutaway_scan",
-  floatingMetric = "",
-  floatingLabel = "",
   punchIn = false
 }) => {
   const frame = (0,esm.useCurrentFrame)();
@@ -9737,11 +9735,6 @@ const Edutainment3DNpcStage = ({
     [0, 1],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
-  const introSpring = (0,esm.spring)({
-    frame,
-    fps,
-    config: { damping: 16, mass: 0.7, stiffness: 130 }
-  });
   let camScaleStart = punchIn ? 1.16 : 1.02;
   let camScaleEnd = punchIn ? 1.28 : 1.14;
   let camYStart = 18;
@@ -9789,11 +9782,6 @@ const Edutainment3DNpcStage = ({
     [600, 980, 600]
   );
   const uid = `npc3d-${shotId}-${worldKind}`;
-  const hasFloatingText = Boolean(
-    floatingMetric && floatingMetric.trim() || floatingLabel && floatingLabel.trim()
-  );
-  const metricOpacity = (0,esm.interpolate)(introSpring, [0, 1], [0, 1]);
-  const metricTranslateY = (0,esm.interpolate)(introSpring, [0, 1], [-18, 0]);
   return /* @__PURE__ */ react.createElement(
     "div",
     {
@@ -10202,57 +10190,6 @@ const Edutainment3DNpcStage = ({
           background: "radial-gradient(ellipse at 50% 48%, transparent 56%, rgba(3, 6, 14, 0.58) 100%)"
         }
       }
-    ),
-    hasFloatingText && /* @__PURE__ */ react.createElement(
-      "div",
-      {
-        style: {
-          position: "absolute",
-          top: "212px",
-          left: "68px",
-          width: "844px",
-          pointerEvents: "none",
-          opacity: metricOpacity,
-          transform: `translateY(${metricTranslateY.toFixed(2)}px)`,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "flex-start",
-          gap: "6px"
-        }
-      },
-      floatingLabel ? /* @__PURE__ */ react.createElement(
-        "div",
-        {
-          style: {
-            fontSize: "22px",
-            fontWeight: 800,
-            letterSpacing: "2.4px",
-            textTransform: "uppercase",
-            color: pal.rim,
-            WebkitTextStroke: "5px #050811",
-            paintOrder: "stroke fill",
-            textShadow: "0 4px 14px rgba(0, 0, 0, 0.85)"
-          }
-        },
-        floatingLabel
-      ) : null,
-      floatingMetric ? /* @__PURE__ */ react.createElement(
-        "div",
-        {
-          style: {
-            fontSize: "84px",
-            fontWeight: 900,
-            lineHeight: 1,
-            letterSpacing: "1.5px",
-            textTransform: "uppercase",
-            color: "#FFE500",
-            WebkitTextStroke: "12px #050811",
-            paintOrder: "stroke fill",
-            textShadow: `0 8px 26px rgba(0, 0, 0, 0.92), 0 0 28px ${pal.primary}55`
-          }
-        },
-        floatingMetric
-      ) : null
     )
   );
 };
@@ -75300,9 +75237,7 @@ const LowPoly3DStage = ({
   camera = "dolly_in",
   lightningAtSec = [],
   seed = 7,
-  crowdCount = 1,
-  floatingMetric = "",
-  floatingLabel = ""
+  crowdCount = 1
 }) => {
   const frame = (0,esm.useCurrentFrame)();
   const { fps, width, height } = (0,esm.useVideoConfig)();
@@ -75314,7 +75249,6 @@ const LowPoly3DStage = ({
     const f = dt < 0.1 ? 1 : dt < 0.16 ? 0.3 : dt < 0.25 ? 0.92 : Math.max(0, 1 - (dt - 0.25) / 0.4);
     return Math.max(acc, f);
   }, 0);
-  const intro = (0,esm.spring)({ frame, fps, config: { damping: 18, stiffness: 120 } });
   return /* @__PURE__ */ react.createElement(
     esm.AbsoluteFill,
     {
@@ -75401,49 +75335,6 @@ const LowPoly3DStage = ({
           pointerEvents: "none"
         }
       }
-    ),
-    (floatingMetric || floatingLabel) && /* @__PURE__ */ react.createElement(
-      "div",
-      {
-        style: {
-          position: "absolute",
-          top: 212,
-          left: 68,
-          maxWidth: 840,
-          opacity: intro,
-          pointerEvents: "none"
-        }
-      },
-      floatingLabel ? /* @__PURE__ */ react.createElement(
-        "div",
-        {
-          style: {
-            fontSize: 22,
-            fontWeight: 800,
-            letterSpacing: "2.4px",
-            textTransform: "uppercase",
-            color: "#E2E8F0",
-            WebkitTextStroke: "5px #050811",
-            paintOrder: "stroke fill"
-          }
-        },
-        floatingLabel
-      ) : null,
-      floatingMetric ? /* @__PURE__ */ react.createElement(
-        "div",
-        {
-          style: {
-            fontSize: 82,
-            fontWeight: 900,
-            lineHeight: 1.02,
-            color: "#FFE500",
-            WebkitTextStroke: "12px #050811",
-            paintOrder: "stroke fill",
-            textShadow: "0 8px 24px rgba(0,0,0,0.88)"
-          }
-        },
-        floatingMetric
-      ) : null
     )
   );
 };
@@ -76524,9 +76415,6 @@ const BlockyScholarStage = ({
   floorClutter = "none",
   costume = "investigator",
   glassesMode,
-  brickPlaque = "",
-  overheadBadge = "",
-  skyCallout = "",
   speaking = true,
   wordTimings,
   dramaLevel = "intrigue",
@@ -76547,11 +76435,6 @@ const BlockyScholarStage = ({
   const palette = PALETTES[paletteKey] || PALETTES.sunny_town;
   const resolvedGlasses = glassesMode || (costume === "astronaut" ? "none" : emotion === "panic_shock" || emotion === "dizzy_tired" || emotion === "pain_ouch" ? "lifted" : "on");
   const flashAmt = lightningFlash && t % 2.4 < 0.28 ? (0,esm.interpolate)(t % 2.4, [0, 0.08, 0.18, 0.28], [0, 1, 0.45, 0]) : 0;
-  const badgeIntro = (0,esm.spring)({
-    frame,
-    fps,
-    config: { damping: 15, stiffness: 170, mass: 0.6 }
-  });
   const boxAccent = cutawayKind === "glymphatic_wash" ? "#0284C7" : cutawayKind === "neural_sparks" ? "#7C3AED" : cutawayKind === "clock_gears" ? "#D97706" : "#E63946";
   return /* @__PURE__ */ react.createElement(
     esm.AbsoluteFill,
@@ -76709,147 +76592,7 @@ const BlockyScholarStage = ({
           background: dramaLevel === "climax" ? "radial-gradient(ellipse 78% 72% at 50% 48%, rgba(0,0,0,0) 54%, rgba(6,9,18,0.34) 100%)" : dramaLevel === "tension" ? "radial-gradient(ellipse 82% 76% at 50% 48%, rgba(0,0,0,0) 58%, rgba(6,9,18,0.24) 100%)" : dramaLevel === "intrigue" ? "radial-gradient(ellipse 86% 80% at 50% 48%, rgba(0,0,0,0) 64%, rgba(6,9,18,0.16) 100%)" : "radial-gradient(ellipse 90% 84% at 50% 48%, rgba(0,0,0,0) 70%, rgba(6,9,18,0.10) 100%)"
         }
       }
-    ),
-    brickPlaque ? /* @__PURE__ */ react.createElement(
-      "div",
-      {
-        style: {
-          position: "absolute",
-          top: "162px",
-          left: "64px",
-          transform: `scale(${(0,esm.interpolate)(badgeIntro, [0, 1], [0.86, 1])})`,
-          opacity: badgeIntro,
-          background: "linear-gradient(180deg, #3B82F6 0%, #1D4ED8 100%)",
-          border: "4px solid #0F172A",
-          borderBottomWidth: "9px",
-          borderRadius: "16px",
-          padding: "10px 20px",
-          boxShadow: "0 8px 20px rgba(15, 23, 42, 0.35)",
-          display: "flex",
-          alignItems: "center",
-          gap: "10px",
-          pointerEvents: "none"
-        }
-      },
-      /* @__PURE__ */ react.createElement(
-        "span",
-        {
-          style: {
-            width: "12px",
-            height: "12px",
-            borderRadius: "999px",
-            backgroundColor: "#FACC15",
-            border: "2px solid #0F172A",
-            display: "inline-block"
-          }
-        }
-      ),
-      /* @__PURE__ */ react.createElement(
-        "span",
-        {
-          style: {
-            fontSize: "23px",
-            fontWeight: 900,
-            letterSpacing: "1.1px",
-            color: "#FFFFFF",
-            textTransform: "uppercase",
-            textShadow: "0 2px 0 #0F172A"
-          }
-        },
-        brickPlaque
-      )
-    ) : null,
-    skyCallout && isCutaway ? /* @__PURE__ */ react.createElement(
-      "div",
-      {
-        style: {
-          position: "absolute",
-          top: brickPlaque ? "236px" : "176px",
-          left: "68px",
-          right: "165px",
-          opacity: badgeIntro,
-          pointerEvents: "none"
-        }
-      },
-      /* @__PURE__ */ react.createElement(
-        "div",
-        {
-          style: {
-            fontSize: "46px",
-            fontWeight: 900,
-            lineHeight: 1.06,
-            letterSpacing: "-0.5px",
-            color: "#FFFFFF",
-            textTransform: "uppercase",
-            WebkitTextStroke: "10px #0F172A",
-            paintOrder: "stroke fill",
-            textShadow: "0 6px 14px rgba(15, 23, 42, 0.42)"
-          }
-        },
-        cutawayKind.startsWith("gastric_") ? "Modelo \xB7 " : "",
-        skyCallout
-      )
-    ) : null,
-    overheadBadge ? (() => {
-      const lowBadge = overheadBadge.toLowerCase();
-      const iconKind = /hora|d[ií]a|minuto|segund/.test(lowBadge) ? "clock" : /viven|escudo|sobreviv|proteg/.test(lowBadge) ? "shield" : /°c|grado|sol|calor|fr[ií]o/.test(lowBadge) ? "thermo" : "bolt";
-      const cleanBadgeText = overheadBadge.replace(/[^\p{L}\p{N}\s.,:%°/+xX-]/gu, "").replace(/\s+/g, " ").trim();
-      const topPx = skyCallout && isCutaway ? brickPlaque ? 304 : 244 : brickPlaque ? 242 : 176;
-      return /* @__PURE__ */ react.createElement(
-        "div",
-        {
-          style: {
-            position: "absolute",
-            top: `${topPx}px`,
-            left: "64px",
-            maxWidth: "820px",
-            transform: `scale(${(0,esm.interpolate)(badgeIntro, [0, 1], [0.85, 1])})`,
-            opacity: badgeIntro,
-            background: "linear-gradient(180deg, #FFE600 0%, #FFB703 100%)",
-            border: "4px solid #0F172A",
-            borderBottomWidth: "9px",
-            borderRadius: "999px",
-            padding: "9px 22px",
-            boxShadow: "0 8px 20px rgba(15, 23, 42, 0.38)",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "11px",
-            pointerEvents: "none"
-          }
-        },
-        /* @__PURE__ */ react.createElement("svg", { width: "28", height: "28", viewBox: "0 0 24 24", fill: "none", style: { flexShrink: 0 } }, iconKind === "clock" ? /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement("circle", { cx: "12", cy: "12", r: "9.5", fill: "#FFFFFF", stroke: "#0F172A", strokeWidth: "2.6" }), /* @__PURE__ */ react.createElement("path", { d: "M12 7V12.2L15.6 14.4", stroke: "#0F172A", strokeWidth: "2.6", strokeLinecap: "round" })) : iconKind === "shield" ? /* @__PURE__ */ react.createElement(
-          "path",
-          {
-            d: "M12 2.5L19.5 5.8V11.6C19.5 16.4 16.2 20.3 12 21.6C7.8 20.3 4.5 16.4 4.5 11.6V5.8L12 2.5Z",
-            fill: "#38BDF8",
-            stroke: "#0F172A",
-            strokeWidth: "2.5"
-          }
-        ) : iconKind === "thermo" ? /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement("rect", { x: "9.5", y: "3", width: "5", height: "12", rx: "2.5", fill: "#FFFFFF", stroke: "#0F172A", strokeWidth: "2.4" }), /* @__PURE__ */ react.createElement("circle", { cx: "12", cy: "17.2", r: "4.2", fill: "#EF4444", stroke: "#0F172A", strokeWidth: "2.4" })) : /* @__PURE__ */ react.createElement(
-          "path",
-          {
-            d: "M13.5 2L5.5 13H11.5L10.2 22L18.5 10.8H12.6L13.5 2Z",
-            fill: "#EF233C",
-            stroke: "#0F172A",
-            strokeWidth: "2.2",
-            strokeLinejoin: "round"
-          }
-        )),
-        /* @__PURE__ */ react.createElement(
-          "span",
-          {
-            style: {
-              fontSize: "29px",
-              fontWeight: 900,
-              letterSpacing: "0.8px",
-              color: "#0F172A",
-              textTransform: "uppercase"
-            }
-          },
-          cleanBadgeText
-        )
-      );
-    })() : null
+    )
   );
 };
 
@@ -77123,226 +76866,7 @@ const EditorialKineticCaptions = ({
   );
 };
 
-;// ./src/components/EditorialSourceBadge.tsx
-
-
-
-function resolveBadgePalette(genre) {
-  const g = (genre || "").toUpperCase();
-  if (g.includes("G2") || g.includes("CIBER") || g.includes("CYBER")) {
-    return { border: "rgba(230, 57, 70, 0.88)", tagBg: "#B4141E" };
-  }
-  if (g.includes("G4") || g.includes("ESPACIO") || g.includes("SPACE")) {
-    return { border: "rgba(255, 183, 3, 0.88)", tagBg: "#7823B4" };
-  }
-  if (g.includes("G3") || g.includes("HARDWARE") || g.includes("IA") || g.includes("ROBOT")) {
-    return { border: "rgba(244, 162, 97, 0.88)", tagBg: "#C84B28" };
-  }
-  return { border: "rgba(229, 169, 60, 0.88)", tagBg: "#C32A20" };
-}
-const EditorialSourceBadge = ({
-  sourceName,
-  genre = "G1",
-  startSec,
-  endSec
-}) => {
-  const frame = (0,esm.useCurrentFrame)();
-  const { fps } = (0,esm.useVideoConfig)();
-  const tSec = frame / fps;
-  if (!sourceName || tSec < startSec || tSec > endSec) {
-    return null;
-  }
-  const inFrames = Math.max(0, Math.round((tSec - startSec) * fps));
-  const enterSpring = (0,esm.spring)({
-    frame: inFrames,
-    fps,
-    config: { damping: 16, mass: 0.75, stiffness: 130 }
-  });
-  const slideX = (0,esm.interpolate)(enterSpring, [0, 1], [-28, 0]);
-  const fadeIn = (0,esm.interpolate)(tSec, [startSec, startSec + 0.28], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp"
-  });
-  const fadeOut = (0,esm.interpolate)(tSec, [Math.max(startSec + 0.3, endSec - 0.3), endSec], [1, 0], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp"
-  });
-  const opacity = Math.min(fadeIn, fadeOut);
-  const palette = resolveBadgePalette(genre);
-  const cleanSource = sourceName.trim().toUpperCase();
-  const displaySource = cleanSource.length > 34 ? `${cleanSource.slice(0, 32)}...` : cleanSource;
-  return /* @__PURE__ */ react.createElement(
-    "div",
-    {
-      style: {
-        position: "absolute",
-        top: "168px",
-        left: "68px",
-        width: "740px",
-        padding: "12px 18px 14px 18px",
-        borderRadius: "12px",
-        backgroundColor: "rgba(14, 18, 26, 0.90)",
-        border: `2px solid ${palette.border}`,
-        boxShadow: "0 14px 32px rgba(0, 0, 0, 0.55)",
-        transform: `translate3d(${slideX.toFixed(2)}px, 0, 0)`,
-        opacity,
-        pointerEvents: "none",
-        fontFamily: "'Montserrat', sans-serif",
-        zIndex: 55,
-        boxSizing: "border-box"
-      }
-    },
-    /* @__PURE__ */ react.createElement("style", null, EDITORIAL_FONT_FACE_CSS),
-    /* @__PURE__ */ react.createElement(
-      "div",
-      {
-        style: {
-          display: "flex",
-          alignItems: "center",
-          gap: "12px",
-          marginBottom: "6px"
-        }
-      },
-      /* @__PURE__ */ react.createElement(
-        "span",
-        {
-          style: {
-            backgroundColor: palette.tagBg,
-            color: "#FFFFFF",
-            fontSize: "15px",
-            fontWeight: 800,
-            letterSpacing: "1.1px",
-            padding: "4px 10px",
-            borderRadius: "6px"
-          }
-        },
-        "\u2022 FUENTE VERIFICADA"
-      ),
-      /* @__PURE__ */ react.createElement(
-        "span",
-        {
-          style: {
-            color: "#CDDAEB",
-            fontSize: "15px",
-            fontWeight: 700,
-            letterSpacing: "1.2px"
-          }
-        },
-        "COBERTURA OFICIAL"
-      )
-    ),
-    /* @__PURE__ */ react.createElement(
-      "div",
-      {
-        style: {
-          color: "#F8F3E8",
-          fontSize: "26px",
-          fontWeight: 800,
-          letterSpacing: "0.6px",
-          lineHeight: 1.15
-        }
-      },
-      displaySource
-    )
-  );
-};
-
-;// ./src/components/CleanVerifiedBadge.tsx
-
-
-
-const CleanVerifiedBadge = ({
-  sourceName,
-  startSec,
-  endSec,
-  accentColor = "#38BDF8"
-}) => {
-  const frame = (0,esm.useCurrentFrame)();
-  const { fps } = (0,esm.useVideoConfig)();
-  const currentSec = frame / fps;
-  if (currentSec < startSec || currentSec > endSec) {
-    return null;
-  }
-  const fadeDur = 0.28;
-  const opacity = (0,esm.interpolate)(
-    currentSec,
-    [startSec, startSec + fadeDur, Math.max(startSec + fadeDur, endSec - fadeDur), endSec],
-    [0, 1, 1, 0],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
-  const slideX = (0,esm.interpolate)(
-    currentSec,
-    [startSec, startSec + fadeDur],
-    [-16, 0],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
-  const cleanSource = (sourceName || "CIENCIA VERIFICADA").replace(/^✓\s*/i, "").trim().slice(0, 34).toUpperCase();
-  return /* @__PURE__ */ react.createElement(
-    "div",
-    {
-      style: {
-        position: "absolute",
-        left: "68px",
-        top: "168px",
-        maxWidth: "810px",
-        opacity,
-        transform: `translateX(${slideX.toFixed(2)}px)`,
-        pointerEvents: "none",
-        zIndex: 55,
-        fontFamily: "'Montserrat', sans-serif"
-      }
-    },
-    /* @__PURE__ */ react.createElement("style", null, EDITORIAL_FONT_FACE_CSS),
-    /* @__PURE__ */ react.createElement(
-      "div",
-      {
-        style: {
-          display: "inline-flex",
-          alignItems: "center",
-          gap: "12px",
-          padding: "10px 20px",
-          borderRadius: "999px",
-          backgroundColor: "rgba(6, 11, 22, 0.62)",
-          border: `1.5px solid ${accentColor}77`,
-          boxShadow: "0 8px 22px rgba(0, 0, 0, 0.45)"
-        }
-      },
-      /* @__PURE__ */ react.createElement(
-        "div",
-        {
-          style: {
-            width: "12px",
-            height: "12px",
-            borderRadius: "50%",
-            backgroundColor: "#22C55E",
-            boxShadow: "0 0 12px #22C55E",
-            flexShrink: 0
-          }
-        }
-      ),
-      /* @__PURE__ */ react.createElement(
-        "span",
-        {
-          style: {
-            color: "#F8FAFC",
-            fontSize: "20px",
-            fontWeight: 800,
-            letterSpacing: "1.4px",
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis"
-          }
-        },
-        "\u2713 VERIFICADO \xB7 ",
-        cleanSource
-      )
-    )
-  );
-};
-
 ;// ./src/TikTokRadarMaster.tsx
-
-
 
 
 
@@ -77496,92 +77020,16 @@ function renderBeatContent(beat, defaultAccent, visualStyle) {
     }
   );
 }
-const FloatingFactOverlay = ({ items, accentColor }) => {
-  const frame = (0,esm.useCurrentFrame)();
-  const { fps } = (0,esm.useVideoConfig)();
-  const currentSec = frame / fps;
-  const active = items.find(
-    (it) => currentSec >= it.startSec && currentSec <= it.endSec
-  );
-  if (!active || !active.metric) {
-    return null;
-  }
-  const fade = 0.25;
-  const opacity = (0,esm.interpolate)(
-    currentSec,
-    [
-      active.startSec,
-      active.startSec + fade,
-      Math.max(active.startSec + fade, active.endSec - fade),
-      active.endSec
-    ],
-    [0, 1, 1, 0],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
-  return /* @__PURE__ */ react.createElement(
-    "div",
-    {
-      style: {
-        position: "absolute",
-        top: "238px",
-        left: "68px",
-        width: "840px",
-        pointerEvents: "none",
-        opacity,
-        zIndex: 52,
-        fontFamily: "'Montserrat Black', 'Montserrat', sans-serif"
-      }
-    },
-    active.label ? /* @__PURE__ */ react.createElement(
-      "div",
-      {
-        style: {
-          fontSize: "21px",
-          fontWeight: 800,
-          letterSpacing: "2.2px",
-          textTransform: "uppercase",
-          color: "#E2E8F0",
-          WebkitTextStroke: "5px #050811",
-          paintOrder: "stroke fill",
-          marginBottom: "4px"
-        }
-      },
-      active.label
-    ) : null,
-    /* @__PURE__ */ react.createElement(
-      "div",
-      {
-        style: {
-          fontSize: "80px",
-          fontWeight: 900,
-          lineHeight: 1.02,
-          letterSpacing: "1.4px",
-          textTransform: "uppercase",
-          color: "#FFE500",
-          WebkitTextStroke: "12px #050811",
-          paintOrder: "stroke fill",
-          textShadow: `0 8px 24px rgba(0,0,0,0.92), 0 0 24px ${accentColor}55`
-        }
-      },
-      active.metric
-    )
-  );
-};
 const TikTokRadarMaster = ({
   visualStyle = "editorial_25d",
   beats = [],
   captionBursts = [],
-  sourceBadge = null,
-  floatingFacts = [],
   accentColor = "#E5A93C"
 }) => {
   const { fps, durationInFrames } = (0,esm.useVideoConfig)();
   const DISSOLVE_FRAMES = 7;
   const isBlockyScholar = visualStyle === "blocky_scholar_cinema";
   const isClean3D = visualStyle === "clean_3d_cinema" || isBlockyScholar;
-  const hasAnyFlowClip = beats.some(
-    (b) => b.renderKind === "flow_video" || b.renderKind === "flow_image"
-  );
   return /* @__PURE__ */ react.createElement(
     "div",
     {
@@ -77628,24 +77076,6 @@ const TikTokRadarMaster = ({
         )
       );
     }),
-    sourceBadge && sourceBadge.sourceName && (!isBlockyScholar || hasAnyFlowClip) ? isClean3D ? /* @__PURE__ */ react.createElement(
-      CleanVerifiedBadge,
-      {
-        sourceName: sourceBadge.sourceName,
-        startSec: sourceBadge.startSec,
-        endSec: sourceBadge.endSec,
-        accentColor
-      }
-    ) : /* @__PURE__ */ react.createElement(
-      EditorialSourceBadge,
-      {
-        sourceName: sourceBadge.sourceName,
-        genre: sourceBadge.genre,
-        startSec: sourceBadge.startSec,
-        endSec: sourceBadge.endSec
-      }
-    ) : null,
-    isClean3D && (!isBlockyScholar || hasAnyFlowClip) && floatingFacts && floatingFacts.length > 0 ? /* @__PURE__ */ react.createElement(FloatingFactOverlay, { items: floatingFacts, accentColor }) : null,
     /* @__PURE__ */ react.createElement(
       EditorialKineticCaptions,
       {
@@ -120265,7 +119695,7 @@ addSequenceStackTraces(Folder);
 /******/ 	
 /******/ 	/* webpack/runtime/getFullHash */
 /******/ 	(() => {
-/******/ 		__webpack_require__.h = () => ("3855f276dc9c129e")
+/******/ 		__webpack_require__.h = () => ("1a5bc75ab5d8e5d6")
 /******/ 	})();
 /******/ 	
 /******/ 	/* webpack/runtime/global */
@@ -120461,7 +119891,7 @@ addSequenceStackTraces(Folder);
 /******/ 	// This entry module is referenced by other modules so it can't be inlined
 /******/ 	__webpack_require__(6507);
 /******/ 	__webpack_require__(3999);
-/******/ 	__webpack_require__(1731);
+/******/ 	__webpack_require__(1441);
 /******/ 	__webpack_require__(3610);
 /******/ 	var __webpack_exports__ = __webpack_require__(3482);
 /******/ 	

@@ -2,6 +2,12 @@
 
 Actualizado: 2026-12-06.
 
+## TikTok Radar · limpieza de rótulos y códigos superiores en vídeo final
+
+- Por instrucción directa del usuario, se eliminaron todas las placas de códigos técnicos (`brickPlaque`, ej. `PMID 15591243`), rótulos superiores de maqueta (`MODELO · ...` / `skyCallout`), medidores flotantes (`overheadBadge`, `floatingFacts`) y sellos superiores (`CleanVerifiedBadge`, `EditorialSourceBadge` y `source_badge.png` en respaldo FFmpeg) en [`BlockyScholarStage.tsx`](file:///workspaces/PRUEBA-CLI/TIKTOK_RADAR/motion_engine/src/BlockyScholarStage.tsx), [`TikTokRadarMaster.tsx`](file:///workspaces/PRUEBA-CLI/TIKTOK_RADAR/motion_engine/src/TikTokRadarMaster.tsx), [`Edutainment3DNpcStage.tsx`](file:///workspaces/PRUEBA-CLI/TIKTOK_RADAR/motion_engine/src/Edutainment3DNpcStage.tsx), [`LowPoly3DStage.tsx`](file:///workspaces/PRUEBA-CLI/TIKTOK_RADAR/motion_engine/src/LowPoly3DStage.tsx), [`editorial_director.py`](file:///workspaces/PRUEBA-CLI/TIKTOK_RADAR/tools/editorial_director.py) y [`ensamblador_final.py`](file:///workspaces/PRUEBA-CLI/TIKTOK_RADAR/tools/ensamblador_final.py), dejando en el vídeo únicamente la animación 3D y los subtítulos cinéticos. En [`bot.js`](file:///workspaces/PRUEBA-CLI/TIKTOK_RADAR/whatsapp_bot/bot.js) también se excluyeron archivos `_QC_` en `!video`.
+- Verificados 4 fotogramas de prueba renderizados con el bundle nuevo (`t=1s`, `9,5s`, `33,5s` y `60,5s`), confirmando visualmente ausencia total de códigos `PMID` y textos `MODELO · ...`.
+- Código, `.remotion_bundle` y pruebas sincronizados en `TIKTOK_RADAR`, `STANDALONE_TIKTOK_RADAR` y AWS (`ubuntu@3.14.13.57`), pasando `54/54` pruebas en Python y `9/9` en el bot de WhatsApp (`ready: true`). Re-renderizado y revisado el máster limpio `2026-12-06_EDU_CIENCIA_CUERPO_R3/NOTICIERO_FINAL_62S.mp4` (`61,97 s`, `1080×1920 @ 24 fps`, `-14,0 LUFS`, `PASS 100/100`, SHA-256 `85bc3203...` idéntico en local y AWS) y enviado al WhatsApp del usuario (pendiente de aceptación del usuario).
+
 ## TikTok Radar · revisión educativa del episodio gástrico
 
 - El original R2 en AWS mezclaba digestión con escenas de océano y cerebro y afirmaba que el jugo gástrico derretía tornillos. Se conserva como antecedente. La revisión R3 tiene locución Puck nueva, 217 palabras y 14 escenas alineadas a la voz.

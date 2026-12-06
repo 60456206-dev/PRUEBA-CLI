@@ -37,8 +37,6 @@ import {
   CaptionBurst,
   EditorialKineticCaptions,
 } from "./components/EditorialKineticCaptions";
-import { EditorialSourceBadge } from "./components/EditorialSourceBadge";
-import { CleanVerifiedBadge } from "./components/CleanVerifiedBadge";
 
 export interface MasterTimelineBeat {
   beatId: string;
@@ -258,102 +256,21 @@ function renderBeatContent(
   );
 }
 
-const FloatingFactOverlay: React.FC<{
-  items: FloatingFactOverlayItem[];
-  accentColor: string;
-}> = ({ items, accentColor }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const currentSec = frame / fps;
-
-  const active = items.find(
-    (it) => currentSec >= it.startSec && currentSec <= it.endSec
-  );
-  if (!active || !active.metric) {
-    return null;
-  }
-
-  const fade = 0.25;
-  const opacity = interpolate(
-    currentSec,
-    [
-      active.startSec,
-      active.startSec + fade,
-      Math.max(active.startSec + fade, active.endSec - fade),
-      active.endSec,
-    ],
-    [0, 1, 1, 0],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
-
-  return (
-    <div
-      style={{
-        position: "absolute",
-        top: "238px",
-        left: "68px",
-        width: "840px",
-        pointerEvents: "none",
-        opacity,
-        zIndex: 52,
-        fontFamily: "'Montserrat Black', 'Montserrat', sans-serif",
-      }}
-    >
-      {active.label ? (
-        <div
-          style={{
-            fontSize: "21px",
-            fontWeight: 800,
-            letterSpacing: "2.2px",
-            textTransform: "uppercase",
-            color: "#E2E8F0",
-            WebkitTextStroke: "5px #050811",
-            paintOrder: "stroke fill",
-            marginBottom: "4px",
-          }}
-        >
-          {active.label}
-        </div>
-      ) : null}
-      <div
-        style={{
-          fontSize: "80px",
-          fontWeight: 900,
-          lineHeight: 1.02,
-          letterSpacing: "1.4px",
-          textTransform: "uppercase",
-          color: "#FFE500",
-          WebkitTextStroke: "12px #050811",
-          paintOrder: "stroke fill",
-          textShadow: `0 8px 24px rgba(0,0,0,0.92), 0 0 24px ${accentColor}55`,
-        }}
-      >
-        {active.metric}
-      </div>
-    </div>
-  );
-};
-
 /**
  * Composición NLE Maestra de Episodio Completo (TikTok Radar · 1080x1920 @ 24fps).
- * Soporta tanto `clean_3d_cinema` (Edutainment 3D con NPC animado, 90% arte 3D / 10% tipografía limpia)
- * como `editorial_25d` (modo legado de noticias).
+ * Renderiza únicamente las escenas visuales sincronizadas al audio y los subtítulos cinéticos,
+ * sin rótulos ni códigos superiores superpuestos sobre el vídeo.
  */
 export const TikTokRadarMaster: React.FC<TikTokRadarMasterProps> = ({
   visualStyle = "editorial_25d",
   beats = [],
   captionBursts = [],
-  sourceBadge = null,
-  floatingFacts = [],
   accentColor = "#E5A93C",
 }) => {
   const { fps, durationInFrames } = useVideoConfig();
   const DISSOLVE_FRAMES = 7; // ~0.29s @ 24fps
   const isBlockyScholar = visualStyle === "blocky_scholar_cinema";
   const isClean3D = visualStyle === "clean_3d_cinema" || isBlockyScholar;
-  const hasAnyFlowClip = beats.some(
-    (b) => b.renderKind === "flow_video" || b.renderKind === "flow_image"
-  );
 
   return (
     <div
@@ -414,31 +331,6 @@ export const TikTokRadarMaster: React.FC<TikTokRadarMasterProps> = ({
           </Sequence>
         );
       })}
-
-      {sourceBadge && sourceBadge.sourceName && (!isBlockyScholar || hasAnyFlowClip) ? (
-        isClean3D ? (
-          <CleanVerifiedBadge
-            sourceName={sourceBadge.sourceName}
-            startSec={sourceBadge.startSec}
-            endSec={sourceBadge.endSec}
-            accentColor={accentColor}
-          />
-        ) : (
-          <EditorialSourceBadge
-            sourceName={sourceBadge.sourceName}
-            genre={sourceBadge.genre}
-            startSec={sourceBadge.startSec}
-            endSec={sourceBadge.endSec}
-          />
-        )
-      ) : null}
-
-      {isClean3D &&
-      (!isBlockyScholar || hasAnyFlowClip) &&
-      floatingFacts &&
-      floatingFacts.length > 0 ? (
-        <FloatingFactOverlay items={floatingFacts} accentColor={accentColor} />
-      ) : null}
 
       <EditorialKineticCaptions
         bursts={captionBursts}

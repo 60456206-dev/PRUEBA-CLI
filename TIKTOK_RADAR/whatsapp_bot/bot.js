@@ -92,7 +92,7 @@ function findLatestVideo() {
         const stat = fs.statSync(full);
         if (stat.isDirectory() && depth < 2) {
           walk(full, depth + 1);
-        } else if (item.endsWith('.mp4')) {
+        } else if (item.endsWith('.mp4') && !item.includes('_QC_')) {
           candidates.push({ path: full, size: stat.size, mtime: stat.mtimeMs, name: item });
         }
       }

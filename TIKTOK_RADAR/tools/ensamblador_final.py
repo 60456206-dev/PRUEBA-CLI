@@ -1954,8 +1954,6 @@ def build_remotion_master_timeline_props(
     brick_plaque_str = str(story_metrics.get("brickPlaque") or source_name or "").strip()[:24]
     dissolve_dur = 0.30
     master_beats: List[Dict[str, Any]] = []
-    floating_facts: List[Dict[str, Any]] = []
-    badge_win: Optional[Tuple[float, float]] = None
     total_beats_n = max(1, len(aligned_beats))
     blocky_sequence_props: List[Dict[str, Any]] = []
     if is_blocky_scholar and aligned_beats:
@@ -2027,6 +2025,9 @@ def build_remotion_master_timeline_props(
             ]
             if rel_words:
                 blocky_props["wordTimings"] = rel_words
+            blocky_props["brickPlaque"] = ""
+            blocky_props["overheadBadge"] = ""
+            blocky_props["skyCallout"] = ""
             blocky_props["shotId"] = sid
             blocky_props["durationInFrames"] = max(24, int(round(seq_dur * fps)))
             master_beats.append({
@@ -2085,11 +2086,6 @@ def build_remotion_master_timeline_props(
                 "zoomDirection": zoom_dir,
                 "componentProps": {"accentColor": vis["accentColor"]},
             })
-            if badge_win is None and float(b["start_sec"]) >= 2.2 and float(b["duration_sec"]) >= 2.6:
-                st_b = round(float(b["start_sec"]) + 0.25, 2)
-                en_b = round(min(float(b["end_sec"]) - 0.15, st_b + 3.6), 2)
-                if en_b - st_b >= 1.8:
-                    badge_win = (st_b, en_b)
         elif still_img is not None:
             master_beats.append({
                 "beatId": str(b.get("beat_id") or f"B{idx + 1:02d}"),
@@ -2103,18 +2099,12 @@ def build_remotion_master_timeline_props(
                 "zoomDirection": zoom_dir,
                 "componentProps": {"accentColor": vis["accentColor"]},
             })
-            if badge_win is None and float(b["start_sec"]) >= 2.2 and float(b["duration_sec"]) >= 2.6:
-                st_b = round(float(b["start_sec"]) + 0.25, 2)
-                en_b = round(min(float(b["end_sec"]) - 0.15, st_b + 3.6), 2)
-                if en_b - st_b >= 1.8:
-                    badge_win = (st_b, en_b)
         else:
             if is_clean_3d:
                 raw_stage_props = dict(s_obj.get("remotion_props") or {})
-                # En beats de acción 3D pura (no SH03/SH10/SH11), despejar textos flotantes para mantener 90%+ arte limpio
-                if sid not in ("SH03", "SH10", "SH11"):
-                    raw_stage_props["floatingMetric"] = ""
-                    raw_stage_props["floatingLabel"] = ""
+                raw_stage_props["floatingMetric"] = ""
+                raw_stage_props["floatingLabel"] = ""
+                raw_stage_props["verificationBadge"] = ""
                 raw_stage_props["shotId"] = sid
                 raw_stage_props["punchIn"] = punch_in
                 if s_obj.get("world_kind"):
@@ -2171,52 +2161,14 @@ def build_remotion_master_timeline_props(
                     "zoomDirection": zoom_dir,
                 })
 
-    if is_clean_3d and badge_win is None and total_dur >= 4.0:
-        st_clean = 1.8 if total_dur >= 8.0 else 0.6
-        en_clean = min(round(total_dur - 0.3, 2), round(st_clean + 3.4, 2))
-        if en_clean - st_clean >= 1.4:
-            badge_win = (st_clean, en_clean)
-
-    if is_clean_3d:
-        extracted_nums = list(story_metrics.get("extractedNumbers") or [])
-        if extracted_nums and any(mb["renderKind"] in ("flow_video", "flow_image") for mb in master_beats):
-            flow_candidates = [
-                mb for mb in master_beats
-                if mb["renderKind"] in ("flow_video", "flow_image")
-                and mb["startSec"] >= 6.5
-                and mb["durationSec"] >= 2.2
-            ]
-            for f_idx, f_mb in enumerate(flow_candidates[:2]):
-                if f_idx < len(extracted_nums):
-                    f_st = round(float(f_mb["startSec"]) + 0.25, 2)
-                    f_en = round(min(float(f_mb["startSec"]) + float(f_mb["durationSec"]) - 0.2, f_st + 2.4), 2)
-                    if f_en - f_st >= 1.2:
-                        floating_facts.append({
-                            "startSec": f_st,
-                            "endSec": f_en,
-                            "metric": str(extracted_nums[f_idx]).upper()[:22],
-                            "label": "DATO MEDIDO",
-                        })
-
-    source_badge_payload = (
-        {
-            "sourceName": source_name,
-            "genre": genre,
-            "startSec": badge_win[0],
-            "endSec": badge_win[1],
-        }
-        if badge_win is not None
-        else None
-    )
-
     return {
         "durationInFrames": max(24, int(round(total_dur * fps))),
         "totalDurationSec": round(total_dur, 3),
         "visualStyle": visual_style,
         "beats": master_beats,
         "captionBursts": caption_bursts,
-        "sourceBadge": source_badge_payload,
-        "floatingFacts": floating_facts,
+        "sourceBadge": None,
+        "floatingFacts": [],
         "accentColor": vis["accentColor"],
     }
 
@@ -2598,30 +2550,9 @@ def assemble_final_video(
         except Exception:
             pass
 
-        badge_png = work_dir / "source_badge.png"
-        has_badge = False
-        badge_win_fb: Optional[Tuple[float, float]] = None
-        for b in aligned_beats:
-            sid = str(b.get("shot_id") or "")
-            _, s_obj = shots_by_id.get(sid, (0, {}))
-            if s_obj.get("render_mode") == "flow" and b["start_sec"] >= 2.2 and b["duration_sec"] >= 2.6:
-                st_b = round(b["start_sec"] + 0.25, 2)
-                en_b = round(min(b["end_sec"] - 0.15, st_b + 3.6), 2)
-                if en_b - st_b >= 1.8:
-                    badge_win_fb = (st_b, en_b)
-                    break
-
-        if badge_win_fb:
-            try:
-                generate_verified_source_card(source_name, genre, badge_png)
-                has_badge = badge_png.exists()
-            except Exception as e:
-                log(f"Aviso al generar tarjeta de fuente verificada: {e}")
-
         ass_bytes = ass_path.read_bytes() if ass_path.exists() else b""
-        badge_bytes = badge_png.read_bytes() if has_badge and badge_png.exists() else b""
         master_hash = hashlib.sha256(
-            f"{curr_hash}|{audio_hash}|{source_name}|{genre}|{badge_win_fb}|veritasium_editorial_v6".encode("utf-8") + ass_bytes + badge_bytes
+            f"{curr_hash}|{audio_hash}|{source_name}|{genre}|clean_subtitles_only_v7".encode("utf-8") + ass_bytes
         ).hexdigest()[:16]
 
         if (
@@ -2639,46 +2570,21 @@ def assemble_final_video(
                 master_cached = False
 
         if not master_cached:
-            if has_badge and badge_win_fb is not None:
-                b_st, b_en = badge_win_fb
-                fade_out_st = max(b_st + 0.4, b_en - 0.30)
-                vf_complex = (
-                    f"[2:v]format=rgba,fade=t=in:st={b_st:.2f}:d=0.30:alpha=1,fade=t=out:st={fade_out_st:.2f}:d=0.30:alpha=1[badge_fade];"
-                    f"[0:v][badge_fade]overlay=x=68:y=168:enable='between(t,{b_st:.2f},{b_en:.2f})'[v_badged];"
-                    f"[v_badged]ass={ass_path}[vout]"
-                )
-                cmd_final = [
-                    "ffmpeg", "-y",
-                    "-i", str(silent_xfade_mp4),
-                    "-i", str(master_audio_m4a),
-                    "-loop", "1", "-t", f"{b_en + 0.5:.2f}", "-i", str(badge_png),
-                    "-filter_complex", vf_complex,
-                    "-map", "[vout]",
-                    "-map", "1:a:0",
-                    "-t", f"{total_dur:.3f}",
-                    "-r", "24",
-                    "-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p", "-preset", "medium",
-                    "-crf", "20", "-maxrate", "5500k", "-bufsize", "11000k",
-                    "-c:a", "copy",
-                    "-movflags", "+faststart",
-                    str(final_mp4),
-                ]
-            else:
-                cmd_final = [
-                    "ffmpeg", "-y",
-                    "-i", str(silent_xfade_mp4),
-                    "-i", str(master_audio_m4a),
-                    "-vf", f"ass={ass_path}",
-                    "-map", "0:v:0",
-                    "-map", "1:a:0",
-                    "-t", f"{total_dur:.3f}",
-                    "-r", "24",
-                    "-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p", "-preset", "medium",
-                    "-crf", "20", "-maxrate", "5500k", "-bufsize", "11000k",
-                    "-c:a", "copy",
-                    "-movflags", "+faststart",
-                    str(final_mp4),
-                ]
+            cmd_final = [
+                "ffmpeg", "-y",
+                "-i", str(silent_xfade_mp4),
+                "-i", str(master_audio_m4a),
+                "-vf", f"ass={ass_path}",
+                "-map", "0:v:0",
+                "-map", "1:a:0",
+                "-t", f"{total_dur:.3f}",
+                "-r", "24",
+                "-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p", "-preset", "medium",
+                "-crf", "20", "-maxrate", "5500k", "-bufsize", "11000k",
+                "-c:a", "copy",
+                "-movflags", "+faststart",
+                str(final_mp4),
+            ]
             subprocess.run(cmd_final, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             try:
                 master_manifest_path.write_text(

@@ -5,7 +5,6 @@ import {
   AbsoluteFill,
   interpolate,
   random,
-  spring,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
@@ -675,8 +674,6 @@ export const LowPoly3DStage: React.FC<LowPoly3DStageProps> = ({
   lightningAtSec = [],
   seed = 7,
   crowdCount = 1,
-  floatingMetric = "",
-  floatingLabel = "",
 }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
@@ -689,8 +686,6 @@ export const LowPoly3DStage: React.FC<LowPoly3DStageProps> = ({
     const f = dt < 0.10 ? 1 : dt < 0.16 ? 0.3 : dt < 0.25 ? 0.92 : Math.max(0, 1 - (dt - 0.25) / 0.4);
     return Math.max(acc, f);
   }, 0);
-
-  const intro = spring({ frame, fps, config: { damping: 18, stiffness: 120 } });
 
   return (
     <AbsoluteFill
@@ -782,51 +777,6 @@ export const LowPoly3DStage: React.FC<LowPoly3DStageProps> = ({
           pointerEvents: "none",
         }}
       />
-
-      {/* Dato flotante minimalista en Safe Zone */}
-      {(floatingMetric || floatingLabel) && (
-        <div
-          style={{
-            position: "absolute",
-            top: 212,
-            left: 68,
-            maxWidth: 840,
-            opacity: intro,
-            pointerEvents: "none",
-          }}
-        >
-          {floatingLabel ? (
-            <div
-              style={{
-                fontSize: 22,
-                fontWeight: 800,
-                letterSpacing: "2.4px",
-                textTransform: "uppercase",
-                color: "#E2E8F0",
-                WebkitTextStroke: "5px #050811",
-                paintOrder: "stroke fill",
-              }}
-            >
-              {floatingLabel}
-            </div>
-          ) : null}
-          {floatingMetric ? (
-            <div
-              style={{
-                fontSize: 82,
-                fontWeight: 900,
-                lineHeight: 1.02,
-                color: "#FFE500",
-                WebkitTextStroke: "12px #050811",
-                paintOrder: "stroke fill",
-                textShadow: "0 8px 24px rgba(0,0,0,0.88)",
-              }}
-            >
-              {floatingMetric}
-            </div>
-          ) : null}
-        </div>
-      )}
     </AbsoluteFill>
   );
 };

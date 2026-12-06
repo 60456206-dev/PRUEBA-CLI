@@ -1285,8 +1285,8 @@ class TestVeritasiumBroadcastUpgrade(unittest.TestCase):
             self.assertEqual(master_props["beats"][2]["compositionId"], "Editorial25DStoryBeat")
             self.assertTrue(master_props["beats"][2]["punchIn"])
             self.assertEqual(master_props["beats"][3]["compositionId"], "Editorial25DOutro")
-            self.assertIsNotNone(master_props["sourceBadge"])
-            self.assertEqual(master_props["sourceBadge"]["sourceName"], "AeroTime")
+            self.assertIsNone(master_props["sourceBadge"])
+            self.assertEqual(master_props["floatingFacts"], [])
 
 
 class TestEdutainment3DNpcUpgrade(unittest.TestCase):
@@ -1416,7 +1416,8 @@ class TestEdutainment3DNpcUpgrade(unittest.TestCase):
             self.assertEqual(m_props["visualStyle"], "clean_3d_cinema")
             self.assertTrue(all(b["renderKind"] == "npc_3d_stage" for b in m_props["beats"]))
             self.assertTrue(all(b["compositionId"] == "Edutainment3DNpcStage" for b in m_props["beats"]))
-            self.assertIsNotNone(m_props["sourceBadge"])
+            self.assertIsNone(m_props["sourceBadge"])
+            self.assertEqual(m_props["floatingFacts"], [])
 
         # Hashtags y copy de Edutainment 3D sin jerga de última hora
         tags = generador_portada.generate_tiktok_hashtags("E1_CIENCIA_CUERPO", item["title"], item["source_name"])
@@ -1505,8 +1506,9 @@ class TestBlockyScholarAndFeynmanUpgrade(unittest.TestCase):
         self.assertEqual(p_hook["costume"], "sleep_subject")
         self.assertEqual(p_hook["worldKind"], "night_dream")
         self.assertEqual(p_hook["propKind"], "alarm_clock")
-        self.assertIn("264 HORAS", p_hook["overheadBadge"])
-        self.assertEqual(p_hook["brickPlaque"], "STANFORD · 1964")
+        self.assertEqual(p_hook["overheadBadge"], "")
+        self.assertEqual(p_hook["brickPlaque"], "")
+        self.assertEqual(p_hook["skyCallout"], "")
 
         p_cutaway = editorial_director.infer_blocky_scholar_stage_props(
             beat_text="Por dentro tu cerebro apaga sus focos por turnos para no quemarse.",
@@ -1518,7 +1520,9 @@ class TestBlockyScholarAndFeynmanUpgrade(unittest.TestCase):
         )
         self.assertEqual(p_cutaway["worldKind"], "cutaway_toybox")
         self.assertEqual(p_cutaway["cutawayKind"], "brain_bulbs")
-        self.assertEqual(p_cutaway["skyCallout"], "LUCES POR TURNOS")
+        self.assertEqual(p_cutaway["skyCallout"], "")
+        self.assertEqual(p_cutaway["brickPlaque"], "")
+        self.assertEqual(p_cutaway["overheadBadge"], "")
 
         with mock.patch.object(
             pipeline_autonomo,
@@ -1662,6 +1666,29 @@ class TestBlockyScholarAndFeynmanUpgrade(unittest.TestCase):
         self.assertEqual(seq[4]["worldKind"], seq[5]["worldKind"])
         self.assertTrue(all(s["dramaLevel"] == "calm" for s in seq))
         self.assertEqual(seq[-1]["dramaLevel"], "calm")
+
+    def test_video_master_strips_all_top_codes_and_model_labels(self):
+        import editorial_director
+
+        gastric_props = editorial_director.infer_blocky_scholar_stage_props(
+            beat_text="Los músculos del estómago mezclan la comida con el jugo gástrico.",
+            beat_idx=0,
+            total_beats=14,
+            genre="E1_CIENCIA_CUERPO",
+            title="¿Cómo se protege la pared del estómago durante la digestión?",
+            brick_plaque="PMID 15591243",
+        )
+        self.assertEqual(gastric_props["cutawayKind"], "gastric_mixing")
+        self.assertEqual(gastric_props["brickPlaque"], "")
+        self.assertEqual(gastric_props["skyCallout"], "")
+        self.assertEqual(gastric_props["overheadBadge"], "")
+
+        stage_src = (TOOLS_DIR.parent / "motion_engine" / "src" / "BlockyScholarStage.tsx").read_text(encoding="utf-8")
+        master_src = (TOOLS_DIR.parent / "motion_engine" / "src" / "TikTokRadarMaster.tsx").read_text(encoding="utf-8")
+        self.assertNotIn("Modelo ·", stage_src)
+        self.assertNotIn("<CleanVerifiedBadge", master_src)
+        self.assertNotIn("<EditorialSourceBadge", master_src)
+        self.assertNotIn("<FloatingFactOverlay", master_src)
 
 
 if __name__ == "__main__":
