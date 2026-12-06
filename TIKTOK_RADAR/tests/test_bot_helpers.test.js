@@ -13,6 +13,8 @@ const {
   isSelfChatMessage,
   authorizeMessage,
   parseGenerateCommand,
+  classifyWhatsAppIntent,
+  resolveNaturalIntentWithGemini,
 } = require('../whatsapp_bot/bot_helpers');
 const {
   DEFAULT_TRANSCRIPTION_MODELS,
@@ -239,4 +241,89 @@ test('audio_transcriber normalizes WhatsApp opus mime types and fails over acros
   });
   assert.equal(out, 'Hola mano dame estado del bot');
   assert.equal(calls, 2);
+});
+
+test('classifyWhatsAppIntent handles natural typos and never hijacks complementary requests mentioning ultimo video', () => {
+  // Caso real 1: "ultimo video" dentro de crítica/solicitud de nueva versión complementaria NO debe disparar send_video
+  const pompeiiMsg =
+    'Manonouedes hacer el que segrega mas olanode eso video mano ya que fata la oritencion donde qued apompeya y debe explicarse como paso qu es en continete qued y que sabe de llo manoo pr que s ultimo video queñanzaste hy muy c poc contexto dile al motro que haga una nuev version compleementaria mano';
+  const cPompeii = classifyWhatsAppIntent(pompeiiMsg);
+  assert.notEqual(cPompeii.intent, 'send_video');
+  assert.equal(cPompeii.intent, 'nlu_candidate');
+
+  // Caso real 2: "Anda genrabdo otro mano" y "Okey anda genrando otro mienrras subo ese..." arrancan 1 vídeo autónomo directo
+  const cAnother1 = classifyWhatsAppIntent('Anda genrabdo otro mano');
+  assert.equal(cAnother1.intent, 'generate');
+  assert.deepEqual(cAnother1.command.args, ['tools/ejecutar_todo.py', '--genre', 'AUTO']);
+
+  const cAnother2 = classifyWhatsAppIntent('Okey anda genrando otro mienrras subo ese que acabas de enviar');
+  assert.equal(cAnother2.intent, 'generate');
+  assert.deepEqual(cAnother2.command.args, ['tools/ejecutar_todo.py', '--genre', 'AUTO']);
+
+  // !generar simple lanza 1 vídeo AUTO (no 4 en serie), mientras !generar todos lanza --all
+  assert.deepEqual(parseGenerateCommand('!generar').args, ['tools/ejecutar_todo.py', '--genre', 'AUTO']);
+  assert.deepEqual(parseGenerateCommand('!generar todos').args, ['tools/ejecutar_todo.py', '--all']);
+
+  // Caso real 3: Cancelación natural urgente con typos
+  assert.equal(classifyWhatsAppIntent('Manoo cancrl manooo').intent, 'stop');
+  assert.equal(classifyWhatsAppIntent('Mano cancela lo quenñpnque estes ahciendo manoo').intent, 'stop');
+
+  // Caso real 4: Progreso en vivo con typos
+  assert.equal(classifyWhatsAppIntent('Mano cuantonfalta para que termine manoo?').intent, 'project_condition');
+
+  // Caso real 5: Envío legítimo del último vídeo
+  assert.equal(classifyWhatsAppIntent('pasame el ultimo video mano').intent, 'send_video');
+  assert.equal(classifyWhatsAppIntent('!video').intent, 'send_video');
+
+  // Chiste no dispara producción de vídeo
+  assert.notEqual(classifyWhatsAppIntent('Chucha xd gnerame un chiste XDD').intent, 'generate');
+});
+
+test('resolveNaturalIntentWithGemini extracts complementary topic and editorial notes cleanly', async () => {
+  const fakeFetch = async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      candidates: [
+        {
+          content: {
+            parts: [
+              {
+                text: JSON.stringify({
+                  intent: 'generate_topic',
+                  topic: '¿Dónde quedaba Pompeya en Europa y cómo ocurrió paso a paso su destrucción por el Vesubio?',
+                  editorial_notes: 'Explicar en qué continente y país (Italia, Europa) quedaba Pompeya, dar contexto previo y explicar paso a paso cómo ocurrió.',
+                  pillar: 'E2',
+                  direct_reply: '',
+                }),
+              },
+            ],
+          },
+        },
+      ],
+    }),
+  });
+
+  const nlu = await resolveNaturalIntentWithGemini(
+    'dile al motro que haga una nuev version compleementaria mano donde qued apompeya',
+    '',
+    '/tmp',
+    { apiKey: 'fake-key', fetchImpl: fakeFetch }
+  );
+  assert.equal(nlu.intent, 'generate_topic');
+  assert.equal(nlu.pillar, 'E2');
+  const cmd = parseGenerateCommand('', {
+    topic: nlu.topic,
+    editorialNotes: nlu.editorialNotes,
+    pillar: nlu.pillar,
+  });
+  assert.deepEqual(cmd.args, [
+    'tools/ejecutar_todo.py',
+    '--genre',
+    'E2',
+    '--topic',
+    '¿Dónde quedaba Pompeya en Europa y cómo ocurrió paso a paso su destrucción por el Vesubio?',
+    '--editorial-notes',
+    'Explicar en qué continente y país (Italia, Europa) quedaba Pompeya, dar contexto previo y explicar paso a paso cómo ocurrió.',
+  ]);
 });

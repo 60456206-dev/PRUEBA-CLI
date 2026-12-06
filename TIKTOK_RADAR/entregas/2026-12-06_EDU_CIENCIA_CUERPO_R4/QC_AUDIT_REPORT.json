@@ -1,0 +1,107 @@
+{
+  "file": "NOTICIERO_FINAL_62S.mp4",
+  "video_path": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-06_EDU_CIENCIA_CUERPO_R4/NOTICIERO_FINAL_62S.mp4",
+  "output_dir": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-06_EDU_CIENCIA_CUERPO_R4",
+  "verdict": "WARN",
+  "score": 95,
+  "stream_info": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24.0,
+    "fps_str": "24/1",
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "audio_sample_rate": 48000,
+    "audio_channels": 2,
+    "duration": 66.64,
+    "size_mb": 31.42,
+    "bitrate_kbps": 3954.8
+  },
+  "audio_qc": {
+    "measurement_ok": true,
+    "integrated_lufs": -14.9,
+    "target_lufs_range": [
+      -15.5,
+      -13.5
+    ],
+    "lufs_pass": true,
+    "loudness_range_lra": 2.3,
+    "true_peak_dbfs": -1.4,
+    "true_peak_pass": true,
+    "silence_events": [],
+    "silence_count": 0
+  },
+  "visual_qc": {
+    "solid_scene_events": [],
+    "solid_check_error": false,
+    "freeze_events": [],
+    "freeze_count": 0,
+    "black_events": [],
+    "black_count": 0,
+    "clean_playback": true
+  },
+  "safezone_qc": {
+    "ass_present": true,
+    "capcut_margin_v": 560,
+    "capcut_y_est": 1360,
+    "capcut_safezone_ok": true,
+    "hook_margin_v": null,
+    "hook_safezone_ok": null,
+    "subtitle_events_count": 86,
+    "cover_present": true,
+    "render_engine": "remotion_master_v1",
+    "editorial_issues": [],
+    "missing_flow_shots": []
+  },
+  "warnings": [
+    "Duración 66.64s excede el rango óptimo de retención (61-63s)."
+  ],
+  "errors": [],
+  "artifacts": {
+    "html_report": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-06_EDU_CIENCIA_CUERPO_R4/REPORTE_INSPECCION.html"
+  },
+  "narration_cues": [
+    {
+      "shot": "SH01",
+      "text": "¿Alguna vez te ha pasado que, justo cuando te estás quedando dormido, sientes de la nada que te caes al vacío y te da una tremenda sacudida?",
+      "start": 0.0,
+      "end": 6.226
+    },
+    {
+      "shot": "SH02",
+      "text": "Imagina que estás apagando el motor de tu cuerpo: tus músculos se relajan de golpe y bajan tanto tu frecuencia cardíaca como tu respiración al pasar de la vigilia a la fase uno del sueño ligero.",
+      "start": 6.717,
+      "end": 15.547
+    },
+    {
+      "shot": "SH03",
+      "text": "En ese exacto momento, entre el sesenta y el setenta por ciento de las personas experimentan estas llamadas sacudidas hipnagógicas o espasmos mioclónicos.",
+      "start": 15.962,
+      "end": 23.698
+    },
+    {
+      "shot": "SH04",
+      "text": "Lo que ocurre por dentro es fascinante: tu sistema reticular activador, ubicado en el tronco encefálico, interpreta erróneamente esa relajación muscular tan repentina como si estuvieras sufriendo una caída física libre desde altura.",
+      "start": 24.057,
+      "end": 35.0
+    },
+    {
+      "shot": "SH05",
+      "text": "Para defenderte, tu cerebro envía un impulso eléctrico de emergencia en milisegundos que tensa de golpe tus piernas y brazos, acompañado muchas veces de una alucinación sensorial donde sientes que tropiezas o caes.",
+      "start": 35.528,
+      "end": 45.038
+    },
+    {
+      "shot": "SH06",
+      "text": "Estas características se presentan en las fases uno y dos del sueño profundo no MOR, siendo muy frecuentes en niños de seis a quince años, y en algunas personas se prolongan hasta la edad adulta.",
+      "start": 45.604,
+      "end": 53.868
+    },
+    {
+      "shot": "SH07",
+      "text": "Aunque a veces pueden aumentar por exceso de cafeína, estrés físico o emocional, y hasta por ciertos medicamentos, estos pequeños sobresaltos nocturnos son en realidad una falsa alarma inofensiva de tu propio sistema nervioso mientras transitas hacia el descanso.",
+      "start": 54.377,
+      "end": 66.17
+    }
+  ]
+}

@@ -1759,5 +1759,185 @@ class TestBlockyScholarAndFeynmanUpgrade(unittest.TestCase):
         self.assertNotIn("<FloatingFactOverlay", master_src)
 
 
+class TestAutonomousResilienceAndSelfHealing(unittest.TestCase):
+    def test_all_curated_topics_have_scholar_queries_and_full_reference_pack(self):
+        import edutainment_researcher as research
+        import scholar_researcher as scholar
+
+        missing = [
+            seed["topic_id"]
+            for seed in research.CURATED_VERIFIED_TOPICS
+            if seed["topic_id"] not in scholar.TOPIC_SCHOLAR_QUERIES
+        ]
+        self.assertEqual(missing, [])
+
+        spacesuit_seed = next(
+            s for s in research.CURATED_VERIFIED_TOPICS if s["topic_id"] == "e3_traje_espacial_vacio_15s"
+        )
+        item = research._build_verified_edutainment_item(spacesuit_seed, fetch_remote=False)
+        ref_pack = scholar.build_verified_reference_pack(item)
+        self.assertIn("14 capas", ref_pack)
+        self.assertIn("Houston", ref_pack)
+
+    def test_feynman_script_self_repairs_audit_feedback_and_supports_editorial_notes(self):
+        import edutainment_researcher as research
+        import scholar_researcher as scholar
+
+        spacesuit_seed = next(
+            s for s in research.CURATED_VERIFIED_TOPICS if s["topic_id"] == "e3_traje_espacial_vacio_15s"
+        )
+        item = research._build_verified_edutainment_item(spacesuit_seed, fetch_remote=False)
+        draft_1 = " ".join(["palabra"] * 222)
+        repaired = " ".join(["verificada"] * 224)
+
+        calls = []
+
+        def fake_req(model, prompt, api_key):
+            calls.append((model, prompt))
+            if len(calls) == 1:
+                return draft_1
+            if len(calls) == 2:
+                return "REVISAR: Quitar afirmación no presente en las referencias."
+            if len(calls) == 3:
+                self.assertIn("Quitar afirmación no presente", prompt)
+                return repaired
+            return "RESPALDADO."
+
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}), \
+             mock.patch.object(scholar, "_request_script_text", side_effect=fake_req):
+            result = scholar.generate_feynman_sikelpa_script(item, pillar_key="E3_INGENIERIA_MENTE")
+
+        self.assertEqual(result, repaired)
+        self.assertEqual(len(calls), 4)
+        self.assertEqual(calls[0][0], calls[2][0])
+
+        # Si el usuario envía notas editoriales complementarias sobre un tema con reviewed_script, genera versión nueva
+        pompeii_seed = next(
+            s for s in research.CURATED_VERIFIED_TOPICS if s["topic_id"] == "e2_pompeya_18_horas_vesubio"
+        )
+        item_custom = research._build_verified_edutainment_item(
+            pompeii_seed,
+            fetch_remote=False,
+            editorial_notes="Explicar en qué continente e Italia quedaba Pompeya y el contexto previo.",
+        )
+        self.assertEqual(item_custom["reviewed_script"], "")
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}), \
+             mock.patch.object(
+                 scholar,
+                 "_request_script_text",
+                 side_effect=[repaired, "RESPALDADO"],
+             ) as m_notes:
+            out_notes = scholar.generate_feynman_sikelpa_script(item_custom, pillar_key="E2_HISTORIA_SUPERVIVENCIA")
+        self.assertEqual(out_notes, repaired)
+        self.assertIn("continente", m_notes.call_args_list[0].args[1])
+
+    def test_run_pipeline_auto_fails_over_to_next_verified_candidate_on_script_error(self):
+        import scholar_researcher as scholar
+
+        with tempfile.TemporaryDirectory() as tmp:
+            entregas_tmp = Path(tmp) / "entregas"
+            entregas_tmp.mkdir()
+            calls = {"sb": 0}
+
+            def fake_select(genre_or_slot=None, rank_index=0, **kwargs):
+                return {
+                    "content_mode": "edutainment_3d_npc",
+                    "visual_style": "blocky_scholar_cinema",
+                    "pillar": "E3_INGENIERIA_MENTE",
+                    "genre": "E3_INGENIERIA_MENTE",
+                    "genre_label": "⚙️ INGENIERÍA EXTREMA",
+                    "topic_id": f"cand_{rank_index}",
+                    "title": f"Pregunta candidata {rank_index}",
+                    "source_name": "NASA",
+                    "link": "https://example.org",
+                    "summary": "Datos verificados.",
+                }
+
+            def fake_sb(news):
+                calls["sb"] += 1
+                if news["topic_id"] == "cand_0":
+                    raise scholar.ScriptReviewError("Fallo simulado en cand_0")
+                return {
+                    "content_mode": "edutainment_3d_npc",
+                    "visual_style": "blocky_scholar_cinema",
+                    "topic_id": news["topic_id"],
+                    "title": news["title"],
+                    "source": "NASA",
+                    "link": "https://example.org",
+                    "genre_canonical": "E3_INGENIERIA_MENTE",
+                    "script": "Uno dos tres cuatro.",
+                    "word_count": 4,
+                    "est_duration": 61.5,
+                    "shots": [],
+                    "beats": [],
+                }
+
+            async def fake_vo(script, out_p, voice=None):
+                out_p.write_bytes(b"mp3")
+                return 61.5
+
+            with mock.patch.object(pipeline_autonomo, "ENTREGAS_DIR", entregas_tmp), \
+                 mock.patch.object(pipeline_autonomo, "select_verified_curiosity", side_effect=fake_select), \
+                 mock.patch.object(pipeline_autonomo, "generate_monetizable_storyboard", side_effect=fake_sb), \
+                 mock.patch.object(pipeline_autonomo, "synthesize_voiceover", side_effect=fake_vo):
+                out_dir = pipeline_autonomo.run_pipeline("AUTO", rank_index=0, register_topic=False)
+
+            self.assertEqual(calls["sb"], 2)
+            meta = json.loads((out_dir / "metadata.json").read_text(encoding="utf-8"))
+            self.assertEqual(meta["topic_id"], "cand_1")
+
+    def test_send_whatsapp_delivery_retries_and_distinguishes_attachment_from_text_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / "PORTADA_TIKTOK_916.jpg").write_bytes(b"jpg")
+            (d / "NOTICIERO_FINAL_62S.mp4").write_bytes(b"x" * 1_200_000)
+            (d / "QC_AUDIT_REPORT.json").write_text(
+                json.dumps({"verdict": "PASS", "score": 100, "errors": []}),
+                encoding="utf-8",
+            )
+
+            class OkResp:
+                status = 200
+                def __enter__(self): return self
+                def __exit__(self, *a): return False
+
+            # 1) Falla transitoria en intento 1, éxito en intento 2 -> True sin fallback de texto
+            with mock.patch("urllib.request.urlopen", side_effect=[urllib.error.URLError("detached"), OkResp()]) as m_open, \
+                 mock.patch.object(whatsapp_monitor, "send_whatsapp") as m_txt:
+                ok = whatsapp_monitor.send_whatsapp_delivery(d, max_retries=2, retry_delay=0.0)
+            self.assertTrue(ok)
+            self.assertEqual(m_open.call_count, 2)
+            m_txt.assert_not_called()
+
+            # 2) Fallo total en /send-delivery -> envía aviso honesto pero retorna False y monitor reintenta luego
+            state = {"active_dir": None, "reported_shots": set(), "reported_final": False}
+            with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("down")), \
+                 mock.patch.object(whatsapp_monitor, "time") as m_time, \
+                 mock.patch.object(whatsapp_monitor, "send_whatsapp", return_value=True) as m_txt2:
+                m_time.sleep = lambda *_: None
+                whatsapp_monitor.scan_delivery_state(d, state, notify=True)
+            self.assertFalse(state["reported_final"])
+            self.assertTrue(state["fallback_notified"])
+            m_txt2.assert_called_once()
+
+            # En el siguiente ciclo cuando el bot revive, entrega el adjunto y marca reported_final=True
+            with mock.patch("urllib.request.urlopen", return_value=OkResp()):
+                whatsapp_monitor.scan_delivery_state(d, state, notify=True)
+            self.assertTrue(state["reported_final"])
+
+    def test_production_lock_blocks_concurrent_run_and_writes_status(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lock_p = Path(tmp) / "prod.lock"
+            status_p = Path(tmp) / "status.json"
+            whatsapp_monitor.write_production_status({"state": "running", "phase": "1/3"}, status_path=status_p)
+            loaded = whatsapp_monitor.read_production_status(status_path=status_p)
+            self.assertEqual(loaded["state"], "running")
+
+            with ejecutar_todo.acquire_production_lock(lock_path=lock_p, enabled=True):
+                with self.assertRaises(ejecutar_todo.ProductionBusyError):
+                    with ejecutar_todo.acquire_production_lock(lock_path=lock_p, enabled=True):
+                        pass
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

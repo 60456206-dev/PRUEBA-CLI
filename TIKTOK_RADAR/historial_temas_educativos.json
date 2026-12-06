@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-06T17:33:17.211067+00:00",
+  "updated_at": "2026-12-06T19:48:58.038598+00:00",
   "produced": [
     {
       "topic_id": "e1_rayo_30000_grados_cuerpo",
@@ -40,6 +40,14 @@
       "source_name": "Earth-Science Reviews",
       "link": "https://doi.org/10.1016/j.earscirev.2022.104072",
       "produced_at": "2026-12-06T17:33:17.211063+00:00"
+    },
+    {
+      "topic_id": "e1_caida_al_dormir_hipnico",
+      "title": "¿Por qué sientes que te caes al vacío justo cuando te estás quedando dormido?",
+      "pillar": "E1_CIENCIA_CUERPO",
+      "source_name": "JOURNAL OF NEU… · 2015",
+      "link": "https://doi.org/10.4103/0976-3147.158797",
+      "produced_at": "2026-12-06T19:48:58.038593+00:00"
     }
   ]
 }

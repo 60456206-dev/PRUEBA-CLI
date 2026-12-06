@@ -485,7 +485,8 @@ def load_used_topics(
     if ed.exists() and ed.is_dir():
         for child in ed.iterdir():
             meta_p = child / "metadata.json"
-            if meta_p.exists():
+            final_mp4 = child / "NOTICIERO_FINAL_62S.mp4"
+            if meta_p.exists() and final_mp4.exists() and final_mp4.stat().st_size > 100_000:
                 try:
                     m = json.loads(meta_p.read_text(encoding="utf-8"))
                     if m.get("topic_id"):
@@ -656,10 +657,12 @@ def infer_pillar_for_topic(topic_text: str, explicit_genre: Optional[str] = None
 def _build_verified_edutainment_item(
     seed: Dict[str, Any],
     fetch_remote: bool = True,
+    editorial_notes: Optional[str] = None,
 ) -> Dict[str, Any]:
     pillar = str(seed.get("pillar") or "E1_CIENCIA_CUERPO")
     p_meta = PILLAR_META.get(pillar, PILLAR_META["E1_CIENCIA_CUERPO"])
     fallback_facts = str(seed.get("verified_fallback_facts") or "").strip()
+    clean_notes = " ".join((editorial_notes or str(seed.get("editorial_notes") or "")).split()).strip()
 
     wiki_chunks: List[str] = []
     canonical_url = str(seed.get("link") or "")
@@ -678,6 +681,13 @@ def _build_verified_edutainment_item(
                 wiki_chunks.append(res_en["extract"])
                 canonical_url = canonical_url or res_en["url"]
                 fetched_ok = True
+        if clean_notes:
+            sup_q = search_wikipedia_for_query(f"{seed.get('title', '')} {clean_notes[:120]}", lang="es")
+            if sup_q and sup_q != seed.get("wiki_es"):
+                sup_res = fetch_wikipedia_verified_extract(sup_q, lang="es", max_chars=1600)
+                if sup_res["ok"]:
+                    wiki_chunks.append(sup_res["extract"])
+                    fetched_ok = True
 
     if fallback_facts:
         combined_text = f"{fallback_facts} {' '.join(wiki_chunks)}".strip()
@@ -730,15 +740,17 @@ def _build_verified_edutainment_item(
 
     world_kind = str(seed.get("world_kind") or p_meta["world_kind"])
     brick_plaque = str(scholar_dossier.get("brick_plaque") or authority.split("·")[0].strip().upper()[:22])
-    if seed.get("reviewed_script"):
+    use_reviewed_script = bool(seed.get("reviewed_script") and not clean_notes)
+    if use_reviewed_script:
         brick_plaque = seed.get("reviewed_authority") or authority
         canonical_url = seed["reviewed_sources"][0]
     return {
         "content_mode": "edutainment_3d_npc",
         "visual_style": "blocky_scholar_cinema",
         "topic_id": t_id,
-        "reviewed_script": seed.get("reviewed_script", ""),
-        "reviewed_sources": seed.get("reviewed_sources", []),
+        "reviewed_script": seed.get("reviewed_script", "") if use_reviewed_script else "",
+        "reviewed_sources": seed.get("reviewed_sources", []) if use_reviewed_script else [],
+        "editorial_notes": clean_notes,
         "pillar": pillar,
         "genre": pillar,
         "genre_label": p_meta["label"],
@@ -773,6 +785,7 @@ def research_manual_curiosity(
     custom_topic: str,
     pillar_hint: Optional[str] = None,
     fetch_remote: bool = True,
+    editorial_notes: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Investiga cualquier tema pedido manualmente por el usuario:
@@ -799,12 +812,16 @@ def research_manual_curiosity(
     if best_seed and best_overlap >= 0.55:
         merged_seed = dict(best_seed)
         merged_seed["title"] = clean_topic if clean_topic.endswith("?") or len(clean_topic) >= 24 else best_seed["title"]
-        if merged_seed["title"] != best_seed["title"]:
+        if merged_seed["title"] != best_seed["title"] or editorial_notes:
             merged_seed.pop("reviewed_script", None)
         merged_seed["topic_id"] = f"manual_{slugify_topic(clean_topic)}"
         if pillar_hint:
             merged_seed["pillar"] = infer_pillar_for_topic(clean_topic, pillar_hint)
-        return _build_verified_edutainment_item(merged_seed, fetch_remote=fetch_remote)
+        return _build_verified_edutainment_item(
+            merged_seed,
+            fetch_remote=fetch_remote,
+            editorial_notes=editorial_notes,
+        )
 
     # 2. Búsqueda abierta verificada en Wikipedia ES -> EN
     pillar = infer_pillar_for_topic(clean_topic, pillar_hint)
@@ -834,7 +851,11 @@ def research_manual_curiosity(
             f"Se explica desde primeros principios físicos, biológicos o históricos comprobables."
         ),
     }
-    return _build_verified_edutainment_item(dynamic_seed, fetch_remote=fetch_remote)
+    return _build_verified_edutainment_item(
+        dynamic_seed,
+        fetch_remote=fetch_remote,
+        editorial_notes=editorial_notes,
+    )
 
 
 def select_verified_curiosity(
@@ -844,6 +865,7 @@ def select_verified_curiosity(
     fetch_remote: bool = True,
     history_path: Optional[Path] = None,
     entregas_dir: Optional[Path] = None,
+    editorial_notes: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Punto de entrada principal del Investigador Educativo Verificado:
@@ -856,6 +878,7 @@ def select_verified_curiosity(
             custom_topic=custom_topic,
             pillar_hint=genre_or_slot,
             fetch_remote=fetch_remote,
+            editorial_notes=editorial_notes,
         )
 
     raw_key = (genre_or_slot or "AUTO").upper().strip()
@@ -896,7 +919,11 @@ def select_verified_curiosity(
     ]
     candidates = fresh if fresh else pool
     chosen_seed = candidates[rank_index % len(candidates)]
-    return _build_verified_edutainment_item(chosen_seed, fetch_remote=fetch_remote)
+    return _build_verified_edutainment_item(
+        chosen_seed,
+        fetch_remote=fetch_remote,
+        editorial_notes=editorial_notes,
+    )
 
 
 def get_daily_4_edutainment_pillars(

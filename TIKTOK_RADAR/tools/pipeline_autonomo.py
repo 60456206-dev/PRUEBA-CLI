@@ -48,7 +48,7 @@ from edutainment_researcher import (
     register_used_topic,
     select_verified_curiosity,
 )
-from scholar_researcher import generate_feynman_sikelpa_script
+from scholar_researcher import ScriptReviewError, generate_feynman_sikelpa_script
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 ENTREGAS_DIR = ROOT_DIR / "entregas"
@@ -86,13 +86,18 @@ if not STYLE_PREFIX_3D_NPC.endswith(". ") and not STYLE_PREFIX_3D_NPC.endswith("
     STYLE_PREFIX_3D_NPC += ". "
 
 
-def generate_edutainment_3d_script(item: Dict[str, Any], genre_label: str) -> str:
+def generate_edutainment_3d_script(
+    item: Dict[str, Any],
+    genre_label: str,
+    editorial_notes: str = "",
+) -> str:
     """
     Genera el guión narrativo infantil respaldado obligatoriamente por estudios de Google Scholar /
     OpenAlex / PubMed (`scholar_dossier`), combinando narrativa vivida estilo @Sikelpa/@Chetitowcc
     con analogías sencillas estilo @shirusekaii (Método Feynman para niños, 218-234 palabras en «tú»).
     """
-    return generate_feynman_sikelpa_script(item, pillar_key=genre_label)
+    notes = editorial_notes or str(item.get("editorial_notes") or "")
+    return generate_feynman_sikelpa_script(item, pillar_key=genre_label, editorial_notes=notes)
 
 
 def score_news(item: Dict[str, Any]) -> float:
@@ -218,9 +223,10 @@ REGLAS DE ESTILO PERUANO COLOQUIAL Y FAMILIARIZACIÓN (MUY IMPORTANTE):
             req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
             with urllib.request.urlopen(req, timeout=25) as resp:
                 data = json.load(resp)
-                return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+                parts = data["candidates"][0]["content"]["parts"]
+                return "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
 
-        for model in ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash"]:
+        for model in ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"]:
             try:
                 text = _call_gemini_script(model, prompt)
                 words = text.split()
@@ -651,6 +657,8 @@ def run_pipeline(
     rank_index: int = 0,
     custom_topic: Optional[str] = None,
     content_mode: Optional[str] = None,
+    editorial_notes: Optional[str] = None,
+    register_topic: bool = True,
 ) -> Path:
     from news_radar import get_daily_4_genres, get_top_news_by_genre
 
@@ -665,18 +673,38 @@ def run_pipeline(
         or (req_mode == "auto" and cfg_mode == "edutainment_3d_npc" and not raw_key.startswith(("G1", "G2", "G3", "G4")))
     )
 
+    storyboard: Optional[Dict[str, Any]] = None
     if use_edutainment_3d:
         mode_desc = f"TEMA MANUAL: '{custom_topic}'" if custom_topic else f"PILAR {raw_key or 'AUTO'} (Sin repetir temas)"
         print(f"1. Investigando curiosidad educativa verificada para animación 3D NPC [{mode_desc}]...", flush=True)
-        top_news = select_verified_curiosity(
-            genre_or_slot=raw_key or "AUTO",
-            rank_index=rank_index,
-            custom_topic=custom_topic,
-            fetch_remote=True,
-        )
-        full_key = top_news.get("pillar") or "E1_CIENCIA_CUERPO"
-        print(f"\n2. Curiosidad verificada seleccionada [{top_news.get('genre_label', full_key)}]:")
-        print(f"   [{top_news['source_name']}] {top_news['title']}")
+        max_topic_candidates = 1 if (custom_topic and custom_topic.strip()) else 3
+        last_script_err: Optional[Exception] = None
+        for cand_offset in range(max_topic_candidates):
+            eff_rank = rank_index + cand_offset
+            top_news = select_verified_curiosity(
+                genre_or_slot=raw_key or "AUTO",
+                rank_index=eff_rank,
+                custom_topic=custom_topic,
+                fetch_remote=True,
+                editorial_notes=editorial_notes,
+            )
+            full_key = top_news.get("pillar") or "E1_CIENCIA_CUERPO"
+            print(f"\n2. Curiosidad verificada seleccionada [{top_news.get('genre_label', full_key)}]:")
+            print(f"   [{top_news['source_name']}] {top_news['title']}")
+            try:
+                storyboard = generate_monetizable_storyboard(top_news)
+                last_script_err = None
+                break
+            except ScriptReviewError as err:
+                last_script_err = err
+                if cand_offset + 1 < max_topic_candidates:
+                    print(
+                        f"[AUTO-HEAL] ⚠️ Candidato rank {eff_rank} no superó validación factual ({err}). "
+                        f"Saltando automáticamente al siguiente tema verificado fresco...",
+                        flush=True,
+                    )
+        if last_script_err is not None or storyboard is None:
+            raise last_script_err or ScriptReviewError("No se pudo generar guion contrastado.")
     else:
         print("1. Escaneando y clasificando noticias con orden cronológico y enfoque especializado...", flush=True)
         genre_map = {
@@ -731,8 +759,7 @@ def run_pipeline(
         print(f"\n2. Noticia seleccionada para [{top_news.get('genre_label', genre_key)}]:")
         print(f"   [{top_news['source_name']}] {top_news['title']}")
         top_news = enrich_news_item(top_news, fetch_remote=True)
-
-    storyboard = generate_monetizable_storyboard(top_news)
+        storyboard = generate_monetizable_storyboard(top_news)
 
     # Derivar sufijo canónico exacto para la carpeta de entrega
     canon = storyboard.get("genre_canonical") or top_news.get("genre_label") or full_key or "AUTONOMO"
@@ -827,6 +854,7 @@ def run_pipeline(
         "brick_plaque": storyboard.get("brick_plaque", ""),
         "scholar_dossier": storyboard.get("scholar_dossier", {}),
         "reviewed_sources": top_news.get("reviewed_sources", []),
+        "editorial_notes": top_news.get("editorial_notes", ""),
         "topic_id": storyboard.get("topic_id", ""),
         "world_kind": storyboard.get("world_kind", ""),
         "npc_suit": storyboard.get("npc_suit", ""),
@@ -860,7 +888,7 @@ def run_pipeline(
         "tiktok_caption": tag_info["tiktok_caption"],
     }, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    if storyboard.get("content_mode") == "edutainment_3d_npc":
+    if register_topic and storyboard.get("content_mode") == "edutainment_3d_npc":
         register_used_topic(top_news)
 
     print("\n4. Paquete de producción completo exportado en:")
@@ -882,6 +910,7 @@ if __name__ == "__main__":
         "SLOT_1", "SLOT_2", "TECH", "CIENCIA"
     ], help="Pilar educativo 3D (E1..E4), slot diario, AUTO o género legado G1..G4")
     parser.add_argument("--topic", type=str, default=None, help="Tema o pregunta educativa manual (ej: '¿Qué pasa si caes en Júpiter?')")
+    parser.add_argument("--editorial-notes", type=str, default=None, help="Instrucciones adicionales de enfoque o contexto pedidas por el usuario")
     parser.add_argument("--mode", type=str, default="auto", choices=["auto", "edutainment_3d", "news_25d"], help="Modo de contenido")
     parser.add_argument("--rank", type=int, default=0, help="Posición del candidato fresco (0 = primero disponible)")
     parser.add_argument("--count", type=int, default=1, help="Número de vídeos a producir en serie")
@@ -924,4 +953,10 @@ if __name__ == "__main__":
             run_pipeline(target_genre, rank_index=r, content_mode=args.mode)
     else:
         target_genre = genre_map.get(args.genre, args.genre) if args.genre else None
-        out = run_pipeline(target_genre, rank_index=args.rank, custom_topic=args.topic, content_mode=args.mode)
+        out = run_pipeline(
+            target_genre,
+            rank_index=args.rank,
+            custom_topic=args.topic,
+            content_mode=args.mode,
+            editorial_notes=args.editorial_notes,
+        )

@@ -253,14 +253,15 @@ REGLAS ESTRICTAS:
 - En MAYÚSCULAS, sobrio, directo y 100% factual: PROHIBIDO inventar fuego, explosiones, muertes o pánico si la noticia no los menciona.
 - Formato de respuesta JSON estricto: ["LINEA 1", "LINEA 2", "LINEA 3"]"""
 
-        for model in ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash"]:
+        for model in ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"]:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
                 body = {"contents": [{"parts": [{"text": prompt}]}]}
                 req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
                 with urllib.request.urlopen(req, timeout=12) as resp:
                     data = json.load(resp)
-                    ans = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+                    parts = data["candidates"][0]["content"]["parts"]
+                    ans = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
                     m = re.search(r'\[\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\]', ans)
                     if m:
                         l1, l2, l3 = m.group(1).strip().upper(), m.group(2).strip().upper(), m.group(3).strip().upper()

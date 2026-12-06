@@ -30,12 +30,15 @@ const {
   resolveChromePath,
   authorizeMessage,
   parseGenerateCommand,
+  classifyWhatsAppIntent,
+  resolveNaturalIntentWithGemini,
 } = require('./bot_helpers');
 const { transcribeAudioBase64 } = require('./audio_transcriber');
 
 const PORT = process.env.PORT || 5050;
 const AUTH_DIR = path.join(os.homedir(), '.wwebjs_auth');
 const OWNER_FILE = path.join(os.homedir(), '.whatsapp_owner.json');
+const STATUS_FILE = path.join(os.homedir(), '.tiktok_radar_status.json');
 const QR_FILE = path.join(__dirname, 'qr_ascii.txt');
 const WORKSPACE_DIR = resolveWorkspaceDir(__dirname);
 const AGY_BIN = path.join(os.homedir(), '.local/bin/agy');
@@ -46,6 +49,9 @@ let ownerWid = null;
 let botWid = null;
 let botLid = null;
 let activeProductionChild = null;
+let activeAgyChild = null;
+let activeRecoveryPromise = null;
+const productionQueue = [];
 const sentMessageIds = new BoundedIdSet(500);
 const processedMsgIds = new BoundedIdSet(500);
 const recentChatBuffer = new RecentConversationBuffer(8, 280);
@@ -113,12 +119,69 @@ function findLatestVideo() {
   return candidates[0];
 }
 
-async function trackAndSend(targetWid, content, options = undefined) {
-  const sent = await client.sendMessage(targetWid, content, options);
-  if (sent && sent.id && sent.id._serialized) {
-    sentMessageIds.add(sent.id._serialized);
+function readProductionStatus() {
+  try {
+    if (fs.existsSync(STATUS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(STATUS_FILE, 'utf8'));
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch (e) {}
+  return {};
+}
+
+function isDetachedFrameError(err) {
+  const msg = String((err && err.message) || err || '');
+  return /detached Frame|Execution context was destroyed|Target closed|Session closed|Protocol error/i.test(msg);
+}
+
+async function recoverWhatsAppClient(reason = 'sesión desconectada') {
+  if (activeRecoveryPromise) {
+    return activeRecoveryPromise;
   }
-  return sent;
+  activeRecoveryPromise = (async () => {
+    console.warn(`[WA-BOT SELF-HEAL] 🔄 Auto-recuperando cliente WhatsApp (${reason})...`);
+    isReady = false;
+    try {
+      await client.destroy();
+    } catch (e) {}
+    cleanStaleChromeLocks(AUTH_DIR);
+    await new Promise((r) => setTimeout(r, 1800));
+    try {
+      await client.initialize();
+    } catch (initErr) {
+      console.error('[WA-BOT SELF-HEAL] Error al reinicializar cliente:', initErr.message);
+    }
+    for (let i = 0; i < 40; i++) {
+      if (isReady) break;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    return isReady;
+  })().finally(() => {
+    activeRecoveryPromise = null;
+  });
+  return activeRecoveryPromise;
+}
+
+async function trackAndSend(targetWid, content, options = undefined) {
+  try {
+    const sent = await client.sendMessage(targetWid, content, options);
+    if (sent && sent.id && sent.id._serialized) {
+      sentMessageIds.add(sent.id._serialized);
+    }
+    return sent;
+  } catch (err) {
+    if (isDetachedFrameError(err)) {
+      const recovered = await recoverWhatsAppClient(err.message);
+      if (recovered) {
+        const retrySent = await client.sendMessage(targetWid, content, options);
+        if (retrySent && retrySent.id && retrySent.id._serialized) {
+          sentMessageIds.add(retrySent.id._serialized);
+        }
+        return retrySent;
+      }
+    }
+    throw err;
+  }
 }
 
 async function sendDeliveryPackage(targetWid, deliveryDir) {
@@ -128,8 +191,13 @@ async function sendDeliveryPackage(targetWid, deliveryDir) {
   }
 
   const qcPath = path.join(deliveryDir, 'QC_AUDIT_REPORT.json');
-  const qc = JSON.parse(fs.readFileSync(qcPath, 'utf8'));
-  if (!['PASS', 'WARN'].includes(qc?.verdict) || qc.errors?.length || qc.critical_failures > 0) {
+  let qc;
+  try {
+    qc = JSON.parse(fs.readFileSync(qcPath, 'utf8'));
+  } catch (e) {
+    throw new Error('Entrega bloqueada: auditoría QC ausente o ilegible.');
+  }
+  if (!qc || typeof qc !== 'object' || !['PASS', 'WARN'].includes(qc.verdict) || qc.errors?.length || qc.critical_failures > 0) {
     throw new Error('Entrega bloqueada por la auditoría del máster.');
   }
 
@@ -229,7 +297,8 @@ async function getProjectCondition() {
       .sort((a, b) => fs.statSync(b.full).mtimeMs - fs.statSync(a.full).mtimeMs);
 
     if (folders.length > 0) {
-      const latest = folders[0];
+      const latestCompleted = folders.find(f => fs.existsSync(path.join(f.full, 'NOTICIERO_FINAL_62S.mp4')));
+      const latest = latestCompleted || folders[0];
       dateFolder = latest.name;
       const shotsDir = path.join(latest.full, 'shots');
       if (fs.existsSync(shotsDir)) {
@@ -286,6 +355,25 @@ async function getProjectCondition() {
   }
 
   const isRunning = await isProductionProcessRunning();
+  const liveStatus = readProductionStatus();
+  let liveBlock = '';
+  if (isRunning && liveStatus.state === 'running') {
+    const elapsedSec = liveStatus.started_epoch
+      ? Math.max(0, Math.round(Date.now() / 1000 - Number(liveStatus.started_epoch)))
+      : 0;
+    const mins = Math.floor(elapsedSec / 60);
+    const secs = elapsedSec % 60;
+    const activeTopic = liveStatus.title || liveStatus.topic || liveStatus.target || 'En curso';
+    liveBlock =
+      `• *Fase en Vivo:* ${liveStatus.phase || 'Procesando'}\n` +
+      `• *Tema en Producción:* _${activeTopic}_\n` +
+      `• *Tiempo Transcurrido:* ${mins}m ${secs}s (estimado total ~7–12 min)\n`;
+  }
+  const queueLine =
+    productionQueue.length > 0
+      ? `• *Cola Autónoma:* ${productionQueue.length} pedido(s) pendiente(s)\n`
+      : '';
+
   const archLine =
     flowPlanned === 0 && totalShotsReady > 0
       ? `${totalShotsReady}/${plannedTotal} escenas 3D WebGL nativas (Remotion Master)`
@@ -295,44 +383,55 @@ async function getProjectCondition() {
 
   return (
     `📊 *CONDICIÓN DEL PROYECTO (TIKTOK RADAR 3D)*\n\n` +
-    `• *Última Entrega:* \`${dateFolder}\`\n` +
-    `• *Noticia Activa:* _${newsTitle}_\n` +
-    `• *Arquitectura Híbrida:* ${archLine}.\n` +
+    `• *Última Entrega Lista:* \`${dateFolder}\`\n` +
+    `• *Último Máster:* _${newsTitle}_\n` +
+    `• *Arquitectura:* ${archLine}.\n` +
     `• *Vídeo Final:* ${hasFinalVideo ? `✅ ENSAMBLADO Y LISTO (${finalVideoSize})` : '⏳ Pendiente de ensamblaje'}\n` +
-    `• *Pipeline en Ejecución:* ${isRunning ? '🚀 ACTIVO EN ESTE MOMENTO' : '💤 En reposo (Listo para generar)'}\n` +
-    `• *Estándar:* >60 s vertical 9:16 (Monetizable en TikTok Creator Rewards).\n\n` +
-    `_Escribe *!video* para recibir el vídeo en este chat o *!generar* para producir uno nuevo._`
+    `• *Motor Autónomo:* ${isRunning ? '🚀 PRODUCIENDO AHORA MISMO' : '💤 Libre (100% autónomo)'}\n` +
+    liveBlock +
+    queueLine +
+    `• *Estándar:* >60 s vertical 9:16 (Documento MP4 sin compresión).\n\n` +
+    `_Pídeme cualquier vídeo en lenguaje natural (ej. "anda generando otro" o "haz un video sobre...") o escribe *!video*._`
   );
 }
 
 function getFailureReport() {
   const logFile = path.join(os.homedir(), 'produccion_radar.log');
+  const liveStatus = readProductionStatus();
   let issues = [];
 
   if (fs.existsSync(logFile)) {
-    const lines = fs.readFileSync(logFile, 'utf8').split('\n').slice(-150);
+    const lines = fs.readFileSync(logFile, 'utf8').split('\n').slice(-120);
     for (const line of lines) {
-      if (/ERROR|Exception|Traceback|Bloqueo de politica|Falló|FAILED/i.test(line)) {
+      if (/ERROR|Exception|Traceback|ScriptReviewError|Falló|FAILED/i.test(line)) {
         issues.push(line.trim());
       }
     }
   }
 
-  if (issues.length === 0) {
+  const lastStatusNote =
+    liveStatus.state === 'failed' && liveStatus.last_error
+      ? `\n• *Última incidencia registrada:* \`${String(liveStatus.last_error).slice(0, 140)}\` (${liveStatus.failed_at || ''})\n`
+      : liveStatus.state === 'completed'
+      ? `\n• *Última ejecución:* ✅ Completada (${liveStatus.qc_verdict || 'PASS'} ${liveStatus.qc_score || 100}/100)\n`
+      : '';
+
+  if (issues.length === 0 && liveStatus.state !== 'failed') {
     return (
       `🛡️ *REPORTE DE ESTABILIDAD Y FALLAS:*\n\n` +
-      `✅ *ESTADO: 100% OPERATIVO Y SIN FALLAS*\n\n` +
-      `• Google Flow: Sesión activa y sin bloqueos vigentes.\n` +
-      `• Render FFmpeg NLE: Todos los planos ensamblados sin errores de decodificación.\n` +
-      `• Escudo de Políticas: Respaldo automático con prompt alternativo activo.\n` +
-      `• Servidor AWS: Procesos y servicios ejecutándose de forma limpia.`
+      `✅ *ESTADO: 100% OPERATIVO Y SIN FALLAS RECIENTES*` +
+      lastStatusNote + `\n` +
+      `• Guion Académico + Feynman: Autorreparación multi-modelo activa.\n` +
+      `• Render 3D WebGL Remotion + Audio -14 LUFS: Operativo.\n` +
+      `• Bot WhatsApp AWS: Auto-recuperación de sesión y cola autónoma activas.`
     );
   } else {
-    const recent = issues.slice(-5).map(i => `⚠️ \`${i.slice(0, 100)}\``).join('\n');
+    const recent = issues.slice(-5).map(i => `⚠️ \`${i.slice(0, 110)}\``).join('\n');
     return (
-      `⚠️ *REPORTE DE INCIDENCIAS ENCONTRADAS:*\n\n` +
-      recent + `\n\n` +
-      `_Nota: Los bloqueos de políticas de Flow se resuelven automáticamente con el prompt de respaldo._`
+      `⚠️ *REGISTRO RECIENTE DE INCIDENCIAS:*\n` +
+      lastStatusNote + `\n` +
+      (recent || '⚠️ Ver detalle en estado reciente.') + `\n\n` +
+      `_El motor cuenta con failover automático de modelos y candidatos._`
     );
   }
 }
@@ -506,10 +605,10 @@ client.on('disconnected', (reason) => {
   }, 5000);
 });
 
-// Watchdog proactivo de salud (revisión periódica cada 60s)
+// Watchdog proactivo de salud (revisión periódica cada 45s + auto-reparación inmediata ante detached frame)
 let watchdogFailCount = 0;
 setInterval(async () => {
-  if (!isReady) return;
+  if (!isReady || activeRecoveryPromise) return;
   try {
     const statePromise = client.getState();
     const timeoutPromise = new Promise((_, rej) => setTimeout(() => rej(new Error('Timeout de estado')), 12000));
@@ -518,26 +617,103 @@ setInterval(async () => {
       watchdogFailCount = 0;
     } else {
       watchdogFailCount++;
-      console.warn(`[WA-BOT WATCHDOG] Estado inusual: ${state} (${watchdogFailCount}/3)`);
+      console.warn(`[WA-BOT WATCHDOG] Estado inusual: ${state} (${watchdogFailCount}/2)`);
     }
   } catch (e) {
-    watchdogFailCount++;
-    console.warn(`[WA-BOT WATCHDOG] Alerta de verificación (${e.message}). Intentos: ${watchdogFailCount}/3`);
+    if (isDetachedFrameError(e)) {
+      watchdogFailCount = 2;
+    } else {
+      watchdogFailCount++;
+    }
+    console.warn(`[WA-BOT WATCHDOG] Alerta de verificación (${e.message}). Intentos: ${watchdogFailCount}/2`);
   }
 
-  if (watchdogFailCount >= 3) {
-    console.error('[WA-BOT WATCHDOG] 🚨 Watchdog detectó sesión congelada. Auto-recuperando cliente...');
+  if (watchdogFailCount >= 2) {
     watchdogFailCount = 0;
-    isReady = false;
-    try { await client.destroy(); } catch (e) {}
-    cleanStaleChromeLocks(AUTH_DIR);
-    setTimeout(() => {
-      client.initialize().catch(err => console.error('[WA-BOT] Error en auto-recuperación:', err));
-    }, 3000);
+    await recoverWhatsAppClient('watchdog detectó frame desprendido o congelado');
   }
-}, 60000);
+}, 45000);
 
-// Cola serializada para consultas a `agy` (evita picos de RAM por concurrencia)
+function launchProductionJob(job) {
+  const { args, modeText, targetChat } = job;
+  const logFd = fs.openSync(path.join(os.homedir(), 'produccion_radar.log'), 'a');
+  let child;
+  try {
+    fs.writeSync(logFd, `\n[${new Date().toISOString()}] Producción autónoma WhatsApp: ${modeText} | args=${JSON.stringify(args)}\n`);
+    child = spawn('python3', ['-u', ...args], {
+      cwd: WORKSPACE_DIR,
+      detached: true,
+      stdio: ['ignore', logFd, logFd],
+    });
+  } finally {
+    fs.closeSync(logFd);
+  }
+
+  activeProductionChild = child;
+  child.on('exit', async (code) => {
+    if (activeProductionChild === child) {
+      activeProductionChild = null;
+    }
+    console.log(`[WA-BOT] Proceso de producción finalizó (code=${code}). Cola restante: ${productionQueue.length}`);
+    if (productionQueue.length > 0) {
+      const nextJob = productionQueue.shift();
+      try {
+        await trackAndSend(
+          nextJob.targetChat,
+          `🤖 🚀 *Iniciando siguiente pedido en cola...*\n🎯 *Objetivo:* ${nextJob.modeText}\n_Te enviaré la Portada 9:16 + MP4 nativo al terminar._`
+        );
+      } catch (e) {}
+      launchProductionJob(nextJob);
+    }
+  });
+  child.on('error', async (error) => {
+    if (activeProductionChild === child) {
+      activeProductionChild = null;
+    }
+    console.error('[WA-BOT] Error iniciando producción:', error.message);
+    if (targetChat) {
+      try {
+        await trackAndSend(targetChat, `🤖 ⚠️ No pude iniciar el proceso de producción: ${error.message}`);
+      } catch (e) {}
+    }
+  });
+  child.unref();
+}
+
+async function enqueueOrStartProduction({ msg, targetChat, args, modeText }) {
+  const alreadyRunning = await isProductionProcessRunning();
+  if (alreadyRunning) {
+    if (productionQueue.length >= 3) {
+      await safeReply(
+        msg,
+        '🤖 ⏳ Ya hay una producción en marcha y 3 pedidos en cola. Espera a que avance o escribe *!parar* para limpiar.',
+        targetChat
+      );
+      return;
+    }
+    productionQueue.push({ args, modeText, targetChat });
+    const liveStatus = readProductionStatus();
+    const currentPhase = liveStatus.phase ? `\n🔄 *En curso ahora:* ${liveStatus.phase}` : '';
+    await safeReply(
+      msg,
+      `🤖 🗂️ *Pedido guardado en cola autónoma (#${productionQueue.length})*\n` +
+      `🎯 *Siguiente vídeo:* ${modeText}` +
+      currentPhase +
+      `\n_Apenas termine el render actual, arrancaré este automáticamente y te lo enviaré por aquí._`,
+      targetChat
+    );
+    return;
+  }
+
+  await safeReply(
+    msg,
+    `🤖 🚀 *Iniciando producción 100% autónoma en AWS...*\n🎯 *Objetivo:* ${modeText}.\n_El motor investigará fuentes, validará el guion, grabará voz Puck, renderizará en 3D y te enviará la Portada + Documento MP4 aquí._`,
+    targetChat
+  );
+  launchProductionJob({ args, modeText, targetChat });
+}
+
+// Cola serializada para consultas abiertas a `agy`
 function runNextAgyTask() {
   if (agyRunning || agyQueue.length === 0) return;
   const task = agyQueue.shift();
@@ -551,6 +727,7 @@ function runNextAgyTask() {
     cwd: WORKSPACE_DIR,
     stdio: ['ignore', 'pipe', 'pipe']
   });
+  activeAgyChild = child;
 
   let stdout = '';
   let stderr = '';
@@ -568,22 +745,24 @@ function runNextAgyTask() {
 
   child.on('error', async (spawnErr) => {
     clearTimeout(timeoutId);
+    if (activeAgyChild === child) activeAgyChild = null;
     agyRunning = false;
-    await safeReply(msg, `🤖 ⚠️ No se pudo iniciar agente en AWS: ${spawnErr.message}`, targetChat);
+    await safeReply(msg, `🤖 ⚠️ No se pudo iniciar asistente auxiliar en AWS: ${spawnErr.message}`, targetChat);
     runNextAgyTask();
   });
 
   child.on('close', async (code) => {
     clearTimeout(timeoutId);
+    if (activeAgyChild === child) activeAgyChild = null;
     try {
       const strippedOut = stdout.replace(/\x1B\[[0-9;]*[A-Za-z]/g, '').trim();
       if (code !== 0 && !strippedOut) {
         const reason = timedOut
-          ? 'La tarea superó los 4 minutos límite en modo consulta. Si quieres lanzar render completo usa *!generar*.'
+          ? 'La consulta superó el tiempo límite. Para producir vídeos pídeme directo "genera otro video" o usa *!generar*.'
           : (stderr || `Error código ${code}`).slice(-250);
-        await safeReply(msg, `🤖 ⚠️ Aviso ejecutando consulta en AWS:\n${reason}`, targetChat);
+        await safeReply(msg, `🤖 ⚠️ Aviso en consulta:\n${reason}`, targetChat);
       } else {
-        const cleanOutput = strippedOut || 'El agente completó la consulta sin texto adicional.';
+        const cleanOutput = strippedOut || 'Consulta completada.';
         recentChatBuffer.addTurn('assistant', cleanOutput);
         await safeReply(msg, `🤖 *Antigravity AWS:*\n\n${cleanOutput}`, targetChat);
       }
@@ -667,25 +846,49 @@ client.on('message_create', async (msg) => {
       }
     }
 
-    const lower = body.toLowerCase();
+    const historySnapshot = recentChatBuffer.formatContext();
+    let classified = classifyWhatsAppIntent(body);
 
-    // COMANDO 1: ENVIAR VÍDEO CON PORTADA Y HASHTAGS (!video / video / mandame el video)
-    if (
-      lower === '!video' ||
-      lower === 'video' ||
-      lower.includes('enviar video') ||
-      lower.includes('mandame el video') ||
-      lower.includes('pasame el video') ||
-      lower.includes('ultimo video')
-    ) {
+    // Si es un mensaje natural o con errores de tipeo que apunta a producción/consulta,
+    // resolver primero con Gemini NLU directo (~0.8s, 100% autónomo sin depender de `agy`).
+    if (classified.intent === 'nlu_candidate' || classified.intent === 'chat_or_nlu') {
+      const nlu = await resolveNaturalIntentWithGemini(body, historySnapshot, WORKSPACE_DIR);
+      if (nlu) {
+        console.log(`[WA-BOT NLU] Intención resuelta (${nlu.model}): ${nlu.intent}${nlu.topic ? ` | topic="${nlu.topic}"` : ''}`);
+        if (nlu.intent === 'generate_auto') {
+          classified = { intent: 'generate', command: parseGenerateCommand(body) };
+        } else if (nlu.intent === 'generate_topic' && nlu.topic) {
+          classified = {
+            intent: 'generate',
+            command: parseGenerateCommand('', {
+              topic: nlu.topic,
+              editorialNotes: nlu.editorialNotes,
+              pillar: nlu.pillar,
+            }),
+          };
+        } else if (['send_video', 'project_condition', 'failure_report', 'server_status', 'stop'].includes(nlu.intent)) {
+          classified = { intent: nlu.intent };
+        } else if (nlu.intent === 'chat' && nlu.directReply) {
+          recentChatBuffer.addTurn('user', body);
+          recentChatBuffer.addTurn('assistant', nlu.directReply);
+          await safeReply(msg, `🤖 ${nlu.directReply}`, targetChat);
+          return;
+        }
+      }
+    }
+
+    recentChatBuffer.addTurn('user', body);
+
+    // ACCIÓN 1: ENVIAR ÚLTIMO VÍDEO APROBADO (!video / mandame el video)
+    if (classified.intent === 'send_video') {
       const vid = findLatestVideo();
       if (!vid) {
-        await safeReply(msg, '🤖 Aún no hay vídeos en `entregas/`. Escribe *!generar* para producir uno.', targetChat);
+        await safeReply(msg, '🤖 Aún no hay vídeos en `entregas/`. Escribe *!generar* o pídeme un tema para producir uno.', targetChat);
         return;
       }
       const deliveryDir = path.dirname(vid.path);
       const sizeMb = (vid.size / (1024 * 1024)).toFixed(1);
-      await safeReply(msg, `🤖 📤 *Preparando paquete completo para TikTok:* Portada 9:16 + Vídeo (${sizeMb} MB) + Hashtags...`, targetChat);
+      await safeReply(msg, `🤖 📤 *Preparando paquete completo para TikTok:* Portada 9:16 + Documento MP4 (${sizeMb} MB) + Hashtags...`, targetChat);
       try {
         await sendDeliveryPackage(targetChat, deliveryDir);
       } catch (e) {
@@ -695,44 +898,22 @@ client.on('message_create', async (msg) => {
       return;
     }
 
-    // COMANDO 2: CONDICIÓN DEL PROYECTO (!condicion / !proyecto / condicion / proyecto / como va)
-    if (
-      lower === '!condicion' ||
-      lower === '!proyecto' ||
-      lower === '!avance' ||
-      lower === 'condicion' ||
-      lower === 'proyecto' ||
-      lower.includes('como va el proyecto') ||
-      lower.includes('estado del proyecto')
-    ) {
+    // ACCIÓN 2: CONDICIÓN Y PROGRESO EN VIVO (!condicion / cuanto falta / como va)
+    if (classified.intent === 'project_condition') {
       const report = await getProjectCondition();
       await safeReply(msg, report, targetChat);
       return;
     }
 
-    // COMANDO 3: REPORTE DE FALLAS (!fallas / !errores / !reporte / fallas / errores)
-    if (
-      lower === '!fallas' ||
-      lower === '!errores' ||
-      lower === '!reporte' ||
-      lower === 'fallas' ||
-      lower === 'errores' ||
-      lower.includes('reporte de fallas') ||
-      lower.includes('hubo fallas')
-    ) {
+    // ACCIÓN 3: REPORTE DE FALLAS (!fallas / !errores)
+    if (classified.intent === 'failure_report') {
       const failureReport = getFailureReport();
       await safeReply(msg, failureReport, targetChat);
       return;
     }
 
-    // COMANDO 4: ESTADO DEL SERVIDOR AWS (!estado / estado / servidor / ram / cpu)
-    if (
-      lower === '!estado' ||
-      lower === '!servidor' ||
-      lower === 'estado' ||
-      lower === 'servidor' ||
-      lower.includes('estado del servidor')
-    ) {
+    // ACCIÓN 4: ESTADO DEL SERVIDOR AWS (!estado / servidor)
+    if (classified.intent === 'server_status') {
       exec('uptime && free -h && df -h /', async (err, stdout) => {
         const text = stdout || 'No se pudo obtener información del sistema.';
         await safeReply(msg, `🤖 *ESTADO DEL SERVIDOR AWS:*\n\`\`\`\n${text}\n\`\`\``, targetChat);
@@ -740,48 +921,22 @@ client.on('message_create', async (msg) => {
       return;
     }
 
-    // COMANDO 5: INICIAR PRODUCCIÓN (!generar / !generar todos / !generar slot 1 / !generar 5 g3)
-    if (
-      lower.startsWith('!generar') ||
-      lower.includes('generar noticiero') ||
-      lower.includes('iniciar produccion')
-    ) {
-      const alreadyRunning = await isProductionProcessRunning();
-      if (alreadyRunning) {
-        await safeReply(msg, '🤖 ⏳ Ya hay una producción ejecutándose en este momento. Espera a que termine o envía *!parar*.', targetChat);
-        return;
-      }
-
-      const { args, modeText } = parseGenerateCommand(body);
-
-      await safeReply(msg, `🤖 🚀 *Iniciando producción autónoma en AWS...*\n🎯 *Objetivo:* ${modeText}.\n_El servidor trabaja de forma autónoma y te enviará el paquete final aquí._`, targetChat);
-      const logFd = fs.openSync(path.join(os.homedir(), 'produccion_radar.log'), 'a');
-      let child;
-      try {
-        fs.writeSync(logFd, `\n[${new Date().toISOString()}] Producción solicitada por WhatsApp: ${modeText}\n`);
-        child = spawn('python3', ['-u', ...args], {
-          cwd: WORKSPACE_DIR,
-          detached: true,
-          stdio: ['ignore', logFd, logFd],
-        });
-      } finally {
-        fs.closeSync(logFd);
-      }
-      activeProductionChild = child;
-      child.on('exit', () => {
-        if (activeProductionChild === child) activeProductionChild = null;
-      });
-      child.on('error', async (error) => {
-        if (activeProductionChild === child) activeProductionChild = null;
-        console.error('[WA-BOT] Error iniciando producción:', error.message);
-        await safeReply(msg, '🤖 No pude iniciar la producción en AWS.', targetChat);
-      });
-      child.unref();
+    // ACCIÓN 5: PRODUCCIÓN AUTÓNOMA / COLA INTELIGENTE (!generar o lenguaje natural)
+    if (classified.intent === 'generate' && classified.command) {
+      const { args, modeText } = classified.command;
+      await enqueueOrStartProduction({ msg, targetChat, args, modeText });
       return;
     }
 
-    // COMANDO 6: DETENER PRODUCCIÓN (!parar)
-    if (lower === '!parar' || lower === 'detener' || lower === 'cancelar') {
+    // ACCIÓN 6: DETENER PRODUCCIÓN Y VACIAR COLA (!parar / cancela lo que estés haciendo)
+    if (classified.intent === 'stop') {
+      const clearedQueue = productionQueue.length;
+      productionQueue.length = 0;
+      agyQueue.length = 0;
+      if (activeAgyChild) {
+        try { activeAgyChild.kill('SIGTERM'); } catch (e) {}
+        activeAgyChild = null;
+      }
       if (activeProductionChild) {
         try {
           process.kill(-activeProductionChild.pid, 'SIGTERM');
@@ -790,35 +945,34 @@ client.on('message_create', async (msg) => {
         }
         activeProductionChild = null;
       }
-      exec('pkill -f "ejecutar_todo\\.py|pipeline_autonomo\\.py|flow_generator\\.py|ensamblador_final\\.py" || true', async () => {
-        await safeReply(msg, '🤖 🛑 Se ha enviado la orden de detener cualquier producción en curso.', targetChat);
+      exec('pkill -f "ejecutar_todo\\.py|pipeline_autonomo\\.py|flow_generator\\.py|ensamblador_final\\.py|render_batch\\.mjs" || true', async () => {
+        const extra = clearedQueue > 0 ? ` Se vaciaron ${clearedQueue} pedido(s) en cola.` : '';
+        await safeReply(msg, `🤖 🛑 Se detuvo cualquier producción o tarea en curso.${extra}`, targetChat);
       });
       return;
     }
 
-    // COMANDO 7: AYUDA / MENÚ
-    if (lower === '!ayuda' || lower === 'ayuda' || lower === 'help' || lower === 'menu') {
+    // ACCIÓN 7: AYUDA / MENÚ
+    if (classified.intent === 'help') {
       const helpText =
-        `🤖 *COMANDOS DISPONIBLES EN TU AGENTE ANTIGRAVITY AWS:*\n\n` +
-        `• *!video* o *video*: Te envío el último vídeo MP4 generado al chat.\n` +
-        `• *!condicion* o *proyecto*: Revisa el avance del noticiero y estado.\n` +
-        `• *!fallas* o *errores*: Auditoría de fallas o confirmación de estabilidad.\n` +
-        `• *!estado* o *servidor*: Métricas en vivo (CPU, RAM, Disco) de AWS.\n` +
-        `• *!generar* (*slot 1*, *slot 2*, *g1..g4*, *todos*): Arranca producción en AWS.\n` +
-        `• *!parar*: Detiene los procesos de render en curso.\n\n` +
-        `_O pregúntame lo que quieras con lenguaje natural y Antigravity te responderá._`;
+        `🤖 *MOTOR AUTÓNOMO TIKTOK RADAR 3D (AWS):*\n\n` +
+        `• *Lenguaje natural*: _"anda generando otro"_, _"haz un video sobre por qué brilla un reactor nuclear"_, _"haz una versión de Pompeya explicando dónde queda"_.\n` +
+        `• *!generar* (*e1..e4*, *slot 1*, *todos*): Arranca o encola producción en AWS.\n` +
+        `• *!condicion* o _"cuánto falta"_: Fase exacta en vivo, tema activo y cola.\n` +
+        `• *!video*: Reenvía el último máster MP4 aprobado como documento sin compresión.\n` +
+        `• *!fallas*: Estado de salud e incidencias recientes.\n` +
+        `• *!estado*: CPU, RAM y disco en AWS.\n` +
+        `• *!parar* o _"cancela"_: Detiene el render activo y limpia la cola.`;
       await safeReply(msg, helpText, targetChat);
       return;
     }
 
-    // CUALQUIER OTRA CONSULTA -> Encolar consulta a Antigravity (`agy`) con memoria corta del chat
+    // CONSULTAS TÉCNICAS PROFUNDAS DEL SERVIDOR -> Respaldo opcional en `agy`
     if (agyQueue.length >= 3) {
-      await safeReply(msg, '🤖 ⏳ Cola de consultas llena (máx. 3). Espera unos segundos a que responda las anteriores.', targetChat);
+      await safeReply(msg, '🤖 ⏳ Cola de consultas llena (máx. 3). Espera unos segundos.', targetChat);
       return;
     }
-    const historySnapshot = recentChatBuffer.formatContext();
-    recentChatBuffer.addTurn('user', body);
-    await safeReply(msg, '🤖 *Antigravity pensando en AWS...* ⏳', targetChat);
+    await safeReply(msg, '🤖 *Revisando en el servidor AWS...* ⏳', targetChat);
     agyQueue.push({ msg, targetChat, cleanBody: body, historySnapshot });
     runNextAgyTask();
   } catch (globalErr) {

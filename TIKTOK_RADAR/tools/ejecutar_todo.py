@@ -12,22 +12,60 @@ Ejecuta de principio a fin las 3 fases en el servidor AWS:
 
 import argparse
 import asyncio
+from contextlib import contextmanager
+from datetime import datetime, timezone
+import fcntl
 import json
+import os
 import sys
+import time
 from pathlib import Path
-from typing import Optional
+from typing import Iterator, Optional
 
 sys.path.append(str(Path(__file__).parent))
+from edutainment_researcher import register_used_topic
 from pipeline_autonomo import run_pipeline
 from ensamblador_final import assemble_final_video, get_latest_delivery_dir
-from whatsapp_monitor import read_qc_summary as _read_qc_summary
+from whatsapp_monitor import read_qc_summary as _read_qc_summary, write_production_status
+
+LOCK_FILE = Path(os.environ.get("TIKTOK_RADAR_LOCK_FILE", "/tmp/tiktok_radar_production.lock"))
 
 
-def _dispatch_whatsapp_outcome(delivery_dir: Path, send_whatsapp_flag: bool, qc_summary: dict) -> None:
-    """Envía la entrega final a WhatsApp o bloquea con alerta si QC marcó FAIL."""
+class ProductionBusyError(RuntimeError):
+    """Ya existe un proceso maestro de producción en ejecución."""
+
+
+@contextmanager
+def acquire_production_lock(lock_path: Path = LOCK_FILE, enabled: bool = True) -> Iterator[None]:
+    """Garantiza exclusión mutua real entre ejecuciones concurrentes de CLI/WhatsApp/Cron."""
+    if not enabled:
+        yield
+        return
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    fh = lock_path.open("a+", encoding="utf-8")
+    try:
+        try:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise ProductionBusyError("Ya hay una producción activa ejecutándose en este servidor.") from exc
+        fh.seek(0)
+        fh.truncate()
+        fh.write(f"{os.getpid()} {datetime.now(timezone.utc).isoformat()}\n")
+        fh.flush()
+        yield
+    finally:
+        try:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+        except OSError:
+            pass
+        fh.close()
+
+
+def _dispatch_whatsapp_outcome(delivery_dir: Path, send_whatsapp_flag: bool, qc_summary: dict) -> bool:
+    """Envía la entrega final a WhatsApp o bloquea con alerta si QC marcó FAIL. Devuelve True si se envió el MP4."""
     if not send_whatsapp_flag:
         print("[WHATSAPP] Envío automático omitido por bandera --no-whatsapp.")
-        return
+        return False
     try:
         from whatsapp_monitor import send_whatsapp as notify_whatsapp_text, send_whatsapp_delivery
 
@@ -42,12 +80,13 @@ def _dispatch_whatsapp_outcome(delivery_dir: Path, send_whatsapp_flag: bool, qc_
             )
             print("[WHATSAPP] QC en FAIL: enviando alerta de bloqueo en lugar del paquete final...")
             notify_whatsapp_text(alert_msg)
-            return
+            return False
 
         print("[WHATSAPP] Enviando paquete completo a WhatsApp (Portada 9:16 + Vídeo + Hashtags)...")
-        send_whatsapp_delivery(delivery_dir)
+        return bool(send_whatsapp_delivery(delivery_dir))
     except Exception as e:
         print(f"[WHATSAPP] Aviso al enviar entrega a WhatsApp: {e}")
+        return False
 
 
 def produce_single_genre(
@@ -58,38 +97,65 @@ def produce_single_genre(
     send_whatsapp: bool = True,
     custom_topic: Optional[str] = None,
     content_mode: str = "auto",
+    editorial_notes: Optional[str] = None,
 ) -> Path:
+    started_ts = time.time()
+    started_iso = datetime.now(timezone.utc).isoformat()
+    target_desc = f"TEMA: {custom_topic}" if custom_topic else f"{genre_key or 'AUTOMÁTICO'} | Rank {rank_index}"
+
+    write_production_status({
+        "state": "running",
+        "phase": "1/3 Investigación académica, guion contrastado y voz Puck",
+        "target": target_desc,
+        "topic": custom_topic or "",
+        "editorial_notes": editorial_notes or "",
+        "started_at": started_iso,
+        "started_epoch": round(started_ts, 2),
+        "delivery_dir": custom_dir or "",
+        "last_error": "",
+    })
+
     if custom_dir:
         delivery_dir = get_latest_delivery_dir(custom_dir)
         print(f"[FASE 1] Reutilizando paquete existente en: {delivery_dir}\n")
     else:
-        target_desc = f"TEMA: {custom_topic}" if custom_topic else f"{genre_key or 'AUTOMÁTICO'} | Rank {rank_index}"
         print(f"[FASE 1] Ejecutando Investigador Verificado + Guión + Voz Gemini TTS ({target_desc})...")
         delivery_dir = run_pipeline(
             genre_key,
             rank_index=rank_index,
             custom_topic=custom_topic,
             content_mode=content_mode,
+            editorial_notes=editorial_notes,
+            register_topic=False,
         )
         print("")
 
+    meta_obj: dict = {}
+    meta_path = delivery_dir / "metadata.json"
+    if meta_path.exists():
+        try:
+            meta_obj = json.loads(meta_path.read_text(encoding="utf-8"))
+        except Exception:
+            meta_obj = {}
+
+    active_title = str(meta_obj.get("title") or custom_topic or delivery_dir.name)
     needs_flow = not skip_flow
-    if needs_flow:
-        meta_path = delivery_dir / "metadata.json"
-        if meta_path.exists():
-            try:
-                meta_obj = json.loads(meta_path.read_text(encoding="utf-8"))
-                shots_list = meta_obj.get("shots") or []
-                if shots_list and not any(s.get("render_mode") == "flow" for s in shots_list):
-                    needs_flow = False
-                    print(
-                        "[FASE 2] Modo 3D WebGL Nativo (BlockyScholarStage): "
-                        "0 planos Flow requeridos, pasando directo al render Remotion Master.\n"
-                    )
-            except Exception:
-                pass
+    if needs_flow and meta_obj:
+        shots_list = meta_obj.get("shots") or []
+        if shots_list and not any(s.get("render_mode") == "flow" for s in shots_list):
+            needs_flow = False
+            print(
+                "[FASE 2] Modo 3D WebGL Nativo (BlockyScholarStage): "
+                "0 planos Flow requeridos, pasando directo al render Remotion Master.\n"
+            )
 
     if needs_flow:
+        write_production_status({
+            "state": "running",
+            "phase": "2/3 Generando planos cinemáticos en Google Flow",
+            "title": active_title,
+            "delivery_dir": str(delivery_dir),
+        })
         print("[FASE 2] Iniciando Inyector Autónomo Google Flow Modo Híbrido (8 Planos Flow + 5 Remotion/HUD)...")
         from flow_generator import run_flow_generator
         flow_ok = asyncio.run(run_flow_generator(delivery_dir))
@@ -101,6 +167,12 @@ def produce_single_genre(
     elif skip_flow:
         print("[FASE 2] Omitida por bandera --skip-flow.\n")
 
+    write_production_status({
+        "state": "running",
+        "phase": "3/3 Renderizando máster 3D WebGL Remotion + mezcla -14 LUFS + QC",
+        "title": active_title,
+        "delivery_dir": str(delivery_dir),
+    })
     print("[FASE 3] Ejecutando Ensamblador Algorítmico NLE (Remotion + Vector HUD + Transiciones + Subtítulos Kinetic + Audio -14.0 LUFS)...")
     final_mp4 = assemble_final_video(delivery_dir)
     print(f"✅ VÍDEO COMPLETADO: {final_mp4}\n")
@@ -111,9 +183,40 @@ def produce_single_genre(
         print(f"⚠️ [QC] Entrega bloqueada: {qc_summary['verdict']}. Revisa {qc_path}.")
     else:
         print(f"✅ [QC] Auditoría final: {qc_summary['verdict']} (Score: {qc_summary['score']}/100)")
+        if not custom_dir and meta_obj.get("content_mode") == "edutainment_3d_npc":
+            register_used_topic({
+                "topic_id": meta_obj.get("topic_id") or "",
+                "title": active_title,
+                "pillar": meta_obj.get("genre") or genre_key or "E1_CIENCIA_CUERPO",
+                "source_name": meta_obj.get("source") or "",
+                "link": meta_obj.get("url") or "",
+            })
+
+    write_production_status({
+        "state": "running",
+        "phase": "Enviando paquete final (Portada 9:16 + MP4 documento) a WhatsApp",
+        "title": active_title,
+        "delivery_dir": str(delivery_dir),
+        "qc_verdict": qc_summary.get("verdict", ""),
+        "qc_score": qc_summary.get("score", 0),
+    })
 
     # Notificar y enviar a WhatsApp automáticamente (Portada 9:16 + Vídeo + Hashtags) o bloquear si QC falló
-    _dispatch_whatsapp_outcome(delivery_dir, send_whatsapp, qc_summary)
+    attachment_sent = _dispatch_whatsapp_outcome(delivery_dir, send_whatsapp, qc_summary)
+
+    write_production_status({
+        "state": "completed" if not qc_summary["failed"] else "blocked_qc",
+        "phase": "Completado" if not qc_summary["failed"] else f"Bloqueado por QC ({qc_summary.get('verdict')})",
+        "title": active_title,
+        "delivery_dir": str(delivery_dir),
+        "final_mp4": str(final_mp4),
+        "qc_verdict": qc_summary.get("verdict", ""),
+        "qc_score": qc_summary.get("score", 0),
+        "whatsapp_attachment_sent": bool(attachment_sent),
+        "elapsed_sec": round(time.time() - started_ts, 1),
+        "completed_at": datetime.now(timezone.utc).isoformat(),
+        "last_error": "; ".join(str(e) for e in (qc_summary.get("errors") or [])[:3]) if qc_summary["failed"] else "",
+    })
 
     return final_mp4
 
@@ -124,6 +227,8 @@ def main():
     parser.add_argument("--no-whatsapp", action="store_true", help="Omitir envío automático de paquete por WhatsApp")
     parser.add_argument("--dir", type=str, default=None, help="Usar carpeta de entrega existente en vez de crear nueva")
     parser.add_argument("--topic", type=str, default=None, help="Tema o pregunta educativa manual (ej: '¿Qué pasa si caes en Júpiter?')")
+    parser.add_argument("--editorial-notes", type=str, default=None, help="Instrucciones adicionales del usuario para el enfoque del guion")
+    parser.add_argument("--no-lock", action="store_true", help="Omitir cerrojo exclusivo de instancia única")
     parser.add_argument("--mode", type=str, default="auto", choices=["auto", "edutainment_3d", "news_25d"], help="Modo de contenido")
     parser.add_argument("--genre", type=str, default=None, choices=[
         "E1_CIENCIA_CUERPO", "E2_HISTORIA_SUPERVIVENCIA",
@@ -143,11 +248,23 @@ def main():
     try:
         _run_production(args)
     except Exception as error:
+        if not isinstance(error, ProductionBusyError):
+            write_production_status({
+                "state": "failed",
+                "phase": "Detenido por incidencia",
+                "last_error": f"{type(error).__name__}: {error}",
+                "failed_at": datetime.now(timezone.utc).isoformat(),
+            })
         if not args.no_whatsapp:
             try:
                 from whatsapp_monitor import send_whatsapp
                 from scholar_researcher import ScriptReviewError
-                reason = str(error) if isinstance(error, ScriptReviewError) else f"Error de producción ({type(error).__name__})."
+                if isinstance(error, ProductionBusyError):
+                    reason = str(error)
+                elif isinstance(error, ScriptReviewError):
+                    reason = str(error)
+                else:
+                    reason = f"Error de producción ({type(error).__name__}: {str(error)[:140]})."
                 send_whatsapp(f"⚠️ TikTok Radar detuvo la producción. {reason} Consulta el registro con !fallas.")
             except Exception as notify_error:
                 print(f"[WHATSAPP] Falló el aviso de producción detenida: {type(notify_error).__name__}", flush=True)
@@ -155,6 +272,11 @@ def main():
 
 
 def _run_production(args):
+    with acquire_production_lock(enabled=not getattr(args, "no_lock", False)):
+        _run_production_unlocked(args)
+
+
+def _run_production_unlocked(args):
     print("======================================================================")
     print("🚀 INICIANDO FÁBRICA AUTÓNOMA EDUTAINMENT 3D NPC (TIKTOK RADAR >60s)")
     print("======================================================================\n")
@@ -227,6 +349,7 @@ def _run_production(args):
             send_whatsapp=not args.no_whatsapp,
             custom_topic=args.topic,
             content_mode=args.mode,
+            editorial_notes=getattr(args, "editorial_notes", None),
         )
         print("======================================================================")
         print(f"🎉 PRODUCCIÓN FINALIZADA CON ÉXITO: {final_mp4}")

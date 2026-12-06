@@ -80,7 +80,10 @@ HIGHLIGHT_CYAN = {
 
 
 def log(msg: str) -> None:
-    print(f"[NLE-ENSAMBLADOR] {msg}", flush=True)
+    try:
+        print(f"[NLE-ENSAMBLADOR] {msg}", flush=True)
+    except BrokenPipeError:
+        pass
 
 
 def get_latest_delivery_dir(custom_dir: Optional[str] = None) -> Path:
@@ -1541,7 +1544,7 @@ def _render_two_pass_loudnorm(
     """
     pass1_fc = ";".join([
         *fc_parts,
-        f"{raw_label}loudnorm=I=-14.0:TP=-1.1:LRA=7:print_format=json[aout]",
+        f"{raw_label}loudnorm=I=-14.0:TP=-1.5:LRA=7:print_format=json[aout]",
     ])
     cmd_p1 = [
         "ffmpeg", "-y",
@@ -1564,13 +1567,13 @@ def _render_two_pass_loudnorm(
 
     if measured:
         ln_filter = (
-            f"{raw_label}loudnorm=I=-14.0:TP=-1.1:LRA=7:"
+            f"{raw_label}loudnorm=I=-14.0:TP=-1.5:LRA=7:"
             f"measured_I={measured['input_i']}:measured_TP={measured['input_tp']}:"
             f"measured_LRA={measured['input_lra']}:measured_thresh={measured['input_thresh']}:"
             f"offset={measured['target_offset']}:linear=true:print_format=summary[aout]"
         )
     else:
-        ln_filter = f"{raw_label}loudnorm=I=-14.0:TP=-1.1:LRA=7[aout]"
+        ln_filter = f"{raw_label}loudnorm=I=-14.0:TP=-1.5:LRA=7[aout]"
 
     pass2_fc = ";".join([*fc_parts, ln_filter])
     cmd_p2 = [
@@ -2408,18 +2411,45 @@ def assemble_final_video(
             log(f"3/4 [CACHÉ] Máster Remotion (`TikTokRadarMaster`) sin cambios; reutilizando {final_mp4.name}.")
             rendered_master_via_remotion = True
         else:
-            log(
-                f"3/4 [REMOTION-MASTER] Renderizando episodio completo ({len(aligned_beats)} beats + "
-                f"{len(caption_bursts)} ráfagas cinéticas) en 1 sola pasada nativa React/Remotion..."
-            )
-            remotion_ok = render_remotion_master_episode(
-                output_mp4=remotion_visual_mp4,
-                master_props=master_props,
-                concurrency=2,
-                crf=15,
-                timeout_sec=10800,
-                image_format="png",
-            )
+            vis_manifest_path = work_dir / "remotion_visual_manifest.json"
+            reuse_visual_only = False
+            if (
+                not force_rebuild
+                and remotion_visual_mp4.exists()
+                and remotion_visual_mp4.stat().st_size > 100_000
+                and vis_manifest_path.exists()
+            ):
+                try:
+                    reuse_visual_only = (
+                        json.loads(vis_manifest_path.read_text(encoding="utf-8")).get("hash") == remotion_master_hash
+                    )
+                except Exception:
+                    reuse_visual_only = False
+
+            if reuse_visual_only:
+                log("3/4 [CACHÉ] Vídeo visual Remotion sin cambios; pasando directo a muxeado sin pérdida...")
+                remotion_ok = True
+            else:
+                log(
+                    f"3/4 [REMOTION-MASTER] Renderizando episodio completo ({len(aligned_beats)} beats + "
+                    f"{len(caption_bursts)} ráfagas cinéticas) en 1 sola pasada nativa React/Remotion..."
+                )
+                remotion_ok = render_remotion_master_episode(
+                    output_mp4=remotion_visual_mp4,
+                    master_props=master_props,
+                    concurrency=2,
+                    crf=15,
+                    timeout_sec=10800,
+                    image_format="png",
+                )
+                if remotion_ok and remotion_visual_mp4.exists() and remotion_visual_mp4.stat().st_size > 50_000:
+                    try:
+                        vis_manifest_path.write_text(
+                            json.dumps({"hash": remotion_master_hash}, indent=2),
+                            encoding="utf-8",
+                        )
+                    except Exception:
+                        pass
             if remotion_ok and remotion_visual_mp4.exists() and remotion_visual_mp4.stat().st_size > 50_000:
                 log("4/4 [MUX] Uniendo vídeo maestro Remotion + audio -14.0 LUFS sin recodificar (-c:v copy -c:a copy)...")
                 cmd_mux = [

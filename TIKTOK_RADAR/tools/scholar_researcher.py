@@ -27,11 +27,37 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Any, Dict, List, Optional
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+for _env_candidate in (
+    Path.home() / ".api_keys.env",
+    Path(__file__).resolve().parent.parent / ".env",
+    Path(__file__).resolve().parent.parent.parent / ".env",
+):
+    if _env_candidate.exists():
+        try:
+            for _line in _env_candidate.read_text(encoding="utf-8").splitlines():
+                _line = _line.strip()
+                if _line.startswith("export "):
+                    _line = _line[7:]
+                if "=" in _line and not _line.startswith("#"):
+                    _k, _v = _line.split("=", 1)
+                    os.environ.setdefault(_k.strip(), _v.strip().strip('"').strip("'"))
+        except OSError:
+            pass
 
 USER_AGENT = "TikTokRadarScholar/2.0 (Educational Science Storytelling; mailto:research@tiktokradar.local)"
 
-# Consultas académicas en inglés curadas por topic_id para máxima precisión en papers reales
+ACTIVE_SCRIPT_MODELS: Tuple[str, ...] = (
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash",
+    "gemini-3.8-flash",
+    "gemini-3.1-flash-lite",
+    "gemini-flash-lite-latest",
+)
+
+# Consultas académicas en inglés curadas para los 20 temas del banco E1..E4
 TOPIC_SCHOLAR_QUERIES: Dict[str, str] = {
     "e1_caida_al_dormir_hipnico": "hypnic jerk sleep starts myoclonic twitch falling sensation sleep onset",
     "e1_rayo_30000_grados_cuerpo": "lightning strike injury keraunopathology flashover Lichtenberg figures survival",
@@ -40,6 +66,21 @@ TOPIC_SCHOLAR_QUERIES: Dict[str, str] = {
     "e1_frio_extremo_hipotermia": "hypothermia paradoxical undressing peripheral vasoconstriction core temperature",
     "e1_arena_movediza_fisica": "quicksand liquefaction non-Newtonian fluid buoyancy human body",
     "e1_aguantar_estornudo_presion": "stifling sneeze spontaneous pharyngeal rupture pressure barotrauma",
+    "e2_pompeya_18_horas_vesubio": "Vesuvius AD 79 Pompeii Plinian eruption pumice fall pyroclastic stratigraphy",
+    "e2_submarino_hunley_1864": "H L Hunley submarine underwater blast lung trauma Housatonic",
+    "e2_epidemia_baile_1518": "dancing plague 1518 Strasbourg mass psychogenic illness chorea",
+    "e2_gran_inundacion_melaza_1919": "Boston Great Molasses Flood 1919 non-Newtonian gravity current rheology",
+    "e2_lago_nyos_nube_invisible": "Lake Nyos 1986 limnic eruption carbon dioxide degassing Cameroon",
+    "e3_traje_espacial_vacio_15s": "extravehicular space suit life support decompression ebullism vacuum exposure",
+    "e3_reactor_nuclear_luz_cherenkov": "Cherenkov radiation nuclear reactor water phase velocity dielectric",
+    "e3_camara_anecoica_45_minutos": "anechoic chamber sensory deprivation ambient noise acoustic perception",
+    "e3_caja_negra_naranja_impacto": "flight data recorder crash survivability impact thermal underwater beacon",
+    "e3_efecto_placebo_nocebo_cerebro": "placebo analgesia endogenous opioid prefrontal cortex naloxone nocebo",
+    "e4_fosa_marianas_11000m_presion": "Mariana Trench Challenger Deep hydrostatic pressure piezophile TMAO",
+    "e4_caer_dentro_de_jupiter": "Jupiter atmosphere liquid metallic hydrogen Juno pressure clouds",
+    "e4_lluvia_diamantes_neptuno": "Neptune Uranus diamond rain methane shock compression planetary interior",
+    "e4_espaguetizacion_agujero_negro": "black hole tidal forces spaghettification event horizon gravitational time dilation",
+    "e4_puerta_infierno_darvaza_1971": "Darvaza gas crater Karakum Turkmenistan methane seepage combustion",
 }
 
 SPANISH_TO_ENGLISH_HINTS: Dict[str, str] = {
@@ -60,7 +101,17 @@ SPANISH_TO_ENGLISH_HINTS: Dict[str, str] = {
     "corazón": "cardiac physiology heart",
     "corazon": "cardiac physiology heart",
     "sangre": "human blood circulation physiology",
+    "traje espacial": "extravehicular space suit vacuum decompression",
     "espacio": "outer space human body decompression",
+    "pompeya": "Pompeii Vesuvius AD 79 eruption stratigraphy Italy",
+    "vesubio": "Mount Vesuvius AD 79 Plinian eruption Pompeii",
+    "submarino": "submarine underwater blast pressure hull",
+    "melaza": "Boston Great Molasses Flood fluid mechanics",
+    "reactor": "nuclear reactor Cherenkov radiation",
+    "placebo": "placebo analgesia endogenous opioids brain",
+    "júpiter": "Jupiter atmosphere metallic hydrogen pressure",
+    "jupiter": "Jupiter atmosphere metallic hydrogen pressure",
+    "neptuno": "Neptune diamond rain high pressure methane",
     "agujero negro": "black hole spaghettification tidal forces",
     "fosa de las marianas": "Mariana Trench hydrostatic pressure deep sea",
     "microplásticos": "microplastics blood brain barrier accumulation",
@@ -332,6 +383,24 @@ def _shorten_authority_for_brick(paper: Dict[str, Any], fallback_authority: str 
     return label + suffix
 
 
+def _paper_relevance_score(paper: Dict[str, Any], query_en: str) -> int:
+    """Puntúa relevancia temática real entre el paper y la consulta para descartar falsos positivos."""
+    q_tokens = {
+        t for t in re.findall(r"[a-z0-9]{4,}", (query_en or "").lower())
+        if t not in {"human", "body", "science", "study", "effect", "effects", "analysis", "system"}
+    }
+    if not q_tokens:
+        return 1
+    haystack = f"{paper.get('title', '')} {paper.get('abstract', '')} {paper.get('journal', '')}".lower()
+    matched = sum(1 for tok in q_tokens if tok in haystack)
+    return matched
+
+
+def _is_preprint_venue(paper: Dict[str, Any]) -> bool:
+    venue = f"{paper.get('journal', '')} {paper.get('url', '')}".lower()
+    return any(k in venue for k in ("zenodo", "ssrn", "preprint", "researchgate", "figshare", "osf.io"))
+
+
 def fetch_scholar_dossier(
     topic_title: str,
     topic_id: str = "",
@@ -350,12 +419,12 @@ def fetch_scholar_dossier(
 
     if fetch_remote:
         papers.extend(search_serpapi_google_scholar(query_en, limit=3))
-        papers.extend(search_openalex_papers(query_en, limit=3))
-        papers.extend(search_europepmc_papers(query_en, limit=2))
+        papers.extend(search_openalex_papers(query_en, limit=4))
+        papers.extend(search_europepmc_papers(query_en, limit=3))
         if len(papers) < 2:
-            papers.extend(search_semantic_scholar_papers(query_en, limit=2))
+            papers.extend(search_semantic_scholar_papers(query_en, limit=3))
 
-    # Deduplicar por título normalizado y priorizar papers con abstract sustancioso + citas
+    # Deduplicar por título normalizado y priorizar relevancia temática + abstract sustancioso + citas
     deduped: List[Dict[str, Any]] = []
     seen_titles = set()
     for p in papers:
@@ -367,8 +436,11 @@ def fetch_scholar_dossier(
 
     deduped.sort(
         key=lambda p: (
+            1 if _paper_relevance_score(p, query_en) >= 2 else (0 if _paper_relevance_score(p, query_en) >= 1 else -1),
+            0 if (_is_preprint_venue(p) and int(p.get("citations") or 0) < 5) else 1,
             1 if len(p.get("abstract") or "") >= 90 else 0,
-            math.log1p(max(0, int(p.get("citations") or 0))),
+            _paper_relevance_score(p, query_en),
+            round(math.log1p(max(0, int(p.get("citations") or 0))), 3),
             int(p.get("year") or 0),
         ),
         reverse=True,
@@ -446,77 +518,215 @@ def _request_script_text(model: str, prompt: str, api_key: str) -> str:
         time.sleep(wait)
 
 
-def generate_feynman_sikelpa_script(item: Dict[str, Any], pillar_key: str = "E1_CIENCIA_CUERPO") -> str:
+def build_verified_reference_pack(item: Dict[str, Any]) -> str:
     """
-    Traductor Feynman Infantil + Narrativa Vivida estilo `@Sikelpa` / `@Chetitowcc` / `@shirusekaii`:
-    - Toma el expediente científico de Google Scholar / OpenAlex / PubMed (`scholar_dossier` + `article_text`).
-    - PROHÍBE terminantemente sonar a lectura de artículo o usar jerga académica cruda.
-    - Explica el fenómeno o caso real como una historia vivida por nuestro muñeco protagonista,
-      tan simple, visual y entretenida que un niño de 9 años la entienda al 100%.
-    - Calibrado a 218–234 palabras en español peruano cercano (`tú`) para 61.5–64.5s monetizables.
+    Construye el paquete integral de fuentes verificadas para redacción y auditoría factual:
+    combina los papers académicos relevantes (`scholar_dossier`) con el expediente enciclopédico
+    y técnico verificado del tema (`summary`, `summary_full`, `article_text`, `link`).
+    Así el modelo y el auditor comparten exactamente la misma evidencia completa.
     """
-    if item.get("reviewed_script") and item.get("reviewed_sources"):
+    dossier = item.get("scholar_dossier") or {}
+    blocks: List[str] = []
+
+    enc_url = str(item.get("link") or "").strip()
+    enc_authority = str(item.get("source_name") or dossier.get("brick_plaque") or "Expediente Verificado").strip()
+    enc_body_parts: List[str] = []
+    for field in ("summary", "article_text", "summary_full"):
+        val = str(item.get(field) or "").strip()
+        if val and val not in enc_body_parts:
+            enc_body_parts.append(val)
+    enc_text = "\n".join(enc_body_parts)[:2400].strip()
+    if enc_text:
+        header = f"[Expediente Enciclopédico y Técnico Verificado · {enc_authority}"
+        if enc_url:
+            header += f" ({enc_url})"
+        header += "]"
+        blocks.append(f"{header}\n{enc_text}")
+
+    for paper in (dossier.get("papers") or [])[:4]:
+        if not isinstance(paper, dict):
+            continue
+        p_title = str(paper.get("title") or "").strip()
+        p_abs = str(paper.get("abstract") or "").strip()
+        p_url = str(paper.get("url") or paper.get("doi") or "").strip()
+        p_journal = str(paper.get("journal") or paper.get("provider") or "Estudio").strip()
+        p_year = paper.get("year") or "s/f"
+        if p_title and p_abs:
+            ref_head = f"[Estudio Académico ({p_year}, {p_journal}){f' · {p_url}' if p_url else ''}: {p_title}]"
+            blocks.append(f"{ref_head}\n{p_abs[:1400]}")
+
+    combined_acad = str(dossier.get("combined_academic_context") or "").strip()
+    if not blocks and combined_acad:
+        blocks.append(f"[Contexto Científico Verificado]\n{combined_acad[:2400]}")
+
+    return "\n\n".join(blocks)[:6200].strip()
+
+
+def _parse_audit_verdict(raw_review: str) -> Tuple[bool, str]:
+    """Interpreta la respuesta del auditor aceptando RESPALDADO limpio y extrayendo el motivo de REVISAR."""
+    cleaned = (raw_review or "").strip()
+    first_line = cleaned.splitlines()[0].strip() if cleaned else ""
+    normalized_head = re.sub(r"^[\"'«»*\s]+|[\"'«»*.\s]+$", "", first_line).upper()
+    if normalized_head == "RESPALDADO" or normalized_head.startswith("RESPALDADO:") or normalized_head.startswith("RESPALDADO "):
+        return True, ""
+    critique = re.sub(r"^\s*REVISAR\s*[:\-–]?\s*", "", cleaned, flags=re.IGNORECASE).strip()
+    return False, (critique[:700] or "Elimina cualquier dato, cifra o afirmación no presente de forma explícita en las fuentes.")
+
+
+def _clean_script_output(raw_text: str) -> str:
+    txt = re.sub(r"^```[a-zA-Z]*\s*|\s*```$", "", (raw_text or "").strip(), flags=re.DOTALL)
+    txt = re.sub(r"^[\"'«»\s]+|[\"'«»\s]+$", "", txt)
+    txt = re.sub(r"\s+", " ", txt).strip()
+    return txt
+
+
+def _adjust_script_word_count(
+    model: str,
+    txt: str,
+    reference_pack: str,
+    api_key: str,
+    editorial_notes: str = "",
+) -> str:
+    words = txt.split()
+    notes_clause = f"\nPrioridad solicitada por el usuario (solo con datos de las fuentes): {editorial_notes}\n" if editorial_notes else ""
+    if len(words) > 242:
+        c_prompt = (
+            "Ajusta este guion educativo en español peruano cercano (segunda persona 'tú') para que tenga entre 216 y 232 palabras.\n"
+            "REGLAS ESTRICTAS:\n"
+            "- Conserva únicamente hechos presentes en las REFERENCIAS (prohibido añadir datos externos).\n"
+            "- Si usas una comparación cotidiana, márcala explícitamente con 'como', 'imagina' o 'parece'.\n"
+            "- Escribe números de forma natural y entrega SOLO el texto de locución sin títulos ni acotaciones."
+            f"{notes_clause}\n"
+            f"REFERENCIAS:\n{reference_pack[:3600]}\n\n"
+            f"GUION A RECORTAR:\n{txt}"
+        )
+        cand = _clean_script_output(_request_script_text(model, c_prompt, api_key))
+        if 200 <= len(cand.split()) <= 242:
+            return cand
+    elif 95 <= len(words) < 212:
+        e_prompt = (
+            "Amplía este guion educativo en español peruano cercano (segunda persona 'tú') para que tenga entre 220 y 234 palabras.\n"
+            "REGLAS ESTRICTAS:\n"
+            "- Usa ÚNICAMENTE información respaldada por las REFERENCIAS adjuntas (cero datos inventados, cero cifras nuevas fuera de las fuentes).\n"
+            "- Si usas una comparación visual para niños, identifícala explícitamente como comparación ('imagina que', 'es como', 'se parece a').\n"
+            "- Entrega SOLO el texto de locución continua sin encabezados ni listas."
+            f"{notes_clause}\n"
+            f"REFERENCIAS:\n{reference_pack[:3600]}\n\n"
+            f"GUION A AMPLIAR:\n{txt}"
+        )
+        cand = _clean_script_output(_request_script_text(model, e_prompt, api_key))
+        if 200 <= len(cand.split()) <= 242:
+            return cand
+    return txt
+
+
+def generate_feynman_sikelpa_script(
+    item: Dict[str, Any],
+    pillar_key: str = "E1_CIENCIA_CUERPO",
+    editorial_notes: str = "",
+) -> str:
+    """
+    Traductor Feynman + Narrativa Educativa Contrastada:
+    - Construye un paquete completo de fuentes verificadas (`scholar_dossier` + expediente enciclopédico).
+    - Redacta en español peruano cercano (`tú`, 216–234 palabras) explicando fácil sin jerga cruda.
+    - Ejecuta auditoría factual contra las fuentes con bucle de autorreparación dirigida (hasta 2 correcciones
+      por modelo indicando las frases exactas a depurar) a través de 5 modelos activos.
+    """
+    notes = (editorial_notes or str(item.get("editorial_notes") or "")).strip()
+    if item.get("reviewed_script") and item.get("reviewed_sources") and not notes:
         return item["reviewed_script"]
+
     question = str(item.get("title") or "¿Qué ocurre realmente en este caso documentado?")
     dossier = item.get("scholar_dossier") or {}
     brick_plaque = str(dossier.get("brick_plaque") or item.get("source_name") or "ESTUDIO CIENTÍFICO")
-    academic_ctx = "\n".join(
-        f"{paper['title']} ({paper['url']})\n{paper['abstract'][:1700]}"
-        for paper in dossier.get("papers", [])
-        if paper.get("url") and paper.get("title") and paper.get("abstract")
-    )
+    reference_pack = build_verified_reference_pack(item)
 
     key = os.getenv("GEMINI_API_KEY", "").strip()
-    if key and academic_ctx:
-        prompt = f"""Escribe una explicación educativa serena en español peruano, en segunda persona.
-Tema: {question}
-Fuentes disponibles: {academic_ctx}
-Usa de 218 a 234 palabras y oraciones fáciles de visualizar, cada una con una sola idea.
-Explica únicamente lo respaldado por esas fuentes. Conserva condiciones, especie y límites del estudio.
-Distingue una comparación de una observación. Evita escenas de peligro inventadas, cifras ornamentales,
-promesas absolutas y atribuciones genéricas. Ante una duda, omite el dato.
-Entrega solo la locución, sin acotaciones."""
+    if key and reference_pack:
+        notes_block = (
+            f"\nPedido específico del usuario para esta versión: {notes}\n"
+            "Atiende este pedido usando exclusivamente datos presentes en las fuentes disponibles (por ejemplo ubicación geográfica, contexto histórico o paso a paso documentado).\n"
+            if notes
+            else ""
+        )
+        prompt = f"""Escribe una explicación educativa clara, envolvente y fácil de visualizar en español peruano cercano, hablando de "tú".
+Tema orientador: {question}
+{notes_block}Fuentes verificadas disponibles:
+{reference_pack}
 
-        for model in ("gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"):
+REGLAS OBLIGATORIAS DE VERACIDAD Y ESTILO:
+1. Extensión objetivo: entre 214 y 228 palabras divididas en 12 a 15 oraciones cortas separadas por punto seguido (máximo 18 palabras por oración, una sola acción visual por oración, para cuadrar en ~62 segundos dinámicos).
+2. Explica ÚNICAMENTE hechos, cifras, lugares, fechas y mecanismos respaldados de forma directa por las "Fuentes verificadas disponibles".
+3. Si algún matiz secundario de la pregunta no aparece detallado en las fuentes, céntrate en lo que SÍ está documentado en las fuentes sin inventar ni completar con suposiciones.
+4. Toda analogía o comparación cotidiana para explicarlo sencillo DEBE marcarse explícitamente como comparación ("imagina que...", "funciona como...", "se parece a...").
+5. Conserva las condiciones reales, alcance y límites de los datos (sin promesas absolutas, sin escenas de peligro ficticias, sin pedir comentarios al final).
+6. Escribe números y unidades de forma natural para ser leídos en voz alta. Entrega únicamente la locución limpia, sin títulos ni acotaciones."""
+
+        audit_template = """Contrasta cada afirmación factual del GUION con las REFERENCIAS.
+Criterios:
+- Todas las afirmaciones de hecho, cifras, lugares, fechas y relaciones causales del GUION deben estar sustentadas en las REFERENCIAS (se permite paráfrasis sencilla y explicaciones en lenguaje cotidiano fieles al significado).
+- Las comparaciones o metáforas marcadas con "imagina", "como", "parece" o equivalentes son válidas siempre que no atribuyan hechos falsos.
+- No penalices que el GUION omita detalles que no estaban en las REFERENCIAS.
+Responde exactamente con la palabra RESPALDADO si cumple estos criterios.
+Si alguna frase del GUION afirma un dato no sustentado en las REFERENCIAS, responde empezando con REVISAR: seguido de las frases o datos exactos que deben corregirse o quitarse.
+
+REFERENCIAS:
+{refs}
+
+GUION:
+{script}"""
+
+        for model in ACTIVE_SCRIPT_MODELS:
             try:
-                txt = _request_script_text(model, prompt, key)
-                txt = re.sub(r"^[\"'«»\s]+|[\"'«»\s]+$", "", txt)
+                txt = _clean_script_output(_request_script_text(model, prompt, key))
+                txt = _adjust_script_word_count(model, txt, reference_pack, key, editorial_notes=notes)
                 words = txt.split()
-                if len(words) > 238:
-                    c_prompt = (
-                        "Ajusta este guión estilo cuento científico para niños para que tenga estrictamente entre 218 y 232 palabras, "
-                        "manteniendo el gancho directo en primera línea, la explicación súper fácil sin tecnicismos, cifras escritas en letras "
-                        "y español peruano cercano en 'tú' sin encabezados:\n\n"
-                        f"{txt}"
+
+                for repair_round in range(3):
+                    if not (198 <= len(words) <= 246):
+                        txt = _adjust_script_word_count(model, txt, reference_pack, key, editorial_notes=notes)
+                        words = txt.split()
+                    if not (198 <= len(words) <= 246):
+                        print(f"[GUION] {model}: longitud fuera de rango ({len(words)} palabras).", flush=True)
+                        break
+
+                    review = _request_script_text(
+                        model,
+                        audit_template.format(refs=reference_pack, script=txt),
+                        key,
                     )
-                    cand = _request_script_text(model, c_prompt, key)
-                    if 206 <= len(cand.split()) < len(words):
-                        txt, words = cand, cand.split()
-                elif 95 <= len(words) < 212:
-                    e_prompt = (
-                        "Amplía este guión estilo cuento científico para niños para que tenga estrictamente entre 218 y 232 palabras, "
-                        "haciendo aún más visual la comparación con objetos cotidianos sin inventar datos falsos y manteniendo tono cercano en 'tú':\n\n"
-                        f"{txt}"
-                    )
-                    cand = _request_script_text(model, e_prompt, key)
-                    if 210 <= len(cand.split()) <= 240:
-                        txt, words = cand, cand.split()
-                if 204 <= len(words) <= 240:
-                    review = _request_script_text(model, f"""Contrasta el título y cada afirmación del guion con el material de referencia.
-Responde exactamente RESPALDADO solo si todas están sustentadas, las analogías se identifican como tales
-y se respetan especie, condiciones, causalidad y alcance. De otro modo responde REVISAR.
-TÍTULO: {question}
-REFERENCIAS: {academic_ctx}
-GUION: {txt}""", key)
-                    if review.strip().upper() != "RESPALDADO":
-                        print(f"[GUION] {model}: la revisión pide cambios. Probando otro modelo.", flush=True)
-                        continue
-                    print(
-                        f"[SCHOLAR-FEYNMAN] ✅ Guión infantil respaldado por paper ({brick_plaque}) generado con {model} ({len(words)} palabras)",
-                        flush=True,
-                    )
-                    return txt
-                print(f"[GUION] {model}: longitud fuera de rango ({len(words)} palabras).", flush=True)
+                    approved, critique = _parse_audit_verdict(review)
+                    if approved:
+                        print(
+                            f"[SCHOLAR-FEYNMAN] ✅ Guión contrastado ({brick_plaque}) aprobado con {model} "
+                            f"({len(words)} palabras, ronda {repair_round + 1})",
+                            flush=True,
+                        )
+                        return txt
+
+                    if repair_round < 2:
+                        print(
+                            f"[GUION] {model}: ajustando observación del revisor (ronda {repair_round + 1}/2)...",
+                            flush=True,
+                        )
+                        repair_prompt = f"""Corrige el siguiente guion educativo en español peruano ("tú") atendiendo exactamente esta observación de verificación:
+OBSERVACIÓN A CORREGIR: {critique}
+
+REGLAS ESTRICTAS DE CORRECCIÓN:
+- Elimina o reescribe cualquier frase señalada usando ÚNICAMENTE datos explícitos de las REFERENCIAS.
+- Mantén entre 216 y 234 palabras totales (reemplaza lo eliminado con hechos reales que sí estén en las REFERENCIAS para conservar la duración).
+- Si usas una comparación cotidiana, márcala con "como", "imagina" o "se parece a".
+- Entrega únicamente la locución final corregida, sin comentarios ni encabezados.
+
+REFERENCIAS:
+{reference_pack}
+
+GUION A CORREGIR:
+{txt}"""
+                        txt = _clean_script_output(_request_script_text(model, repair_prompt, key))
+                        words = txt.split()
+                    else:
+                        print(f"[GUION] {model}: la revisión pide cambios tras autorreparación. Probando otro modelo.", flush=True)
             except Exception as e:
                 print(f"[SCHOLAR-FEYNMAN] ⚠️ Aviso en {model}: {e}", flush=True)
                 time.sleep(0.6)

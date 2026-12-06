@@ -1145,14 +1145,14 @@ def infer_blocky_scholar_stage_props(
         mechanism, callout = "glymphatic_wash", "LIMPIEZA"
     elif sleep and re.search(r"microsueño|párpado|visión borrosa", line):
         mechanism, callout = "eye_focus_glitch", "MICROSUEÑO"
-    elif re.search(r"neurona|sinapsis|red neuronal", line):
+    elif re.search(r"neurona|sinapsis|red neuronal|tronco encefálico|impulso eléctrico|sistema reticular", line):
         mechanism, callout = "neural_sparks", "ACTIVIDAD NEURONAL"
     elif sleep and re.search(r"cerebro|cabeza|focos", line):
         mechanism, callout = "brain_bulbs", "LUCES POR TURNOS" if "turnos" in line else "CEREBRO"
-    elif re.search(r"cocina|comió|hamburguesa", line):
+    elif re.search(r"cocina|comió|hamburguesa|cafeína|café", line):
         world, prop, costume = "kitchen_diner", "burger", "explorer"
-    elif re.search(r"clínica|hospital|médic[oa]|paciente|latido|corazón", line):
-        world, prop = "hospital_clinic", "heart_model" if "corazón" in line else "clipboard_chart"
+    elif re.search(r"clínica|hospital|médic[oa]|paciente|latido|corazón|frecuencia cardíaca|medicamento", line):
+        world, prop = "hospital_clinic", "heart_model" if re.search(r"corazón|cardíaca|latido", line) else "clipboard_chart"
     elif re.search(r"laboratorio|científic|midieron|investigador", line):
         world, prop = "pastel_lab", "clipboard_chart"
     elif sleep:
@@ -1186,11 +1186,28 @@ def build_blocky_scholar_beat_sequence(
     aligned_beats: List[Dict[str, Any]], genre: str = "E1_CIENCIA_CUERPO", title: str = "",
     brick_plaque: str = "",
 ) -> List[Dict[str, Any]]:
-    return [
+    seq = [
         infer_blocky_scholar_stage_props(str(beat.get("text") or title), idx, len(aligned_beats),
                                         genre, title, brick_plaque)
         for idx, beat in enumerate(aligned_beats)
     ]
+    sleep_alternates = ("cozy_bedroom", "pastel_lab", "hospital_clinic")
+    alt_idx = 0
+    for i in range(1, len(seq)):
+        cur, prev = seq[i], seq[i - 1]
+        if (
+            cur.get("cutawayKind") == "none"
+            and cur.get("worldKind") == "night_dream"
+            and prev.get("worldKind") == "night_dream"
+        ):
+            chosen_alt = sleep_alternates[alt_idx % len(sleep_alternates)]
+            alt_idx += 1
+            cur["worldKind"] = chosen_alt
+            if chosen_alt in ("pastel_lab", "hospital_clinic"):
+                cur["costume"] = "scientist"
+                cur["propKind"] = "clipboard_chart"
+                cur["action"] = "hold_prop_closeup"
+    return seq
 
 
 def build_dynamic_3d_npc_visuals(
@@ -1261,7 +1278,7 @@ def _call_gemini_json(prompt_text: str, timeout_sec: int = 22) -> Optional[Dict[
     key = os.getenv("GEMINI_API_KEY", "").strip()
     if not key:
         return None
-    for model in ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash"]:
+    for model in ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"]:
         try:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
             body = {
@@ -1275,7 +1292,8 @@ def _call_gemini_json(prompt_text: str, timeout_sec: int = 22) -> Optional[Dict[
             )
             with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
                 data = json.load(resp)
-            raw_txt = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+            parts = data["candidates"][0]["content"]["parts"]
+            raw_txt = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
             raw_txt = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_txt, flags=re.DOTALL).strip()
             parsed = json.loads(raw_txt)
             if isinstance(parsed, dict):

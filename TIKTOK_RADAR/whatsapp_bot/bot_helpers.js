@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { loadGeminiApiKey } = require('./audio_transcriber');
 
 /**
  * Conjunto acotado FIFO para evitar fugas de memoria al deduplicar IDs de mensajes.
@@ -178,32 +179,48 @@ function authorizeMessage({ msg, senderWid, ownerWid, botWid, botLid = null, bod
 /**
  * Parsea !generar y frases equivalentes a argumentos seguros para tools/ejecutar_todo.py.
  */
-function parseGenerateCommand(rawText) {
+function parseGenerateCommand(rawText, options = {}) {
   const raw = String(rawText || '').trim();
   const lower = raw.toLowerCase();
   const args = ['tools/ejecutar_todo.py'];
-  let modeText = 'todos los pilares diarios de Edutainment 3D';
+  let modeText = '1 vídeo autónomo Edutainment 3D (tema fresco sin repetir)';
 
-  const topicMatch = raw.match(/^(?:!generar\s+)?(?:tema|pregunta|curiosidad)\s*[:=-]\s*(.+)$/i);
-  if (topicMatch && topicMatch[1].trim()) {
-    const cleanTopic = topicMatch[1].trim().slice(0, 220);
+  const explicitTopic = options.topic ? String(options.topic).trim() : '';
+  const explicitNotes = options.editorialNotes ? String(options.editorialNotes).trim() : '';
+
+  const topicMatch =
+    raw.match(/^(?:!generar\s+)?(?:tema|pregunta|curiosidad)\s*[:=-]\s*(.+)$/i) ||
+    raw.match(/^(?:!generar|genera(?:r|me)?|haz(?:me)?|produce|crea)\s+(?:un\s+)?(?:nuevo\s+)?(?:video|vídeo|corto|episodio)\s+(?:sobre|de|acerca\s+de|explicando)\s+(.+)$/i);
+
+  const chosenTopic = explicitTopic || (topicMatch && topicMatch[1] ? topicMatch[1].trim() : '');
+  if (chosenTopic) {
+    const cleanTopic = chosenTopic.slice(0, 240);
+    if (options.pillar && /^E[1-4]$/i.test(String(options.pillar).trim())) {
+      args.push('--genre', String(options.pillar).trim().toUpperCase());
+    }
     args.push('--topic', cleanTopic);
+    if (explicitNotes) {
+      args.push('--editorial-notes', explicitNotes.slice(0, 420));
+    }
     return {
       args,
-      modeText: `Tema manual Edutainment 3D ("${cleanTopic}")`,
+      modeText: explicitNotes
+        ? `Tema a medida Edutainment 3D ("${cleanTopic}" · enfoque: ${explicitNotes.slice(0, 90)})`
+        : `Tema manual Edutainment 3D ("${cleanTopic}")`,
       count: 1,
     };
   }
 
-  const countMatch = lower.match(/(\d+)\s*(?:videos?|noticias?|temas?)/) || lower.match(/!generar\s+(\d+)/);
+  const countMatch = lower.match(/(\d+)\s*(?:videos?|vídeos?|noticias?|temas?)/) || lower.match(/!generar\s+(\d+)/);
   let count = 1;
   if (countMatch) {
     const parsed = parseInt(countMatch[1], 10);
     if (parsed >= 1 && parsed <= 10) count = parsed;
   }
 
-  if (/\b(todos|all)\b/.test(lower)) {
+  if (/\b(todos|all|los\s+4|cuatro\s+pilares)\b/.test(lower)) {
     args.push('--all');
+    modeText = 'todos los pilares diarios de Edutainment 3D (4 vídeos)';
   } else if (/\bslot[\s_-]*1\b/.test(lower)) {
     args.push('--genre', 'SLOT_1');
     modeText = 'Slot 1 (🧬 Ciencia Extrema, Cuerpo Humano & Historia 3D)';
@@ -235,7 +252,7 @@ function parseGenerateCommand(rawText) {
     args.push('--genre', 'G4');
     modeText = 'Género 4 (🚀 Espacio & Ciencia Extrema)';
   } else {
-    args.push('--all');
+    args.push('--genre', 'AUTO');
   }
 
   if (count > 1 && args.includes('--genre')) {
@@ -243,7 +260,233 @@ function parseGenerateCommand(rawText) {
     modeText += ` [Lote de ${count} vídeos sin repetir temas]`;
   }
 
+  if (explicitNotes && !args.includes('--editorial-notes')) {
+    args.push('--editorial-notes', explicitNotes.slice(0, 420));
+  }
+
   return { args, modeText, count };
+}
+
+function normalizeLooseSpanish(text) {
+  return String(text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Clasificador determinista tolerante a errores de tipeo en móvil y blindado contra falsos
+ * positivos por subcadena (ej. "ultimo video" dentro de una petición de nueva versión).
+ */
+function classifyWhatsAppIntent(rawText) {
+  const raw = String(rawText || '').trim();
+  const norm = normalizeLooseSpanish(raw);
+  if (!norm) {
+    return { intent: 'ignore' };
+  }
+
+  // 1. Comandos explícitos con prefijo !
+  if (/^!(?:ayuda|help|menu)\b/.test(norm) || norm === 'ayuda' || norm === 'help' || norm === 'menu') {
+    return { intent: 'help' };
+  }
+  if (/^!(?:parar|detener|cancelar|stop)\b/.test(norm) || norm === 'parar' || norm === 'detener' || norm === 'cancelar') {
+    return { intent: 'stop' };
+  }
+  if (/^!(?:estado|servidor|ram|cpu)\b/.test(norm) || norm === 'estado' || norm === 'servidor') {
+    return { intent: 'server_status' };
+  }
+  if (/^!(?:fallas|errores|reporte)\b/.test(norm) || norm === 'fallas' || norm === 'errores') {
+    return { intent: 'failure_report' };
+  }
+  if (/^!(?:condicion|proyecto|avance|progreso)\b/.test(norm) || norm === 'condicion' || norm === 'proyecto') {
+    return { intent: 'project_condition' };
+  }
+  if (/^!(?:video|mp4)\b/.test(norm) || norm === 'video') {
+    return { intent: 'send_video' };
+  }
+  if (norm.startsWith('!generar')) {
+    return { intent: 'generate', command: parseGenerateCommand(raw) };
+  }
+
+  // Detectar si el mensaje pide CREAR / MODIFICAR / AGREGAR PLANOS / NUEVA VERSIÓN (bloquea secuestro de !video)
+  const hasCreationOrRevisionCue =
+    /\b(?:gener\w*|genr\w*|gner\w*|produc\w*|saca(?:r|te|me)?|lanza(?:r|te)?|armar|arma(?:te)?)\b/.test(norm) ||
+    /\b(?:haz(?:me|te)?|hacer|haga(?:s|n)?|crea(?:r|me)?)\b.*\b(?:otro|video|version|plano|episodio|corto)\b/.test(norm) ||
+    /\b(?:nuev[oa]\s+versi\w*|complementari\w*|mas\s+plano\w*|segrega\w*\s+mas|agrega\w*\s+mas|falta\s+contexto|poco\s+contexto|dile\s+al\s+mot(?:or|ro))\b/.test(norm);
+
+  // Evitar que "generame un chiste" dispare producción de vídeo
+  const isJokeOrPureText = /\b(?:chiste|broma|poema|adivinanza)\b/.test(norm);
+
+  // 2. Cancelación urgente en lenguaje natural con tipeo rápido ("manoo cancrl", "cancela lo que estes haciendo")
+  if (
+    raw.length <= 120 &&
+    !hasCreationOrRevisionCue &&
+    /\b(?:cancela|cancelar|cancrl|cancel|deten|detener|frena|para\s+(?:todo|el\s+render|la\s+produccion|lo\s+que))\b/.test(norm)
+  ) {
+    return { intent: 'stop' };
+  }
+
+  // 3. Progreso / cuánto falta / condición en lenguaje natural ("cuantonfalta para que termine", "como va el proyecto")
+  if (
+    raw.length <= 130 &&
+    !hasCreationOrRevisionCue &&
+    (/\b(?:cuanto\s*n?\s*falta|cuantonfalta|como\s+va(?:\s+el\s+(?:video|render|proyecto))?|estado\s+del\s+proyecto|ya\s+(?:termino|acabo|salio|esta\s+listo)|reporta\s+la\s+condi\w*|rrppsrta\s+la\s+condi\w*)\b/.test(norm))
+  ) {
+    if (/\b(?:dame|mandame|pasame|enviame)\s+el\s+video\b/.test(norm)) {
+      return { intent: 'send_video' };
+    }
+    return { intent: 'project_condition' };
+  }
+
+  // 4. Estado físico del servidor AWS
+  if (raw.length <= 90 && !hasCreationOrRevisionCue && /\b(?:estado\s+del\s+servidor|cuanta\s+ram|espacio\s+en\s+disco|uso\s+de\s+cpu)\b/.test(norm)) {
+    return { intent: 'server_status' };
+  }
+
+  // 5. Reporte de fallas ("hubo fallas", "reporte de fallas", "que errores dio")
+  if (
+    raw.length <= 110 &&
+    !hasCreationOrRevisionCue &&
+    /\b(?:reporte\s+de\s+fallas|hubo\s+fallas|que\s+errores\s+hubo|ver\s+errores)\b/.test(norm)
+  ) {
+    return { intent: 'failure_report' };
+  }
+
+  // 6. Envío del último vídeo YA generado (solo si pide enviarlo/pasarlo y NO crear una versión nueva)
+  if (
+    !hasCreationOrRevisionCue &&
+    raw.length <= 140 &&
+    (
+      norm === 'ultimo video' ||
+      /\b(?:enviar|enviame|mandame|pasame|dame|reenviame)\s+(?:el\s+)?(?:ultimo\s+)?(?:video|mp4|master)\b/.test(norm)
+    )
+  ) {
+    return { intent: 'send_video' };
+  }
+
+  // 7. Pedido directo de "otro vídeo" automático con tolerancia a typos ("anda genrabdo otro mano", "okey anda genrando otro mientras subo ese")
+  if (!isJokeOrPureText) {
+    const directTopicCmd =
+      raw.match(/^(?:oye\s+|mano\s+|okey\s+|ok\s+)*(?:genera(?:r|me)?|genra(?:r|me)?|haz(?:me)?|produce|crea)\s+(?:un\s+)?(?:nuevo\s+)?(?:video|vídeo|episodio)\s+(?:sobre|de|acerca\s+de|explicando)\s+(.+)$/i);
+    if (directTopicCmd && directTopicCmd[1] && directTopicCmd[1].trim().length >= 5 && directTopicCmd[1].trim().length <= 180) {
+      return {
+        intent: 'generate',
+        command: parseGenerateCommand('', { topic: directTopicCmd[1].trim() }),
+      };
+    }
+
+    const asksAnotherAuto =
+      /\b(?:anda\s+)?(?:gener\w*|genr\w*|gner\w*|produc\w*|haz(?:me|te)?|saca(?:te|me)?|lanza(?:te)?|dale)\s+(?:otro|uno\s+nuevo|un\s+nuevo\s+video|otro\s+video|noticiero|iniciar\s+produccion)\b/.test(norm) &&
+      !/\b(?:sobre|acerca\s+de|explicando|pompeya|version\s+complementaria|mas\s+plano|contexto)\b/.test(norm);
+
+    if (asksAnotherAuto || norm.includes('generar noticiero') || norm.includes('iniciar produccion')) {
+      return {
+        intent: 'generate',
+        command: parseGenerateCommand(raw),
+      };
+    }
+
+    // 8. Peticiones complejas de producción/revisión con contexto específico -> Resolver con Gemini NLU directo
+    if (hasCreationOrRevisionCue) {
+      return { intent: 'nlu_candidate' };
+    }
+  }
+
+  return { intent: 'chat_or_nlu' };
+}
+
+const DEFAULT_NLU_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.5-flash',
+  'gemini-3.1-flash-lite',
+];
+
+/**
+ * Intérprete NLU ligero directo con Gemini API (0 dependencia de `agy`):
+ * Desambigua mensajes coloquiales o con errores de tipeo desde WhatsApp y extrae
+ * intenciones estructuradas (`generate_auto`, `generate_topic`, `send_video`, `project_condition`,
+ * `failure_report`, `server_status`, `stop`, `chat`) junto con tema y notas editoriales.
+ */
+async function resolveNaturalIntentWithGemini(rawText, historyContext = '', workspaceDir = process.cwd(), options = {}) {
+  const fetchImpl = options.fetchImpl || global.fetch;
+  const models = options.models || DEFAULT_NLU_MODELS;
+  const timeoutMs = Number(options.timeoutMs || 10000);
+  const apiKey =
+    options.apiKey !== undefined
+      ? String(options.apiKey || '').trim()
+      : loadGeminiApiKey(workspaceDir);
+
+  if (!apiKey || typeof fetchImpl !== 'function') {
+    return null;
+  }
+
+  const prompt = [
+    'Eres el enrutador autónomo de TikTok Radar 3D en WhatsApp (Perú).',
+    'El usuario escribe rápido desde el celular (puede tener errores ortográficos como "genrabdo", "olanode", "motro", "compleementaria").',
+    'Clasifica su mensaje en JSON estricto con estas claves:',
+    '{',
+    '  "intent": "generate_auto" | "generate_topic" | "send_video" | "project_condition" | "failure_report" | "server_status" | "stop" | "chat",',
+    '  "topic": "Si intent es generate_topic, redacta en español claro la pregunta educativa central a investigar (ej: ¿Dónde quedaba Pompeya en Europa y cómo ocurrió paso a paso su destrucción?). Vacío en otros casos.",',
+    '  "editorial_notes": "Si el usuario pidió detalles específicos (ubicación geográfica, continente, más contexto, cómo pasó, enfoque complementario), resúmelos aquí en 1-2 oraciones claras. Vacío si no aplica.",',
+    '  "pillar": "AUTO" | "E1" | "E2" | "E3" | "E4" (E1=cuerpo humano/biología/salud, E2=historia/arqueología/Pompeya/sucesos históricos, E3=ingeniería/máquinas/mente/psicología, E4=espacio/planetas/océano abisal; usa AUTO si dudas),',
+    '  "direct_reply": "Si intent es chat (saludo, broma, chiste, duda general que NO requiere tocar código del servidor), responde aquí de forma breve, cálida y natural en español peruano. Si requiere inspeccionar código profundo del servidor deja vacío."',
+    '}',
+    'REGLAS CLAVE:',
+    '- Si el usuario menciona "el último video" para criticarlo o pedir que el motor haga una nueva versión complementaria o agregue más contexto/planos, el intent DEBE ser "generate_topic" (NUNCA "send_video").',
+    '- Si pide "anda generando otro", "saca otro video", "haz otro mientras subo este" sin tema específico, usa "generate_auto".',
+    '- Si pide un chiste o conversa normal, usa "chat" y llena "direct_reply".',
+    historyContext ? `\nHistorial reciente:\n${historyContext}` : '',
+    `\nMensaje actual del usuario: ${JSON.stringify(String(rawText || '').slice(0, 1200))}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  for (const model of models) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const resp = await fetchImpl(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.1,
+            responseMimeType: 'application/json',
+          },
+        }),
+      });
+      if (!resp.ok) continue;
+      const payload = await resp.json().catch(() => ({}));
+      const rawJson = (payload?.candidates?.[0]?.content?.parts || [])
+        .filter((p) => !p.thought)
+        .map((p) => p.text || '')
+        .join('')
+        .trim()
+        .replace(/^```(?:json)?\s*|\s*```$/gi, '');
+      if (!rawJson) continue;
+      const parsed = JSON.parse(rawJson);
+      if (parsed && typeof parsed.intent === 'string') {
+        return {
+          intent: parsed.intent,
+          topic: String(parsed.topic || '').trim(),
+          editorialNotes: String(parsed.editorial_notes || '').trim(),
+          pillar: String(parsed.pillar || 'AUTO').trim().toUpperCase(),
+          directReply: String(parsed.direct_reply || '').trim(),
+          model,
+        };
+      }
+    } catch (e) {
+      // Siguiente modelo
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return null;
 }
 
 /**
@@ -306,12 +549,16 @@ function buildAgyWhatsAppPrompt(cleanBody, historyContext = '') {
 module.exports = {
   BoundedIdSet,
   RecentConversationBuffer,
+  DEFAULT_NLU_MODELS,
   buildAgyWhatsAppPrompt,
   resolveWorkspaceDir,
   resolveChromePath,
   normalizePhone,
+  normalizeLooseSpanish,
   isDirectUserChat,
   isSelfChatMessage,
   authorizeMessage,
   parseGenerateCommand,
+  classifyWhatsAppIntent,
+  resolveNaturalIntentWithGemini,
 };

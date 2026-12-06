@@ -16,16 +16,58 @@ import re
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime, timezone
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Dict, Any, Optional
 
 CONFIG_FILE = Path(os.path.expanduser("~/.whatsapp_config.json"))
+STATUS_FILE = Path(os.path.expanduser("~/.tiktok_radar_status.json"))
 ROOT_DIR = Path(__file__).resolve().parent.parent
 ENTREGAS_DIR = ROOT_DIR / "entregas"
 LOG_FILE = Path(os.path.expanduser("~/produccion_radar.log"))
+
+
+def write_production_status(
+    payload: Dict[str, Any],
+    status_path: Optional[Path] = None,
+) -> None:
+    """Guarda de forma atómica el estado en tiempo real de la producción activa/última."""
+    target = status_path or STATUS_FILE
+    try:
+        current: Dict[str, Any] = {}
+        if target.exists():
+            try:
+                loaded = json.loads(target.read_text(encoding="utf-8"))
+                if isinstance(loaded, dict):
+                    current = loaded
+            except Exception:
+                current = {}
+        current.update(payload)
+        current["updated_at"] = datetime.now(timezone.utc).isoformat()
+        current["pid"] = os.getpid()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp = target.with_suffix(".tmp")
+        tmp.write_text(json.dumps(current, indent=2, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(target)
+    except OSError:
+        pass
+
+
+def read_production_status(status_path: Optional[Path] = None) -> Dict[str, Any]:
+    """Lee el estado estructurado más reciente de producción."""
+    target = status_path or STATUS_FILE
+    try:
+        if target.exists():
+            data = json.loads(target.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return data
+    except Exception:
+        pass
+    return {}
 
 
 def load_config() -> Dict[str, Any]:
@@ -73,8 +115,18 @@ def read_qc_summary(qc_path: Path) -> dict:
     }
 
 
-def send_whatsapp_delivery(delivery_dir: Path) -> bool:
-    """Envía el paquete completo de entrega a WhatsApp: Portada 9:16 + Vídeo MP4 + Copy y Hashtags."""
+def send_whatsapp_delivery(
+    delivery_dir: Path,
+    max_retries: int = 3,
+    retry_delay: float = 3.0,
+    send_text_fallback: bool = True,
+) -> bool:
+    """
+    Envía el paquete completo de entrega a WhatsApp (Portada 9:16 + Vídeo MP4 + Copy/Hashtags).
+    Devuelve True ÚNICAMENTE si el adjunto multimedia fue entregado por `/send-delivery`.
+    Si falla tras reintentos, envía aviso honesto de respaldo (opcional) y devuelve False
+    para permitir reintentos posteriores sin confundir texto con adjunto MP4.
+    """
     if read_qc_summary(delivery_dir / "QC_AUDIT_REPORT.json")["failed"]:
         return False
     # 1. Asegurar que portada y hashtags existen
@@ -86,29 +138,40 @@ def send_whatsapp_delivery(delivery_dir: Path) -> bool:
         except Exception as e:
             print(f"[MONITOR] Error generando portada: {e}")
 
-    # 2. Intentar envío automático por el bot propio (puerto 5050)
-    try:
-        payload = {"deliveryDir": str(Path(delivery_dir).resolve())}
-        data = json.dumps(payload).encode("utf-8")
-        req = urllib.request.Request(
-            "http://127.0.0.1:5050/send-delivery",
-            data=data,
-            headers={"Content-Type": "application/json", "User-Agent": "TikTokRadarMonitor/2.0"},
-        )
-        with urllib.request.urlopen(req, timeout=300) as resp:
-            if resp.status == 200:
-                print(f"[MONITOR] ✅ Paquete de entrega enviado a WhatsApp: {delivery_dir.name}")
-                return True
-    except Exception as e:
-        print(f"[MONITOR] Aviso conectando a /send-delivery: {e}")
+    # 2. Intentar envío automático por el bot propio (puerto 5050) con reintentos ante fallos transitorios
+    payload = {"deliveryDir": str(Path(delivery_dir).resolve())}
+    data = json.dumps(payload).encode("utf-8")
+    attempts = max(1, int(max_retries))
+    for attempt in range(1, attempts + 1):
+        try:
+            req = urllib.request.Request(
+                "http://127.0.0.1:5050/send-delivery",
+                data=data,
+                headers={"Content-Type": "application/json", "User-Agent": "TikTokRadarMonitor/2.0"},
+            )
+            with urllib.request.urlopen(req, timeout=300) as resp:
+                status_code = getattr(resp, "status", 200)
+                if status_code == 200:
+                    print(f"[MONITOR] ✅ Paquete de entrega enviado a WhatsApp: {delivery_dir.name}")
+                    return True
+        except urllib.error.HTTPError as exc:
+            print(f"[MONITOR] Aviso HTTP {exc.code} en /send-delivery (intento {attempt}/{attempts}): {exc}")
+            if exc.code in (400, 404):
+                break
+        except Exception as e:
+            print(f"[MONITOR] Aviso conectando a /send-delivery (intento {attempt}/{attempts}): {e}")
+        if attempt < attempts and retry_delay > 0:
+            time.sleep(retry_delay)
 
-    # Fallback: aviso estándar de texto
-    return send_whatsapp(
-        f"🎉 *¡NOTICIERO FINAL 62S TERMINADO!*\n"
-        f"📁 Carpeta: {delivery_dir.name}\n"
-        f"🚀 Listo para publicar en TikTok (>60s).\n"
-        f"💡 Escribe *!video* en este chat para recibir la Portada 9:16, el vídeo y los hashtags."
-    )
+    # Fallback honesto: notificar que el máster está listo pero el adjunto MP4 quedó pendiente de reenvío
+    if send_text_fallback:
+        send_whatsapp(
+            f"⚠️ *MÁSTER TERMINADO PERO ADJUNTO MP4 PENDIENTE*\n"
+            f"📁 Carpeta: `{delivery_dir.name}`\n"
+            f"✅ Vídeo renderizado y aprobado por QC, pero falló temporalmente la subida del archivo a WhatsApp.\n"
+            f"💡 El sistema puede reintentarlo o escribe *!video* para recibir el MP4 como documento."
+        )
+    return False
 
 
 def send_whatsapp(message: str, media_path: Optional[str] = None) -> bool:
@@ -226,6 +289,7 @@ def scan_delivery_state(cur_dir: Path, state: Dict[str, Any], notify: bool = Tru
         state["active_dir"] = cur_dir.name
         state["reported_shots"] = set()
         state["reported_final"] = False
+        state["fallback_notified"] = False
 
     reported_shots = state["reported_shots"]
     total_shots = _get_planned_shots_count(cur_dir)
@@ -250,10 +314,20 @@ def scan_delivery_state(cur_dir: Path, state: Dict[str, Any], notify: bool = Tru
     if final_mp4.exists() and not state["reported_final"] and final_mp4.stat().st_size > 1_000_000:
         if read_qc_summary(cur_dir / "QC_AUDIT_REPORT.json")["failed"]:
             return
-        state["reported_final"] = True
-        if notify:
-            print(f"[MONITOR] Notificando y enviando MÁSTER FINAL + PORTADA 9:16 + HASHTAGS para {cur_dir.name}...")
-            send_whatsapp_delivery(cur_dir)
+        if not notify:
+            state["reported_final"] = True
+            return
+        print(f"[MONITOR] Notificando y enviando MÁSTER FINAL + PORTADA 9:16 + HASHTAGS para {cur_dir.name}...")
+        already_warned = bool(state.get("fallback_notified", False))
+        delivered = (
+            send_whatsapp_delivery(cur_dir, send_text_fallback=False)
+            if already_warned
+            else send_whatsapp_delivery(cur_dir)
+        )
+        if delivered:
+            state["reported_final"] = True
+        else:
+            state["fallback_notified"] = True
 
 
 def monitor_loop(poll_interval: int = 10) -> None:
