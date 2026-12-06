@@ -2,6 +2,12 @@
 
 Actualizado: 2026-12-06.
 
+## TikTok Radar · reintento de Pompeya
+
+- Generado y revisado el episodio sobre las capas de piedra pómez. Máster de 61,5 s, 1080×1920 a 24 fps, voz Puck, 214 marcas de palabra, audio a −14 LUFS. Auditoría técnica PASS 100/100, decodificación completa y SHA-256 local/AWS coincidente (`d834a5d7…`). Guardado en `entregas/2026-12-06_EDU_HISTORIA_SUPERVIVENCIA/`.
+- El bot confirmó el envío de portada y MP4 de 18,7 MiB como documento a WhatsApp. Recepción en el teléfono y aceptación pendientes. La revisión visual detectó que la pared del callejón oculta al personaje en varios planos (p. ej. 14 s y 33 s) y que el escenario no ilustra las capas descritas. Se recomienda ajustar los encuadres y mostrar el corte del terreno antes de publicar.
+- Desplegados reintentos de peticiones de guion ante fallos temporales y aviso de fallo terminal en los pedidos con WhatsApp. 57 pruebas Python y 9 del bot aprobadas en local y AWS.
+
 ## TikTok Radar · pedido de Pompeya y envío por WhatsApp
 
 - El 6 de diciembre a las 15:03:59 UTC, AWS inició el pedido de otro vídeo hecho por WhatsApp y seleccionó las últimas 18 horas de un habitante de Pompeya. El registro de producción termina a las 15:05 UTC en la fase de guion: Gemini 3.5 Flash agotó el tiempo de espera y Gemini 2.5 Flash devolvió HTTP 404. El proceso terminó sin guion contrastado ni MP4. A las 17:27 UTC no había un render en marcha.

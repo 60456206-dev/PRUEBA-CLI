@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-06T08:07:44.123657+00:00",
+  "updated_at": "2026-12-06T17:33:17.211067+00:00",
   "produced": [
     {
       "topic_id": "e1_rayo_30000_grados_cuerpo",
@@ -32,6 +32,14 @@
       "source_name": "PMID 15591243",
       "link": "https://pubmed.ncbi.nlm.nih.gov/15591243/",
       "produced_at": "2026-12-06T08:07:44.123652+00:00"
+    },
+    {
+      "topic_id": "manual_qué_ocurrió_en_pompeya_durante_las_dieciocho_horas_de_lluvia_de_piedra_p",
+      "title": "¿Qué ocurrió en Pompeya durante las dieciocho horas de lluvia de piedra pómez?",
+      "pillar": "E2_HISTORIA_SUPERVIVENCIA",
+      "source_name": "Earth-Science Reviews",
+      "link": "https://doi.org/10.1016/j.earscirev.2022.104072",
+      "produced_at": "2026-12-06T17:33:17.211063+00:00"
     }
   ]
 }
