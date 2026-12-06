@@ -64,7 +64,7 @@ def send_whatsapp_delivery(delivery_dir: Path) -> bool:
             data=data,
             headers={"Content-Type": "application/json", "User-Agent": "TikTokRadarMonitor/2.0"},
         )
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        with urllib.request.urlopen(req, timeout=300) as resp:
             if resp.status == 200:
                 print(f"[MONITOR] ✅ Paquete de entrega enviado a WhatsApp: {delivery_dir.name}")
                 return True

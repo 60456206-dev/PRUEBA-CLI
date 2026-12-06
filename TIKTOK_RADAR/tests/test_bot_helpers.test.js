@@ -4,6 +4,8 @@ const path = require('node:path');
 
 const {
   BoundedIdSet,
+  RecentConversationBuffer,
+  buildAgyWhatsAppPrompt,
   resolveWorkspaceDir,
   resolveChromePath,
   normalizePhone,
@@ -12,6 +14,11 @@ const {
   authorizeMessage,
   parseGenerateCommand,
 } = require('../whatsapp_bot/bot_helpers');
+const {
+  DEFAULT_TRANSCRIPTION_MODELS,
+  normalizeAudioMimeType,
+  transcribeAudioBase64,
+} = require('../whatsapp_bot/audio_transcriber');
 
 test('BoundedIdSet evicts oldest IDs beyond maxSize and promotes duplicates', () => {
   const s = new BoundedIdSet(3);
@@ -186,4 +193,50 @@ test('resolveWorkspaceDir and resolveChromePath pick existing paths cleanly', ()
 
   const chrome = resolveChromePath({}, (p) => p === '/usr/bin/chromium');
   assert.equal(chrome, '/usr/bin/chromium');
+});
+
+test('RecentConversationBuffer preserves rolling context and formats clean prompt', () => {
+  const buf = new RecentConversationBuffer(3, 60);
+  buf.addTurn('user', 'Mano puedes leer audios?');
+  buf.addTurn('assistant', '🤖 *Antigravity AWS:* Sí, puedo transcribir notas de voz.');
+  buf.addTurn('user', 'Sisi porfa');
+  buf.addTurn('assistant', 'Listo jefe');
+  assert.equal(buf.length, 3);
+  const ctx = buf.formatContext();
+  assert.equal(ctx.includes('Mano puedes leer audios?'), false);
+  assert.equal(ctx.includes('Sisi porfa'), true);
+  const prompt = buildAgyWhatsAppPrompt('Confirma apis', ctx);
+  assert.equal(prompt.includes('MODO RESPUESTA ÁGIL WHATSAPP'), true);
+  assert.equal(prompt.includes('Confirma apis'), true);
+});
+
+test('audio_transcriber normalizes WhatsApp opus mime types and fails over across active models', async () => {
+  assert.equal(normalizeAudioMimeType('audio/ogg; codecs=opus'), 'audio/ogg');
+  assert.equal(normalizeAudioMimeType(''), 'audio/ogg');
+  assert.equal(DEFAULT_TRANSCRIPTION_MODELS.includes('gemini-3.5-flash-lite'), true);
+  assert.equal(DEFAULT_TRANSCRIPTION_MODELS.includes('gemini-2.5-flash'), false);
+
+  let calls = 0;
+  const fakeFetch = async (url) => {
+    calls += 1;
+    if (calls === 1) {
+      return { ok: false, status: 404, json: async () => ({ error: { message: 'Not found' } }) };
+    }
+    assert.equal(url.includes(DEFAULT_TRANSCRIPTION_MODELS[1]), true);
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        candidates: [{ content: { parts: [{ text: 'Hola mano dame estado del bot' }] } }],
+      }),
+    };
+  };
+
+  const out = await transcribeAudioBase64('ZmFrZQ==', 'audio/ogg; codecs=opus', '/tmp', {
+    apiKey: 'test-key',
+    fetchImpl: fakeFetch,
+    enableLocalWhisper: false,
+  });
+  assert.equal(out, 'Hola mano dame estado del bot');
+  assert.equal(calls, 2);
 });

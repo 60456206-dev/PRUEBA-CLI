@@ -24,11 +24,14 @@ const { exec, spawn, execSync } = require('child_process');
 
 const {
   BoundedIdSet,
+  RecentConversationBuffer,
+  buildAgyWhatsAppPrompt,
   resolveWorkspaceDir,
   resolveChromePath,
   authorizeMessage,
   parseGenerateCommand,
 } = require('./bot_helpers');
+const { transcribeAudioBase64 } = require('./audio_transcriber');
 
 const PORT = process.env.PORT || 5050;
 const AUTH_DIR = path.join(os.homedir(), '.wwebjs_auth');
@@ -45,6 +48,7 @@ let botLid = null;
 let activeProductionChild = null;
 const sentMessageIds = new BoundedIdSet(500);
 const processedMsgIds = new BoundedIdSet(500);
+const recentChatBuffer = new RecentConversationBuffer(8, 280);
 const agyQueue = [];
 let agyRunning = false;
 
@@ -238,10 +242,18 @@ async function getProjectCondition() {
       }
       const metaFile = path.join(latest.full, 'metadata.json');
       const promptFile = path.join(latest.full, 'PROMPTS_PRODUCCION.json');
+      let visualStyle = '';
+      let renderEngine = '';
+      let beatCount = 0;
       if (fs.existsSync(metaFile)) {
         try {
           const data = JSON.parse(fs.readFileSync(metaFile, 'utf8'));
           newsTitle = data.title || data.noticia?.titulo || newsTitle;
+          visualStyle = String(data.visual_style || data.story_metrics?.visualStyle || '');
+          renderEngine = String(data.render_engine || '');
+          if (Array.isArray(data.beat_timeline) && data.beat_timeline.length > 0) {
+            beatCount = data.beat_timeline.length;
+          }
           const plannedShots = Array.isArray(data.shots) && data.shots.length > 0
             ? data.shots
             : (Array.isArray(data.storyboard) && data.storyboard.length > 0 ? data.storyboard : null);
@@ -262,13 +274,24 @@ async function getProjectCondition() {
           }
         } catch (e) {}
       }
+
+      const isNative3DMaster =
+        visualStyle === 'blocky_scholar_cinema' ||
+        (renderEngine === 'remotion_master_v1' && flowPlanned === 0);
+      if (isNative3DMaster && hasFinalVideo) {
+        plannedTotal = beatCount || plannedTotal;
+        totalShotsReady = plannedTotal;
+      }
     }
   }
 
   const isRunning = await isProductionProcessRunning();
-  const archLine = flowPlanned > 0 || motionPlanned > 0
-    ? `${totalShotsReady}/${plannedTotal} planos (${flowPlanned} Flow + ${motionPlanned} Remotion/HUD)`
-    : `${totalShotsReady}/${plannedTotal} planos`;
+  const archLine =
+    flowPlanned === 0 && totalShotsReady > 0
+      ? `${totalShotsReady}/${plannedTotal} escenas 3D WebGL nativas (Remotion Master)`
+      : flowPlanned > 0 || motionPlanned > 0
+      ? `${totalShotsReady}/${plannedTotal} planos (${flowPlanned} Flow + ${motionPlanned} Remotion/HUD)`
+      : `${totalShotsReady}/${plannedTotal} planos`;
 
   return (
     `📊 *CONDICIÓN DEL PROYECTO (TIKTOK RADAR 3D)*\n\n` +
@@ -446,22 +469,30 @@ client.on('ready', async () => {
           const unreadMsgs = await chat.fetchMessages({ limit: Math.min(5, chat.unreadCount) });
           for (const umsg of unreadMsgs) {
             const uid = umsg.id && umsg.id._serialized;
+            const isVoice = Boolean(umsg.hasMedia && (umsg.type === 'ptt' || umsg.type === 'audio'));
             if (
               !umsg.fromMe &&
-              umsg.body &&
-              !umsg.body.startsWith('🤖') &&
+              (umsg.body || isVoice) &&
+              !(umsg.body || '').startsWith('🤖') &&
               !processedMsgIds.has(uid) &&
               !sentMessageIds.has(uid)
             ) {
-              console.log(`[WA-BOT] ⚡ Procesando mensaje recuperado post-reinicio: "${umsg.body}"`);
+              console.log(`[WA-BOT] ⚡ Procesando mensaje recuperado post-reinicio: "${umsg.body || `[${umsg.type}]`}"`);
               client.emit('message_create', umsg);
             }
           }
-          await chat.sendSeen().catch(() => {});
+          try {
+            if (typeof chat.sendSeen === 'function') {
+              await chat.sendSeen().catch(() => {});
+            }
+          } catch (seenErr) {}
         }
       }
     } catch (unreadErr) {
-      console.warn('[WA-BOT] Aviso en lectura de pendientes:', unreadErr.message);
+      const em = String((unreadErr && unreadErr.message) || '');
+      if (em && em.length > 2) {
+        console.warn('[WA-BOT] Aviso en lectura de pendientes:', em);
+      }
     }
   }, 2500);
 });
@@ -512,9 +543,9 @@ function runNextAgyTask() {
   const task = agyQueue.shift();
   agyRunning = true;
 
-  const { msg, targetChat, cleanBody } = task;
+  const { msg, targetChat, cleanBody, historySnapshot } = task;
   const agyCmd = fs.existsSync(AGY_BIN) ? AGY_BIN : 'agy';
-  const prompt = `Eres el Agente Antigravity en el servidor AWS de TikTok Radar. El usuario te escribe desde WhatsApp: "${cleanBody.slice(0, 1000)}". Responde en español de forma muy concisa, profesional y directa para WhatsApp:`;
+  const prompt = buildAgyWhatsAppPrompt(cleanBody, historySnapshot);
 
   const child = spawn(agyCmd, ['--dangerously-skip-permissions', '-p', prompt], {
     cwd: WORKSPACE_DIR,
@@ -523,15 +554,17 @@ function runNextAgyTask() {
 
   let stdout = '';
   let stderr = '';
+  let timedOut = false;
   child.stdout.on('data', (d) => { stdout += d.toString(); });
   child.stderr.on('data', (d) => { stderr += d.toString(); });
 
   const timeoutId = setTimeout(() => {
+    timedOut = true;
     try { child.kill('SIGTERM'); } catch (e) {}
     setTimeout(() => {
       try { child.kill('SIGKILL'); } catch (e) {}
-    }, 2000);
-  }, 90000);
+    }, 3000);
+  }, 240000);
 
   child.on('error', async (spawnErr) => {
     clearTimeout(timeoutId);
@@ -543,11 +576,15 @@ function runNextAgyTask() {
   child.on('close', async (code) => {
     clearTimeout(timeoutId);
     try {
-      if (code !== 0 && !stdout.trim()) {
-        const errOut = (stderr || `Error código ${code}`).slice(-250);
-        await safeReply(msg, `🤖 ⚠️ Error ejecutando agente en AWS:\n${errOut}`, targetChat);
+      const strippedOut = stdout.replace(/\x1B\[[0-9;]*[A-Za-z]/g, '').trim();
+      if (code !== 0 && !strippedOut) {
+        const reason = timedOut
+          ? 'La tarea superó los 4 minutos límite en modo consulta. Si quieres lanzar render completo usa *!generar*.'
+          : (stderr || `Error código ${code}`).slice(-250);
+        await safeReply(msg, `🤖 ⚠️ Aviso ejecutando consulta en AWS:\n${reason}`, targetChat);
       } else {
-        const cleanOutput = stdout.trim() || 'El agente completó la consulta sin texto de salida.';
+        const cleanOutput = strippedOut || 'El agente completó la consulta sin texto adicional.';
+        recentChatBuffer.addTurn('assistant', cleanOutput);
         await safeReply(msg, `🤖 *Antigravity AWS:*\n\n${cleanOutput}`, targetChat);
       }
     } catch (sendErr) {
@@ -574,8 +611,9 @@ client.on('message_create', async (msg) => {
     }
 
     const senderWid = msg.from;
-    const body = (msg.body || '').trim();
-    if (!body) return;
+    const isAudioMsg = Boolean(msg.hasMedia && (msg.type === 'ptt' || msg.type === 'audio'));
+    let body = (msg.body || '').trim();
+    if (!body && !isAudioMsg) return;
 
     const auth = authorizeMessage({ msg, senderWid, ownerWid, botWid, botLid, body });
     if (!auth.allowed) {
@@ -589,7 +627,27 @@ client.on('message_create', async (msg) => {
 
     const targetChat = auth.isSelfChat ? msg.to : senderWid;
     const senderNumber = (targetChat || '').replace(/@.*$/, '');
-    console.log(`[WA-BOT] 💬 Mensaje autorizado de +${senderNumber}: "${body}"`);
+
+    if (isAudioMsg && !body) {
+      console.log(`[WA-BOT] 🎙️ Nota de voz recibida de +${senderNumber} (${msg.type}). Transcribiendo...`);
+      await safeReply(msg, '🤖 🎙️ *Escuchando tu audio...*', targetChat);
+      try {
+        const media = await msg.downloadMedia();
+        if (!media || !media.data) {
+          await safeReply(msg, '🤖 ⚠️ No pude descargar el audio. Intenta enviarlo de nuevo.', targetChat);
+          return;
+        }
+        body = await transcribeAudioBase64(media.data, media.mimetype, WORKSPACE_DIR);
+        console.log(`[WA-BOT] 🎙️ Audio transcrito de +${senderNumber}: "${body}"`);
+        await safeReply(msg, `🤖 🎙️ _Entendí:_ "${body}"`, targetChat);
+      } catch (audioErr) {
+        console.error('[WA-BOT] ⚠️ Error transcribiendo audio:', audioErr.message);
+        await safeReply(msg, `🤖 ⚠️ No pude transcribir el audio: ${audioErr.message}`, targetChat);
+        return;
+      }
+    } else {
+      console.log(`[WA-BOT] 💬 Mensaje autorizado de +${senderNumber}: "${body}"`);
+    }
 
     if (auth.bindOwner) {
       ownerWid = senderWid;
@@ -744,13 +802,15 @@ client.on('message_create', async (msg) => {
       return;
     }
 
-    // CUALQUIER OTRA CONSULTA -> Encolar consulta a Antigravity (`agy`)
+    // CUALQUIER OTRA CONSULTA -> Encolar consulta a Antigravity (`agy`) con memoria corta del chat
     if (agyQueue.length >= 3) {
       await safeReply(msg, '🤖 ⏳ Cola de consultas llena (máx. 3). Espera unos segundos a que responda las anteriores.', targetChat);
       return;
     }
+    const historySnapshot = recentChatBuffer.formatContext();
+    recentChatBuffer.addTurn('user', body);
     await safeReply(msg, '🤖 *Antigravity pensando en AWS...* ⏳', targetChat);
-    agyQueue.push({ msg, targetChat, cleanBody: body });
+    agyQueue.push({ msg, targetChat, cleanBody: body, historySnapshot });
     runNextAgyTask();
   } catch (globalErr) {
     console.error('[WA-BOT CRITICAL HANDLER ERROR]:', globalErr);

@@ -118,7 +118,7 @@ export const EditorialKineticCaptions: React.FC<EditorialKineticCaptionsProps> =
           flexWrap: "wrap",
           justifyContent: "center",
           alignItems: "baseline",
-          columnGap: "28px",
+        columnGap: isBlocky ? "40px" : "30px",
           rowGap: "10px",
           textAlign: "center",
           transform: `scale(${popScale.toFixed(4)})`,
@@ -132,7 +132,7 @@ export const EditorialKineticCaptions: React.FC<EditorialKineticCaptionsProps> =
       >
         {activeBurst.words.map((w, idx) => {
           const isSpeakingNow =
-            currentSec >= w.startSec - 0.03 && currentSec <= w.endSec + 0.06;
+            currentSec >= w.startSec - 0.025 && currentSec <= w.endSec + 0.035;
           const baseTone = w.tone || "white";
           const isImpactBlocky =
             isBlocky && (baseTone !== "white" || (activeBurst.words.length === 1 && w.text.length >= 5));
@@ -142,7 +142,7 @@ export const EditorialKineticCaptions: React.FC<EditorialKineticCaptionsProps> =
             ? "#FFE500"
             : TONE_COLORS[baseTone] ||
               (isSpeakingNow ? "#FFE500" : TONE_COLORS.white);
-          const wordScale = isSpeakingNow ? (isBlocky ? 1.10 : isClean3D ? 1.08 : 1.05) : 1.0;
+          const wordScale = isSpeakingNow ? (isBlocky ? 1.11 : isClean3D ? 1.08 : 1.05) : 1.0;
 
           return (
             <span

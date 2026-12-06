@@ -246,8 +246,67 @@ function parseGenerateCommand(rawText) {
   return { args, modeText, count };
 }
 
+/**
+ * Memoria corta acotada en RAM de los últimos turnos de WhatsApp para evitar
+ * que `agy` pierda el hilo en respuestas cortas ("Sisi porfa", "dale", "confirma").
+ */
+class RecentConversationBuffer {
+  constructor(maxTurns = 8, maxCharsPerTurn = 280) {
+    this.maxTurns = maxTurns;
+    this.maxCharsPerTurn = maxCharsPerTurn;
+    this._turns = [];
+  }
+
+  addTurn(role, text) {
+    const clean = String(text || '')
+      .replace(/^🤖\s*\*?Antigravity(?:\s+AWS)?:?\*?\s*/i, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!clean) return;
+    const clipped =
+      clean.length > this.maxCharsPerTurn
+        ? `${clean.slice(0, this.maxCharsPerTurn - 1)}…`
+        : clean;
+    this._turns.push({
+      role: role === 'assistant' ? 'Antigravity' : 'Usuario',
+      text: clipped,
+    });
+    while (this._turns.length > this.maxTurns) {
+      this._turns.shift();
+    }
+  }
+
+  formatContext() {
+    if (this._turns.length === 0) return '';
+    return this._turns.map((t) => `- ${t.role}: ${t.text}`).join('\n');
+  }
+
+  get length() {
+    return this._turns.length;
+  }
+}
+
+function buildAgyWhatsAppPrompt(cleanBody, historyContext = '') {
+  const userMsg = String(cleanBody || '').trim().slice(0, 1200);
+  const historyBlock = historyContext
+    ? `\nContexto reciente de esta conversación en WhatsApp:\n${historyContext}\n`
+    : '';
+  return (
+    `Eres el Agente Antigravity operando en vivo en el servidor AWS de TikTok Radar (~/TIKTOK-NEWS).\n` +
+    `MODO RESPUESTA ÁGIL WHATSAPP:\n` +
+    `- Responde en español de forma directa, clara y concisa para lectura móvil.\n` +
+    `- NO leas archivos gigantes completos como ESTADO_PROYECTO.md entero salvo que sea indispensable (si necesitas contexto del estado, usa solo \`head -n 45 ESTADO_PROYECTO.md\`).\n` +
+    `- Prioriza terminar en menos de 30 segundos en consultas informativas.` +
+    `${historyBlock}\n` +
+    `Mensaje actual del usuario desde WhatsApp: "${userMsg}"\n` +
+    `Respuesta directa para WhatsApp:`
+  );
+}
+
 module.exports = {
   BoundedIdSet,
+  RecentConversationBuffer,
+  buildAgyWhatsAppPrompt,
   resolveWorkspaceDir,
   resolveChromePath,
   normalizePhone,

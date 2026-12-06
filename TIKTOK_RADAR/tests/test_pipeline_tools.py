@@ -1562,6 +1562,69 @@ class TestBlockyScholarAndFeynmanUpgrade(unittest.TestCase):
             self.assertTrue(all(b["renderKind"] == "blocky_scholar_stage" for b in m_props["beats"]))
             self.assertTrue(all(b["compositionId"] == "BlockyScholarStage" for b in m_props["beats"]))
 
+    def test_whisper_script_alignment_prosodic_chunks_and_multiworld_choreography(self):
+        import editorial_director
+
+        # 1. Alineación forzada 1:1 de Whisper expandiendo números ("11" -> "once") sin perder conteo
+        script_words = ["En", "este", "experimento", "aguantó", "once", "días", "enteros."]
+        whisper_words = [
+            {"text": "En", "start": 0.0, "end": 0.10},
+            {"text": "este", "start": 0.10, "end": 0.28},
+            {"text": "experimento", "start": 0.28, "end": 0.74},
+            {"text": "aguanto", "start": 0.74, "end": 1.12},
+            {"text": "11", "start": 1.12, "end": 1.52},
+            {"text": "dias", "start": 1.52, "end": 1.80},
+            {"text": "enteros.", "start": 1.80, "end": 2.25},
+        ]
+        aligned_w = audio_generator.align_whisper_words_to_script(whisper_words, script_words, 2.40)
+        self.assertEqual(len(aligned_w), len(script_words))
+        self.assertEqual(aligned_w[4]["text"], "once")
+        self.assertAlmostEqual(aligned_w[4]["start"], 1.12, places=2)
+        self.assertAlmostEqual(aligned_w[-1]["end"], 2.25, places=2)
+
+        # 2. Prosodia española: nunca colgar preposiciones al final ("SOLAS DE")
+        chunks = ensamblador_final._split_words_into_chunks(
+            "pueden apagarse solas de uno en uno mientras caminas.".split(),
+            max_words=2,
+        )
+        joined = [" ".join(c).upper() for c in chunks]
+        self.assertNotIn("SOLAS DE", joined)
+        self.assertIn("DE UNO", joined)
+        self.assertIn("EN UNO", joined)
+
+        # 3. Coreografía multicámara y multi-escenario sin clones consecutivos
+        sample_beats = [
+            {"beat_id": "B01", "text": "En la Universidad de Stanford un joven inició este experimento real."},
+            {"beat_id": "B02", "text": "A las cuarenta y ocho horas su cuerpo sufre apagones en la clínica."},
+            {"beat_id": "B03", "text": "Las paredes de su cuarto empiezan a moverse solas con monstruos."},
+            {"beat_id": "B04", "text": "Olvida por completo qué comió hace cinco minutos en la cocina."},
+            {"beat_id": "B05", "text": "Si abrimos la cabeza como juguete de bloques vemos qué ocurre."},
+            {"beat_id": "B06", "text": "Una manguera de agua interna activa el sistema de limpieza para barrer basura tóxica."},
+            {"beat_id": "B07", "text": "Los científicos en el laboratorio descubrieron algo increíble."},
+            {"beat_id": "B08", "text": "Cierra los ojos hoy mismo y descansa."},
+        ]
+        seq = editorial_director.build_blocky_scholar_beat_sequence(
+            sample_beats,
+            genre="E1_CIENCIA_CUERPO",
+            title="¿Qué pasa si pasas 11 días sin dormir?",
+            brick_plaque="STANFORD · 1964",
+        )
+        self.assertEqual(len(seq), len(sample_beats))
+        self.assertEqual(seq[0]["worldKind"], "university_campus")
+        self.assertEqual(seq[2]["worldKind"], "cozy_bedroom")
+        self.assertTrue(seq[2]["hallucinationMode"])
+        self.assertEqual(seq[3]["worldKind"], "kitchen_diner")
+        # B05 es cutaway, por lo que B06 no puede ser otro cutaway consecutivo idéntico
+        self.assertEqual(seq[4]["worldKind"], "cutaway_toybox")
+        self.assertNotEqual(seq[5]["worldKind"], "cutaway_toybox")
+        for i in range(1, len(seq)):
+            self.assertNotEqual(seq[i]["worldKind"], seq[i - 1]["worldKind"])
+            self.assertNotEqual(seq[i]["cameraMove"], seq[i - 1]["cameraMove"])
+        # Dramatización medida: presente pero nunca abusando de "climax" en todos los beats
+        climax_count = sum(1 for s in seq if s.get("dramaLevel") == "climax")
+        self.assertLessEqual(climax_count, 2)
+        self.assertEqual(seq[-1]["dramaLevel"], "calm")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

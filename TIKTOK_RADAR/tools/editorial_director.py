@@ -1102,6 +1102,60 @@ def extract_beat_locked_metric(beat_text: str) -> str:
     return ""
 
 
+def _theme_world_pool(genre: str, title_low: str) -> List[str]:
+    """Devuelve el abanico de escenarios 3D contextuales para rotar locaciones sin repetir fondos."""
+    g_up = (genre or "").upper()
+    if "E4" in g_up or any(k in title_low for k in ("espacio", "planeta", "luna", "agujero", "sol", "órbita")):
+        return [
+            "cosmic_arena",
+            "pastel_lab",
+            "university_campus",
+            "storm_peak",
+            "deep_ocean",
+            "night_dream",
+        ]
+    if any(k in title_low for k in ("océano", "abisal", "mar", "submarin", "presión")):
+        return [
+            "deep_ocean",
+            "pastel_lab",
+            "storm_peak",
+            "university_campus",
+            "hospital_clinic",
+            "sunny_town",
+        ]
+    if any(k in title_low for k in ("dormir", "sueño", "duermes", "caes", "insomnio", "cerebro")):
+        return [
+            "university_campus",
+            "cozy_bedroom",
+            "hospital_clinic",
+            "night_dream",
+            "kitchen_diner",
+            "pastel_lab",
+            "brick_alley",
+            "sunny_town",
+        ]
+    if "E2" in g_up or any(k in title_low for k in ("historia", "caso", "misterio", "supervivencia", "frío", "rayo")):
+        return [
+            "storm_peak",
+            "brick_alley",
+            "university_campus",
+            "hospital_clinic",
+            "sunny_town",
+            "pastel_lab",
+            "cozy_bedroom",
+        ]
+    return [
+        "sunny_town",
+        "hospital_clinic",
+        "pastel_lab",
+        "university_campus",
+        "kitchen_diner",
+        "cozy_bedroom",
+        "brick_alley",
+        "storm_peak",
+    ]
+
+
 def infer_blocky_scholar_stage_props(
     beat_text: str,
     beat_idx: int,
@@ -1113,33 +1167,30 @@ def infer_blocky_scholar_stage_props(
     music_drop: bool = False,
 ) -> Dict[str, Any]:
     """
-    Bloqueo Semántico 1:1 (`Beat-to-Action Lock`):
-    Traduce cada oración hablada (`beat_text`) en la acción exacta del muñeco Toy-Brick,
-    su emoción facial 2D/3D, la utilería en su mano en 'C', la maqueta abierta estilo @shirusekaii
-    y el dato flotante exacto pronunciado en esa frase.
+    Bloqueo Semántico 1:1 (`Beat-to-Context & Multi-Camera Lock`):
+    Traduce cada oración hablada (`beat_text`) en la locación arquitectónica 3D exacta,
+    acción del protagonista Toy-Brick, emoción facial, utilería contextual, maqueta @shirusekaii
+    diferenciada y ángulo cinematográfico.
     """
     low = f"{beat_text or ''}".lower()
     title_low = f"{title or ''}".lower()
     g_up = (genre or "").upper()
+    pool = _theme_world_pool(genre, title_low)
 
-    # 1. Traje temático según pilar o contexto (fusión Gelo + Sikelpa + Chetito)
+    # 1. Traje temático según pilar o contexto del beat
     if "E4" in g_up or any(k in title_low for k in ("espacio", "planeta", "luna", "agujero", "sol")):
         costume = "astronaut"
-        default_world = "cosmic_arena"
+    elif any(k in low for k in ("laboratorio", "científico", "experimento", "universidad", "stanford", "harvard", "estudio")):
+        costume = "scientist" if "laboratorio" in low or "científico" in low else "investigator"
     elif any(k in title_low for k in ("dormir", "sueño", "duermes", "caes")):
         costume = "sleep_subject"
-        default_world = "night_dream"
-    elif "E3" in g_up or any(k in low for k in ("laboratorio", "científico", "médico", "experimento")):
+    elif "E3" in g_up:
         costume = "scientist"
-        default_world = "pastel_lab"
-    elif "E2" in g_up or any(k in low for k in ("caso", "secreto", "encontr", "ocult", "pista", "misterio")):
-        costume = "investigator"
-        default_world = "brick_alley"
     else:
         costume = "investigator"
-        default_world = "sunny_town"
 
-    world_kind = default_world
+    world_kind = pool[beat_idx % len(pool)]
+    cutaway_backdrop = (["lab", "night", "clinic", "town"])[beat_idx % 4]
     emotion = "curious"
     action = "hero_present"
     camera_move = "hero_push"
@@ -1147,138 +1198,262 @@ def infer_blocky_scholar_stage_props(
     cutaway_kind = "none"
     floor_clutter = "none"
     sky_callout = ""
+    drama_level = "intrigue"
+    hallucination_mode = False
     blush = False
     sweat_drop = False
     lightning_flash = False
     crowd_count = 1
 
-    # 2. Detección semántica estricta frase por frase
-    is_cutaway_phrase = any(
+    # Curva medida de tensión dramática por posición y contenido (sin exagerar: clímax reservado a gancho/revelación)
+    if music_drop:
+        drama_level = "climax"
+    elif beat_idx == total_beats - 1:
+        drama_level = "calm"
+    elif any(
         k in low
         for k in (
-            "por dentro", "interior", "cerebro", "neurona", "focos", "luces", "cuartos",
-            "apaga", "glinfático", "corazón", "escudo", "barrera", "mucosa", "ácido",
-            "capas", "hamburguesa", "presión", "aire", "pulmones", "tímpano", "vasos sanguíneos",
+            "pesadilla", "monstruo", "alucinac", "peligro", "apagan por la fuerza",
+            "intoxican", "rayo", "colapso", "muere", "emergencia", "de golpe",
         )
+    ):
+        drama_level = "tension"
+    elif any(
+        k in low
+        for k in (
+            "descubr", "secreto", "por qué pasa", "lo más loco", "increíble",
+            "experimento", "bajo la", "misterio",
+        )
+    ):
+        drama_level = "intrigue"
+    else:
+        drama_level = "calm" if beat_idx > int(total_beats * 0.82) else "intrigue"
+
+    # 2. Detección estricta de maqueta abierta (SOLO cuando explica explícitamente un mecanismo interno)
+    is_wash_cutaway = any(
+        k in low for k in ("manguera", "limpieza", "barrer", "basura tóxica", "lavar", "glinfático", "desechos")
+    )
+    is_eye_cutaway = any(
+        k in low for k in ("ojos ya no obedecen", "microsueño", "duerme de pie", "párpados", "visión borrosa")
+    )
+    is_neural_cutaway = any(
+        k in low for k in ("sinapsis", "de uno en uno", "apagarse solas", "impulsos", "señal eléctrica", "red neuronal")
+    )
+    is_burger_cutaway = any(
+        k in low for k in ("capas", "hamburguesa", "mucosa", "bicarbonato", "renueva")
+    )
+    is_piston_cutaway = any(
+        k in low for k in ("presión", "estornud", "pulmones", "tímpano", "aplasta", "compresión")
+    )
+    is_heart_cutaway = any(
+        k in low for k in ("escudo", "barrera", "ácido", "válvula", "corazón por dentro")
+    )
+    is_brain_open_cutaway = any(
+        k in low for k in ("abrimos la cabeza", "juguete de bloques", "por dentro", "focos", "luces", "apagan por la fuerza", "intoxican")
+    )
+
+    is_cutaway_phrase = (
+        is_wash_cutaway
+        or is_eye_cutaway
+        or is_neural_cutaway
+        or is_burger_cutaway
+        or is_piston_cutaway
+        or is_heart_cutaway
+        or is_brain_open_cutaway
     )
 
     if is_cutaway_phrase and beat_idx not in (0, total_beats - 1):
         world_kind = "cutaway_toybox"
-        camera_move = "cutaway_focus"
+        camera_move = "cutaway_macro" if beat_idx % 2 == 1 else "cutaway_focus"
         action = "point_cutaway"
-        if any(k in low for k in ("cerebro", "neurona", "focos", "luces", "cuartos", "apaga", "dormir", "sueño", "memoria")):
-            cutaway_kind = "brain_bulbs"
-            sky_callout = "LUCES POR TURNOS"
-            emotion = "awe_sparkle" if not music_drop else "panic_shock"
-        elif any(k in low for k in ("capas", "hamburguesa", "pared", "renueva", "bicarbonato")):
+        if is_wash_cutaway:
+            cutaway_kind = "glymphatic_wash"
+            sky_callout = "SISTEMA DE LIMPIEZA"
+            cutaway_backdrop = "lab"
+            emotion = "awe_sparkle"
+        elif is_eye_cutaway:
+            cutaway_kind = "eye_focus_glitch"
+            sky_callout = "MICROSUEÑO ACTIVO"
+            cutaway_backdrop = "clinic"
+            emotion = "dizzy_tired"
+            sweat_drop = True
+        elif is_neural_cutaway:
+            cutaway_kind = "neural_sparks"
+            sky_callout = "NEURONAS EN CORTO"
+            cutaway_backdrop = "night"
+            emotion = "panic_shock" if music_drop else "awe_sparkle"
+        elif is_burger_cutaway:
             cutaway_kind = "burger_layers"
             sky_callout = "CAPAS DE ESCUDO"
+            cutaway_backdrop = "town"
             emotion = "curious"
-        elif any(k in low for k in ("presión", "aire", "estornud", "pulmon", "tímpano", "aplasta", "vacío")):
+        elif is_piston_cutaway:
             cutaway_kind = "pressure_piston"
             sky_callout = "PRESIÓN INTERNA"
+            cutaway_backdrop = "lab"
             emotion = "panic_shock"
             sweat_drop = True
-        else:
+        elif is_heart_cutaway:
             cutaway_kind = "heart_shield"
             sky_callout = "ESCUDO INTERNO"
-            emotion = "panic_shock" if any(k in low for k in ("detener", "falla", "peligro")) else "awe_sparkle"
+            cutaway_backdrop = "clinic"
+            emotion = "awe_sparkle"
+        else:
+            cutaway_kind = "brain_bulbs"
+            sky_callout = "LUCES POR TURNOS" if ("turnos" in low or "focos" in low) else "APAGADO POR ZONAS"
+            cutaway_backdrop = "night" if beat_idx % 2 == 0 else "lab"
+            emotion = "panic_shock" if music_drop else "awe_sparkle"
     else:
-        # Acción exterior vivida estilo @Sikelpa / @Chetitowcc
-        if any(k in low for k in ("rayo", "voltios", "amperios", "corriente", "descarga", "tormenta")):
+        # 3. Selección de Locación 3D Contextual según el contenido exacto de la frase hablada
+        if any(k in low for k in ("universidad", "stanford", "harvard", "mit", "experimento real", "lupa de la")):
+            world_kind = "university_campus"
+            prop_kind = "magnifying_glass" if "lupa" in low else "clipboard_chart"
+            floor_clutter = "books_stack"
+            emotion = "curious" if beat_idx > 0 else "panic_shock"
+            action = "hold_prop_closeup" if prop_kind != "none" else "walk_story"
+            camera_move = "establishing_wide"
+        elif any(k in low for k in ("cuarto", "paredes", "monstruo", "pesadilla", "alucinac", "cama", "habitación", "sombras")):
+            world_kind = "cozy_bedroom"
+            hallucination_mode = any(k in low for k in ("paredes", "monstruo", "pesadilla", "alucinac", "moverse", "inventa"))
+            prop_kind = "flashlight" if hallucination_mode else "alarm_clock"
+            emotion = "panic_shock" if hallucination_mode else "dizzy_tired"
+            action = "panic_hands_head" if hallucination_mode else "shiver_react"
+            camera_move = "dutch_nightmare" if hallucination_mode else "isometric_diorama"
+            sweat_drop = True
+            blush = True
+        elif any(k in low for k in ("comió", "comer", "comida", "cocina", "plato", "estómago", "hambre", "cinco minutos", "olvida")):
+            world_kind = "kitchen_diner"
+            prop_kind = "burger"
+            emotion = "dizzy_tired" if "olvida" in low else "curious"
+            action = "hold_prop_closeup"
+            camera_move = "side_tracking_right"
+            blush = True
+        elif any(k in low for k in ("hospital", "clínica", "médico", "doctor", "paciente", "cuerpo sufre", "apagones", "mirando fijamente")):
+            world_kind = "hospital_clinic"
+            prop_kind = "clipboard_chart" if "médico" in low else "thermometer"
+            floor_clutter = "medical_kit"
+            emotion = "dizzy_tired"
+            action = "sleepwalk_awake" if ("pie" in low or "camina" in low or "mirando" in low) else "hold_prop_closeup"
+            camera_move = "side_tracking_left"
+            blush = True
+        elif any(k in low for k in ("científico", "laboratorio", "investig", "descubr", "estudio", "midieron", "químic")):
+            world_kind = "pastel_lab"
+            prop_kind = "flask_potion" if beat_idx % 2 == 0 else "magnifying_glass"
+            emotion = "awe_sparkle" if ("loco" in low or "descubr" in low) else "curious"
+            action = "dramatic_lean_in" if ("loco" in low or "descubr" in low or "por qué" in low) else "hold_prop_closeup"
+            camera_move = "close_emotion" if action == "dramatic_lean_in" else "isometric_diorama"
+        elif any(k in low for k in ("rayo", "voltios", "amperios", "corriente", "descarga", "tormenta")):
+            world_kind = "storm_peak"
             prop_kind = "lightning_orb"
             floor_clutter = "sparks"
             lightning_flash = True
             emotion = "panic_shock"
             action = "panic_hands_head"
+            camera_move = "dramatic_low"
             sweat_drop = True
             blush = True
-        elif any(k in low for k in ("dormir", "despierto", "sueño", "ojos", "alucinac", "cansad", "horas", "días")):
-            prop_kind = "alarm_clock"
-            floor_clutter = "cookies" if beat_idx < 4 else "none"
-            emotion = "dizzy_tired" if beat_idx > 0 else "panic_shock"
-            action = "sleepwalk_awake" if ("camina" in low or "abiertos" in low or beat_idx % 2 == 1) else "hold_prop_closeup"
-            blush = True
-            sweat_drop = beat_idx == 0
-        elif any(k in low for k in ("frío", "congel", "hielo", "hipotermia", "calor")):
+        elif any(k in low for k in ("frío", "congel", "hielo", "hipotermia", "nieve", "montaña")):
+            world_kind = "storm_peak"
             prop_kind = "thermometer"
             floor_clutter = "snow"
             emotion = "pain_ouch"
             action = "shiver_react"
+            camera_move = "side_tracking_left"
             blush = True
+        elif any(k in low for k in ("océano", "mar", "abisal", "profundo", "submarin", "agua")):
+            world_kind = "deep_ocean"
+            prop_kind = "water_hose" if "manguera" in low else "flashlight"
+            emotion = "awe_sparkle"
+            action = "hero_present"
+            camera_move = "establishing_wide"
         elif any(k in low for k in ("corazón", "latido", "pecho", "sangre")):
+            world_kind = "hospital_clinic"
             prop_kind = "heart_model"
             emotion = "panic_shock"
             action = "hold_prop_closeup"
-        elif any(k in low for k in ("científico", "médico", "estudio", "investig", "midieron", "descubr")):
-            world_kind = "pastel_lab"
-            prop_kind = "magnifying_glass"
+            camera_move = "extreme_closeup_eyes"
+        elif any(k in low for k in ("misterio", "secreto", "callejón", "pista", "ocult", "caminas")):
+            world_kind = "brick_alley"
+            prop_kind = "flashlight"
+            floor_clutter = "parcel_box"
             emotion = "curious"
-            action = "hold_prop_closeup"
-        elif any(k in low for k in ("prohibido", "peligro", "regla", "cuidado", "error")):
-            floor_clutter = "warning_sign"
-            emotion = "panic_shock"
-            action = "panic_hands_head"
-            sweat_drop = True
+            action = "walk_story"
+            camera_move = "corridor_sneak"
+        elif any(k in low for k in ("dormir", "despierto", "sueño", "ojos", "horas", "días")):
+            world_kind = "night_dream" if beat_idx % 2 == 0 else "cozy_bedroom"
+            prop_kind = "alarm_clock"
+            emotion = "dizzy_tired" if beat_idx > 0 else "panic_shock"
+            action = "sleepwalk_awake" if beat_idx % 2 == 1 else "hold_prop_closeup"
+            camera_move = "orbit_reveal" if beat_idx % 2 == 0 else "prop_pov"
+            blush = True
+            sweat_drop = beat_idx == 0
         else:
-            action = "walk_story" if beat_idx % 2 == 1 else "hero_present"
-            emotion = "curious"
+            world_kind = pool[beat_idx % len(pool)]
+            is_reveal_turn = any(k in low for k in ("pero", "lo más", "verdadera", "secreto", "descubrimos"))
+            action = (
+                "dramatic_lean_in"
+                if is_reveal_turn
+                else ("walk_story" if beat_idx % 2 == 1 else "hero_present")
+            )
+            emotion = "skeptical" if "pero" in low else "curious"
+            cam_varied = [
+                "establishing_wide",
+                "side_tracking_left",
+                "isometric_diorama",
+                "over_shoulder",
+                "side_tracking_right",
+                "orbit_reveal",
+                "corridor_sneak",
+                "wide_town",
+            ]
+            camera_move = cam_varied[beat_idx % len(cam_varied)]
 
-        # Multitud comparativa si la frase menciona proporción de sobrevivientes / personas
         if any(k in low for k in ("nueve de cada diez", "noventa por ciento", "mayor parte", "mayoría")):
             crowd_count = 10
-            camera_move = "wide_town"
+            world_kind = "sunny_town"
+            camera_move = "establishing_wide"
             emotion = "happy"
             action = "hero_present"
 
-        # Variedad cinematográfica de cámaras entre beats consecutivos (incluye planos @Gelo2MC)
-        if crowd_count == 1:
-            cam_cycle = [
-                "prop_pov",
-                "over_shoulder",
-                "close_emotion",
-                "corridor_sneak",
-                "dramatic_low",
-                "orbit_reveal",
-                "wide_town",
-                "hero_push",
-            ]
-            camera_move = cam_cycle[beat_idx % len(cam_cycle)]
-            if camera_move == "corridor_sneak" and world_kind == "sunny_town":
-                world_kind = "brick_alley"
-            elif camera_move == "over_shoulder" and floor_clutter == "none":
-                floor_clutter = "parcel_box"
-
-    # Gancho inicial (B01) y Cierre en Loop (último beat)
+    # Gancho inicial (B01), Music Drop y Cierre en Loop (último beat) con dramatización medida
     if beat_idx == 0:
-        camera_move = "prop_pov" if prop_kind != "none" else "close_emotion"
+        drama_level = "tension"
+        if world_kind == "university_campus":
+            camera_move = "establishing_wide"
+        else:
+            camera_move = "prop_pov" if prop_kind != "none" else "establishing_wide"
         if cutaway_kind == "none":
-            action = "hold_prop_closeup" if prop_kind != "none" else "panic_hands_head"
+            action = "hold_prop_closeup" if prop_kind != "none" else "step_back_shock"
             emotion = "panic_shock"
             sweat_drop = True
             blush = True
-    elif music_drop:
-        camera_move = "dramatic_low" if cutaway_kind == "none" else "cutaway_focus"
+    elif music_drop and cutaway_kind == "none":
+        drama_level = "climax"
+        camera_move = "dutch_nightmare" if hallucination_mode else "dramatic_low"
+        if action not in ("panic_hands_head", "hold_prop_closeup"):
+            action = "step_back_shock"
         emotion = "panic_shock"
         sweat_drop = True
     elif beat_idx == total_beats - 1:
-        world_kind = default_world
+        drama_level = "calm"
+        world_kind = "cozy_bedroom" if "cierra los ojos" in low or "dormir" in title_low else pool[0]
         cutaway_kind = "none"
+        hallucination_mode = False
         camera_move = "pullback_loop"
         action = "celebrate_loop"
         emotion = "confident"
         sweat_drop = False
 
-    # Ladrillo académico visible en la apertura, en beats de laboratorio/estudio y en el cierre
     show_plaque = (
         beat_idx in (0, 1, total_beats - 1)
-        or world_kind == "pastel_lab"
+        or world_kind in ("pastel_lab", "university_campus")
         or any(k in low for k in ("estudio", "universidad", "stanford", "harvard", "médico", "científico"))
     )
     overhead_metric = extract_beat_locked_metric(beat_text)
 
     return {
         "worldKind": world_kind,
+        "cutawayBackdrop": cutaway_backdrop,
         "emotion": emotion,
         "action": action,
         "cameraMove": camera_move,
@@ -1290,13 +1465,139 @@ def infer_blocky_scholar_stage_props(
         "overheadBadge": overhead_metric,
         "skyCallout": sky_callout if cutaway_kind != "none" else "",
         "speaking": True,
+        "dramaLevel": drama_level,
+        "hallucinationMode": hallucination_mode,
         "blush": blush,
         "sweatDrop": sweat_drop,
         "lightningFlash": lightning_flash,
         "crowdCount": crowd_count,
         "punchIn": punch_in,
-        "seed": 11 + beat_idx * 7,
+        "seed": 11 + beat_idx * 13,
     }
+
+
+def build_blocky_scholar_beat_sequence(
+    aligned_beats: List[Dict[str, Any]],
+    genre: str = "E1_CIENCIA_CUERPO",
+    title: str = "",
+    brick_plaque: str = "",
+) -> List[Dict[str, Any]]:
+    """
+    Orquesta la secuencia completa de ~16-18 beats garantizando variedad cinematográfica total:
+    1. CERO repetición del mismo ángulo de cámara en cortes consecutivos (`cam != prev_cam` y `cam != prev2_cam`).
+    2. CERO estancamiento en el mismo escenario/fondo (`worldKind` rota entre locaciones contextuales si el beat anterior ya lo usó).
+    3. CERO clones de maquetas abiertas (`cutaway_toybox` nunca sale 2 veces seguidas ni repite el mismo `cutawayKind` con igual encuadre).
+    """
+    total_n = max(1, len(aligned_beats))
+    pool = _theme_world_pool(genre, (title or "").lower())
+    dynamic_cams = [
+        "establishing_wide",
+        "side_tracking_left",
+        "prop_pov",
+        "isometric_diorama",
+        "dutch_nightmare",
+        "side_tracking_right",
+        "over_shoulder",
+        "extreme_closeup_eyes",
+        "corridor_sneak",
+        "orbit_reveal",
+        "dramatic_low",
+        "close_emotion",
+        "wide_town",
+        "hero_push",
+    ]
+    cutaway_variants = [
+        ("brain_bulbs", "APAGADO POR ZONAS", "night"),
+        ("glymphatic_wash", "SISTEMA DE LIMPIEZA", "lab"),
+        ("eye_focus_glitch", "MICROSUEÑO ACTIVO", "clinic"),
+        ("neural_sparks", "NEURONAS EN CORTO", "town"),
+        ("clock_gears", "RELOJ BIOLÓGICO", "lab"),
+    ]
+
+    sequence_props: List[Dict[str, Any]] = []
+    used_cutaways: List[str] = []
+    pool_cursor = 0
+
+    for idx, b in enumerate(aligned_beats):
+        props = infer_blocky_scholar_stage_props(
+            beat_text=str(b.get("text") or title),
+            beat_idx=idx,
+            total_beats=total_n,
+            genre=genre,
+            title=title,
+            brick_plaque=brick_plaque,
+            punch_in=bool(b.get("variant") == "punch_in"),
+            music_drop=bool(b.get("music_drop")),
+        )
+
+        prev1 = sequence_props[-1] if len(sequence_props) >= 1 else None
+        prev2 = sequence_props[-2] if len(sequence_props) >= 2 else None
+
+        # Regla 1: Nunca dos maquetas abiertas seguidas ni más de 4 en todo el vídeo
+        if props["worldKind"] == "cutaway_toybox":
+            if (prev1 and prev1["worldKind"] == "cutaway_toybox") or len(used_cutaways) >= 4:
+                # Convertir en escena 3D completa de acción contextual con utilería viva
+                fallback_w = pool[pool_cursor % len(pool)]
+                pool_cursor += 1
+                if prev1 and fallback_w == prev1["worldKind"]:
+                    fallback_w = pool[pool_cursor % len(pool)]
+                    pool_cursor += 1
+                props["worldKind"] = fallback_w
+                props["cutawayKind"] = "none"
+                props["skyCallout"] = ""
+                props["action"] = "hold_prop_closeup" if idx % 2 == 0 else "walk_story"
+                if props["propKind"] == "none":
+                    props["propKind"] = (
+                        "water_hose" if fallback_w == "pastel_lab"
+                        else "clipboard_chart" if fallback_w in ("hospital_clinic", "university_campus")
+                        else "alarm_clock"
+                    )
+                props["cameraMove"] = dynamic_cams[idx % len(dynamic_cams)]
+            else:
+                # Si este cutawayKind ya salió antes, rotar a otro mecanismo visual coherente y cambiar backdrop/cámara
+                ck = props["cutawayKind"]
+                if ck in used_cutaways:
+                    for alt_ck, alt_sky, alt_bg in cutaway_variants:
+                        if alt_ck not in used_cutaways:
+                            props["cutawayKind"] = alt_ck
+                            props["skyCallout"] = alt_sky
+                            props["cutawayBackdrop"] = alt_bg
+                            break
+                used_cutaways.append(props["cutawayKind"])
+                props["cameraMove"] = "cutaway_macro" if (len(used_cutaways) % 2 == 0) else "cutaway_focus"
+
+        # Regla 2: Nunca repetir el mismo escenario de fondo en beats consecutivos
+        if props["worldKind"] != "cutaway_toybox" and prev1 and props["worldKind"] == prev1["worldKind"]:
+            for _ in range(len(pool)):
+                cand_w = pool[pool_cursor % len(pool)]
+                pool_cursor += 1
+                if cand_w != prev1["worldKind"] and (not prev2 or cand_w != prev2["worldKind"]):
+                    props["worldKind"] = cand_w
+                    break
+
+        # Regla 3: Multicámara real — jamás repetir ángulo de cámara respecto a los 2 planos previos
+        if idx < total_n - 1 and props["worldKind"] != "cutaway_toybox":
+            prev_cams = {
+                prev1["cameraMove"] if prev1 else "",
+                prev2["cameraMove"] if prev2 else "",
+            }
+            if props["cameraMove"] in prev_cams:
+                for offset in range(len(dynamic_cams)):
+                    cand_cam = dynamic_cams[(idx + offset) % len(dynamic_cams)]
+                    if cand_cam not in prev_cams:
+                        props["cameraMove"] = cand_cam
+                        break
+
+        # Regla 4: Dramatización medida — máximo 2 beats en "climax" en todo el episodio para que el giro destaque de verdad
+        climax_so_far = sum(1 for sp in sequence_props if sp.get("dramaLevel") == "climax")
+        if props.get("dramaLevel") == "climax" and climax_so_far >= 2:
+            props["dramaLevel"] = "tension"
+        if prev1 and prev1.get("action") == "panic_hands_head" and props.get("action") == "panic_hands_head":
+            props["action"] = "step_back_shock"
+
+        sequence_props.append(props)
+
+    return sequence_props
 
 
 def build_dynamic_3d_npc_visuals(

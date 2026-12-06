@@ -87,12 +87,14 @@ export interface TikTokRadarMasterProps {
 
 interface BeatFadeWrapperProps {
   fadeInFrames: number;
+  dramaticAccent?: boolean;
   zIndex: number;
   children: React.ReactNode;
 }
 
 const BeatFadeWrapper: React.FC<BeatFadeWrapperProps> = ({
   fadeInFrames,
+  dramaticAccent = false,
   zIndex,
   children,
 }) => {
@@ -104,6 +106,13 @@ const BeatFadeWrapper: React.FC<BeatFadeWrapperProps> = ({
           extrapolateRight: "clamp",
         })
       : 1;
+  // Micro-acento óptico de 3 frames (~120ms, máx 14% opacidad) solo en revelaciones clave, sutil y cinematográfico
+  const accentFlash = dramaticAccent
+    ? interpolate(frame, [0, 3], [0.14, 0], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      })
+    : 0;
 
   return (
     <div
@@ -115,6 +124,18 @@ const BeatFadeWrapper: React.FC<BeatFadeWrapperProps> = ({
       }}
     >
       {children}
+      {accentFlash > 0.005 ? (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background:
+              "radial-gradient(circle at 50% 44%, rgba(255, 248, 220, 0.95) 0%, rgba(255, 215, 100, 0.25) 65%, rgba(0,0,0,0) 100%)",
+            opacity: accentFlash,
+            pointerEvents: "none",
+          }}
+        />
+      ) : null}
     </div>
   );
 };
@@ -369,6 +390,13 @@ export const TikTokRadarMaster: React.FC<TikTokRadarMasterProps> = ({
             ? DISSOLVE_FRAMES
             : 0;
 
+        const isClimaxBeat =
+          isBlockyScholar &&
+          Boolean(
+            beat.componentProps &&
+              (beat.componentProps as Record<string, unknown>).dramaLevel === "climax"
+          );
+
         return (
           <Sequence
             key={`${beat.beatId}-${idx}`}
@@ -376,7 +404,11 @@ export const TikTokRadarMaster: React.FC<TikTokRadarMasterProps> = ({
             durationInFrames={seqDuration}
             name={`${beat.beatId}_${beat.shotId}`}
           >
-            <BeatFadeWrapper fadeInFrames={fadeInFrames} zIndex={idx + 1}>
+            <BeatFadeWrapper
+              fadeInFrames={fadeInFrames}
+              dramaticAccent={idx > 0 && isClimaxBeat}
+              zIndex={idx + 1}
+            >
               {renderBeatContent(beat, accentColor, visualStyle)}
             </BeatFadeWrapper>
           </Sequence>

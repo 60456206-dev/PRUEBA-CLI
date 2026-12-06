@@ -10,6 +10,7 @@ TIKTOK RADAR · Generador y Gestor de Audio de Alta Fidelidad (Broadcast)
 import asyncio
 import base64
 import concurrent.futures
+import difflib
 import io
 import json
 import os
@@ -18,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 import wave
@@ -754,43 +756,200 @@ def _reconstruct_sentences_from_words(word_entries: List[Dict[str, Any]]) -> Lis
     return sentences
 
 
-def extract_word_boundaries_whisper(audio_path: Path, language: str = "es") -> Optional[Path]:
+_WHISPER_MODEL_CACHE: Dict[str, Any] = {}
+
+
+def _normalize_align_token(word: str) -> str:
+    """Normaliza palabra en español quitando tildes y signos para alineación forzada 1:1."""
+    raw = (word or "").strip().lower()
+    decomp = unicodedata.normalize("NFD", raw)
+    no_accents = "".join(ch for ch in decomp if unicodedata.category(ch) != "Mn")
+    return re.sub(r"[^\w]", "", no_accents)
+
+
+def align_whisper_words_to_script(
+    whisper_words: List[Dict[str, Any]],
+    script_words: List[str],
+    total_dur: float,
+) -> List[Dict[str, Any]]:
     """
-    Si faster-whisper está instalado en el servidor, extrae timestamps por palabra reales
-    (WORD_BOUNDARIES.json) también para locuciones de Gemini TTS. Es totalmente opcional.
+    Alinea de forma monótona los timestamps fonéticos reales extraídos por Whisper
+    (`word_timestamps=True`) contra los tokens exactos de `script.split()`, garantizando
+    conteo 1:1 exacto y precisión de ~30-50 ms incluso si Whisper transcribe dígitos ("48")
+    donde el guion tiene palabras ("cuarenta y ocho").
+    """
+    n_s = len(script_words)
+    n_w = len(whisper_words)
+    if n_s == 0 or n_w == 0:
+        return []
+
+    s_norm = [_normalize_align_token(w) for w in script_words]
+    w_norm = [_normalize_align_token(str(w.get("text", ""))) for w in whisper_words]
+    weights = [_phonetic_word_weight(w) for w in script_words]
+
+    matcher = difflib.SequenceMatcher(a=s_norm, b=w_norm, autojunk=False)
+    opcodes = matcher.get_opcodes()
+
+    aligned: List[Optional[Tuple[float, float]]] = [None] * n_s
+    unmatched_spans: List[Tuple[int, int, int, int]] = []
+
+    for tag, i1, i2, j1, j2 in opcodes:
+        if tag == "equal":
+            for offset in range(i2 - i1):
+                ww = whisper_words[j1 + offset]
+                aligned[i1 + offset] = (float(ww["start"]), float(ww["end"]))
+        elif tag == "replace" and (i2 - i1) == (j2 - j1):
+            # Emparejar 1:1 directo cuando tienen igual longitud (ej. "munequito" vs "muñequito" o "11" vs "once")
+            for offset in range(i2 - i1):
+                ww = whisper_words[j1 + offset]
+                aligned[i1 + offset] = (float(ww["start"]), float(ww["end"]))
+        else:
+            unmatched_spans.append((i1, i2, j1, j2))
+
+    # Resolver bloques M:N (ej. "48" -> "cuarenta y ocho") o huecos puntuales usando los bordes acústicos exactos
+    for i1, i2, j1, j2 in unmatched_spans:
+        if i2 <= i1:
+            continue
+        if j2 > j1:
+            win_start = float(whisper_words[j1]["start"])
+            win_end = float(whisper_words[j2 - 1]["end"])
+        else:
+            left_end = aligned[i1 - 1][1] if (i1 > 0 and aligned[i1 - 1] is not None) else (
+                float(whisper_words[j1 - 1]["end"]) if j1 > 0 else 0.0
+            )
+            right_start = aligned[i2][0] if (i2 < n_s and aligned[i2] is not None) else (
+                float(whisper_words[j2]["start"]) if j2 < n_w else total_dur
+            )
+            if right_start <= left_end + 0.02:
+                pad = 0.045 * (i2 - i1)
+                win_start = max(0.0, left_end - pad * 0.5)
+                win_end = min(total_dur, right_start + pad * 0.5)
+            else:
+                win_start, win_end = left_end, right_start
+
+        span_w = max(1e-6, sum(weights[i1:i2]))
+        cur_t = win_start
+        tot_win = max(0.04 * (i2 - i1), win_end - win_start)
+        for k in range(i1, i2):
+            d_k = (weights[k] / span_w) * tot_win
+            aligned[k] = (cur_t, cur_t + d_k)
+            cur_t += d_k
+
+    # Garantizar monotonía estricta sin solapes ni duraciones nulas
+    out: List[Dict[str, Any]] = []
+    prev_end = 0.0
+    safe_total = max(0.2, float(total_dur))
+    for idx, tok in enumerate(script_words):
+        pair = aligned[idx]
+        if pair is None:
+            st = prev_end
+            en = min(safe_total, st + 0.12)
+        else:
+            st, en = pair
+        st = max(prev_end, min(safe_total - 0.03, st))
+        if idx + 1 < n_s and aligned[idx + 1] is not None:
+            next_st = aligned[idx + 1][0]
+            if en > next_st and next_st > st + 0.035:
+                en = next_st
+        en = max(st + 0.035, min(safe_total, en))
+        out.append({
+            "text": tok,
+            "start": round(st, 3),
+            "end": round(en, 3),
+        })
+        prev_end = en
+
+    return out
+
+
+def extract_word_boundaries_whisper(
+    audio_path: Path,
+    language: str = "es",
+    script: str = "",
+) -> Optional[Path]:
+    """
+    Si faster-whisper está instalado, extrae timestamps fonéticos reales por palabra
+    (WORD_BOUNDARIES.json) y los alinea 1:1 contra `script` si se proporciona, logrando
+    precisión de estudio (~35 ms) para subtítulos y cortes de escena.
     """
     if not audio_path.exists():
         return None
     try:
+        import numpy as np
         from faster_whisper import WhisperModel  # type: ignore
     except ImportError:
         return None
 
     try:
-        model = WhisperModel(os.getenv("WHISPER_MODEL_SIZE", "base"), device="cpu", compute_type="int8")
-        segments, _ = model.transcribe(str(audio_path), language=language, word_timestamps=True)
-        words: List[Dict[str, Any]] = []
-        sentences: List[Dict[str, Any]] = []
+        model_size = os.getenv("WHISPER_MODEL_SIZE", "base")
+        model = _WHISPER_MODEL_CACHE.get(model_size)
+        if model is None:
+            model = WhisperModel(model_size, device="cpu", compute_type="int8")
+            _WHISPER_MODEL_CACHE[model_size] = model
+
+        # Decodificar PCM 16 kHz mono directamente con FFmpeg para evitar incompatibilidades de PyAV (metadata_errors)
+        pcm_bytes = subprocess.check_output(
+            [
+                "ffmpeg", "-v", "error", "-i", str(audio_path),
+                "-ac", "1", "-ar", "16000", "-f", "s16le", "-",
+            ],
+            stderr=subprocess.PIPE,
+            timeout=45,
+        )
+        audio_np = np.frombuffer(pcm_bytes, dtype=np.int16).astype(np.float32) / 32768.0
+        if audio_np.size < 1600:
+            return None
+
+        # Sin initial_prompt del guion para evitar que Whisper asuma que las primeras palabras ya fueron dichas
+        segments, _ = model.transcribe(
+            audio_np,
+            language=language,
+            word_timestamps=True,
+            condition_on_previous_text=False,
+        )
+        raw_words: List[Dict[str, Any]] = []
+        raw_sentences: List[Dict[str, Any]] = []
         for seg in segments:
             s_text = (seg.text or "").strip()
             if s_text:
-                sentences.append({"text": s_text, "start": round(float(seg.start), 3), "end": round(float(seg.end), 3)})
+                raw_sentences.append({
+                    "text": s_text,
+                    "start": round(float(seg.start), 3),
+                    "end": round(float(seg.end), 3),
+                })
             for w in getattr(seg, "words", None) or []:
                 w_txt = (getattr(w, "word", "") or "").strip()
                 if w_txt:
-                    words.append({
+                    raw_words.append({
                         "text": w_txt,
                         "start": round(float(w.start), 3),
                         "end": round(float(w.end), 3),
                     })
+
+        if not raw_words:
+            return None
+
+        script_tokens = (script or "").split()
+        total_dur = probe_duration(audio_path) or max(float(raw_words[-1]["end"]), 1.0)
+        if script_tokens and len(raw_words) >= max(2, int(len(script_tokens) * 0.55)):
+            words = align_whisper_words_to_script(raw_words, script_tokens, total_dur)
+            sentences = _reconstruct_sentences_from_words(words)
+        else:
+            words = raw_words
+            sentences = raw_sentences or _reconstruct_sentences_from_words(words)
+
         if words:
             wb_path = audio_path.parent / "WORD_BOUNDARIES.json"
             wb_path.write_text(json.dumps(words, indent=2, ensure_ascii=False), encoding="utf-8")
-            if sentences and not (audio_path.parent / "SENTENCE_BOUNDARIES.json").exists():
+            if sentences:
                 (audio_path.parent / "SENTENCE_BOUNDARIES.json").write_text(
                     json.dumps(sentences, indent=2, ensure_ascii=False), encoding="utf-8"
                 )
-            print(f"[AUDIO-TTS] ✅ Marcas por palabra extraídas con Whisper: {len(words)} palabras.", flush=True)
+            print(
+                f"[AUDIO-TTS] ✅ Marcas exactas por palabra extraídas con Whisper + Alineación 1:1: "
+                f"{len(words)} palabras ({len(sentences)} oraciones).",
+                flush=True,
+            )
             return wb_path
     except Exception as e:
         print(f"[AUDIO-TTS] Aviso Whisper word_timestamps omitido: {e}", flush=True)
@@ -1025,13 +1184,13 @@ def extract_word_boundaries_acoustic(audio_path: Path, script: str) -> Optional[
         span_durs = [max(0.02, e - s) for s, e in speech_spans]
         total_speech_dur = sum(span_durs)
 
-        # Identificar pausas reales (>= 0.14s) entre tramos activos
+        # Identificar pausas reales (>= 0.16s) entre tramos activos
         gaps: List[Dict[str, float]] = []
         cum_s = 0.0
         for i in range(len(speech_spans) - 1):
             cum_s += span_durs[i]
             g_dur = speech_spans[i + 1][0] - speech_spans[i][1]
-            if g_dur >= 0.14:
+            if g_dur >= 0.16:
                 gaps.append({"cum_speech": cum_s, "dur": g_dur})
 
         weights = [_phonetic_word_weight(w) for w in words]
@@ -1043,11 +1202,11 @@ def extract_word_boundaries_acoustic(audio_path: Path, script: str) -> Optional[
             cum_w.append(acc_w)
         exp_speech_t = [(cw / total_w) * total_speech_dur for cw in cum_w]
 
-        # Alinear finales de oración fuerte con silencios reales mediante DP monotónica
+        # Alinear finales de oración fuerte con silencios reales mediante DP con cotas físicas de habla humana
         sent_ends = [i for i, w in enumerate(words[:-1]) if w.endswith((".", "?", "!", ";", ":"))]
         matched_pairs: List[Tuple[int, float]] = []
         if sent_ends and gaps:
-            tol = max(2.5, 0.09 * total_speech_dur)
+            tol = min(2.4, max(1.1, 0.045 * total_speech_dur))
             n_s, n_g = len(sent_ends), len(gaps)
             dp = [[0.0] * (n_g + 1) for _ in range(n_s + 1)]
             choice = [[0] * (n_g + 1) for _ in range(n_s + 1)]  # 1: skip s, 2: skip g, 3: match
@@ -1063,7 +1222,12 @@ def extract_word_boundaries_acoustic(audio_path: Path, script: str) -> Optional[
                         act = 2
                     drift = abs(gaps[j - 1]["cum_speech"] - exp_t)
                     if drift <= tol:
-                        cand = dp[i - 1][j - 1] + 1.0 + min(0.6, gaps[j - 1]["dur"]) * 2.0 - 0.8 * (drift / tol)
+                        cand = (
+                            dp[i - 1][j - 1]
+                            + 1.0
+                            + min(0.6, gaps[j - 1]["dur"]) * 2.2
+                            - 1.15 * ((drift / tol) ** 2)
+                        )
                         if cand > best:
                             best = cand
                             act = 3
@@ -1084,7 +1248,7 @@ def extract_word_boundaries_acoustic(audio_path: Path, script: str) -> Optional[
                     j -= 1
             raw_matches.reverse()
 
-            # Filtrar anclas cuya relación de palabras/tiempo sea físicamente coherente
+            # Filtrar anclas cuya velocidad silábica sea físicamente posible en español hablado (~130-310 WPM)
             prev_w_excl = 0
             prev_s = 0.0
             n_words = len(words)
@@ -1092,10 +1256,16 @@ def extract_word_boundaries_acoustic(audio_path: Path, script: str) -> Optional[
                 w_excl = w_end_idx + 1
                 rem_words = n_words - w_excl
                 seg_words = w_excl - prev_w_excl
+                prev_exp = exp_speech_t[prev_w_excl - 1] if prev_w_excl > 0 else 0.0
+                seg_exp = max(0.2, exp_speech_t[w_end_idx] - prev_exp)
+                rem_exp = max(0.15, total_speech_dur - exp_speech_t[w_end_idx])
+                seg_actual = g_cum - prev_s
+                rem_actual = total_speech_dur - g_cum
                 if (
                     seg_words >= 1
-                    and (g_cum - prev_s) >= 0.04 * seg_words
-                    and (total_speech_dur - g_cum) >= 0.04 * max(1, rem_words)
+                    and seg_actual >= max(0.15 * seg_words, 0.62 * seg_exp)
+                    and seg_actual <= 1.48 * seg_exp
+                    and rem_actual >= max(0.14 * max(1, rem_words), 0.60 * rem_exp)
                 ):
                     matched_pairs.append((w_excl, g_cum))
                     prev_w_excl = w_excl
@@ -1200,7 +1370,7 @@ def generate_speech(
     if should_tighten:
         dur = tighten_audio_dead_air(output_path)
     if not (output_path.parent / "WORD_BOUNDARIES.json").exists():
-        extract_word_boundaries_whisper(output_path)
+        extract_word_boundaries_whisper(output_path, script=text)
     if not (output_path.parent / "WORD_BOUNDARIES.json").exists():
         extract_word_boundaries_acoustic(output_path, text)
     return dur

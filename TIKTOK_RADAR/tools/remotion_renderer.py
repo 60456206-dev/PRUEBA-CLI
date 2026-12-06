@@ -769,11 +769,13 @@ def render_remotion_master_episode(
     output_mp4: Path,
     master_props: Dict[str, Any],
     concurrency: int = 2,
-    crf: int = 18,
-    timeout_sec: int = 900,
+    crf: int = 15,
+    timeout_sec: int = 10800,
+    image_format: str = "png",
 ) -> Optional[Path]:
     """
     Renderiza el episodio completo 9:16 (1080x1920 @ 24fps) en una sola pasada nativa
+    de máxima fidelidad visual (captura PNG sin artefactos JPEG + H.264 CRF 15 + sombras 3D)
     usando la composición NLE maestra `TikTokRadarMaster`.
     """
     if not is_remotion_available():
@@ -788,8 +790,8 @@ def render_remotion_master_episode(
                 "inputProps": master_props,
                 "crf": crf,
                 "concurrency": concurrency,
-                "imageFormat": "jpeg",
-                "jpegQuality": 92,
+                "imageFormat": image_format,
+                "jpegQuality": 98,
             }
         ],
         concurrency=concurrency,

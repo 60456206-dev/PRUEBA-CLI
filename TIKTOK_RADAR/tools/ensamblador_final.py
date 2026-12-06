@@ -204,23 +204,52 @@ def extract_acoustic_speech_blocks(
         return [(0.10, max(0.10, total_duration - 0.20))]
 
 
+_PROCLITIC_FUNCTION_WORDS = {
+    "a", "al", "con", "contra", "de", "del", "desde", "durante", "e", "el",
+    "en", "entre", "hacia", "hasta", "la", "las", "le", "les", "lo", "los",
+    "me", "mi", "mis", "muy", "más", "mas", "ni", "no", "nos", "o", "para",
+    "pero", "por", "que", "qué", "se", "según", "si", "sin", "sobre", "su",
+    "sus", "tan", "te", "tras", "tu", "tus", "u", "un", "una", "unas", "unos", "y", "ya",
+}
+
+
+def _is_proclitic_word(word: str) -> bool:
+    if not word or word.endswith((".", "?", "!", ":", ",", ";", "…")):
+        return False
+    clean = re.sub(r"[^\wáéíóúñüÁÉÍÓÚÑÜ]", "", word).lower()
+    return clean in _PROCLITIC_FUNCTION_WORDS
+
+
 def _split_words_into_chunks(words: List[str], max_words: int = 3) -> List[List[str]]:
     chunks: List[List[str]] = []
     current: List[str] = []
-    for w in words:
+    n_total = len(words)
+    for idx, w in enumerate(words):
         current.append(w)
         clean_len = len(re.sub(r"[^\wáéíóúñüÁÉÍÓÚÑÜ]", "", w))
+        has_terminal_punct = w.endswith((".", "?", "!", ":", ",", ";", "…"))
+        next_w = words[idx + 1] if idx + 1 < n_total else ""
         if max_words <= 2:
-            # Estilo @Sikelpa / @martin_detective: 1 palabra potente si es sustanciosa (>=6 letras) o máximo 2 cortas
+            # Estilo @Sikelpa / @martin_detective con prosodia española natural:
+            # - Nunca dejar artículos/preposiciones sueltas al final ("SOLAS DE", "Y SU").
+            # - Si la palabra actual es funcional proclítica ("la", "de", "su", "en"), unirla a la siguiente.
+            if len(current) == 1 and _is_proclitic_word(w) and next_w:
+                continue
+            next_is_proclitic = bool(next_w and _is_proclitic_word(next_w))
             if (
                 len(current) >= 2
                 or clean_len >= 6
-                or w.endswith((".", "?", "!", ":", ",", ";"))
+                or has_terminal_punct
+                or next_is_proclitic
             ):
                 chunks.append(current)
                 current = []
         else:
-            if len(current) >= max_words or (len(current) >= 1 and w.endswith((".", "?", "!", ":"))):
+            if (
+                len(current) >= max_words
+                or (len(current) >= 1 and w.endswith((".", "?", "!", ":")))
+                or (len(current) == max_words - 1 and next_w and _is_proclitic_word(next_w) and not _is_proclitic_word(w))
+            ):
                 chunks.append(current)
                 current = []
     if current:
@@ -483,24 +512,30 @@ def build_kinetic_caption_bursts(
                 for wc in w_chunks:
                     span = valid_words[cursor:cursor + len(wc)]
                     cursor += len(wc)
-                    c_start = round(max(0.0, float(span[0]["start"])), 3)
-                    c_end = round(min(total_duration, max(c_start + 0.28, float(span[-1]["end"]))), 3)
+                    raw_st = max(0.0, float(span[0]["start"]) - 0.02)
+                    raw_en = min(total_duration, max(raw_st + 0.14, float(span[-1]["end"]) + 0.05))
                     tones = classify_word_tones(wc)
                     word_tokens = [
                         {
                             "text": str(w_item["text"]).strip().upper(),
                             "startSec": round(max(0.0, float(w_item["start"])), 3),
-                            "endSec": round(max(float(w_item["start"]) + 0.06, float(w_item["end"])), 3),
+                            "endSec": round(max(float(w_item["start"]) + 0.05, float(w_item["end"])), 3),
                             "tone": tone,
                         }
                         for w_item, tone in zip(span, tones)
                     ]
-                    bursts.append({"startSec": c_start, "endSec": c_end, "words": word_tokens})
+                    bursts.append({"startSec": round(raw_st, 3), "endSec": round(raw_en, 3), "words": word_tokens})
                 if bursts:
-                    # Evitar solape entre ráfagas consecutivas
+                    # Evitar solapes y puentear micro-huecos (<0.10s) dentro de una misma frase sin invadir pausas respiratorias reales
                     for i in range(len(bursts) - 1):
-                        if bursts[i]["endSec"] > bursts[i + 1]["startSec"]:
-                            bursts[i]["endSec"] = bursts[i + 1]["startSec"]
+                        nxt_st = bursts[i + 1]["startSec"]
+                        last_tok_txt = bursts[i]["words"][-1]["text"] if bursts[i]["words"] else ""
+                        ends_punct = last_tok_txt.endswith((".", "?", "!", ":", ",", ";", "…"))
+                        gap = nxt_st - bursts[i]["endSec"]
+                        if bursts[i]["endSec"] > nxt_st:
+                            bursts[i]["endSec"] = nxt_st
+                        elif 0.0 < gap <= 0.10 and not ends_punct:
+                            bursts[i]["endSec"] = nxt_st
                     return bursts
         except Exception:
             bursts = []
@@ -1904,6 +1939,24 @@ def build_remotion_master_timeline_props(
     floating_facts: List[Dict[str, Any]] = []
     badge_win: Optional[Tuple[float, float]] = None
     total_beats_n = max(1, len(aligned_beats))
+    blocky_sequence_props: List[Dict[str, Any]] = []
+    if is_blocky_scholar and aligned_beats:
+        from editorial_director import build_blocky_scholar_beat_sequence
+        blocky_sequence_props = build_blocky_scholar_beat_sequence(
+            aligned_beats=aligned_beats,
+            genre=genre,
+            title=title,
+            brick_plaque=brick_plaque_str,
+        )
+
+    all_caption_words: List[Dict[str, float]] = []
+    for cb in caption_bursts or []:
+        for cw in cb.get("words") or []:
+            if "startSec" in cw and "endSec" in cw:
+                all_caption_words.append({
+                    "startSec": float(cw["startSec"]),
+                    "endSec": float(cw["endSec"]),
+                })
 
     for idx, b in enumerate(aligned_beats):
         sid = str(b.get("shot_id") or f"SH{idx + 1:02d}")
@@ -1930,16 +1983,32 @@ def build_remotion_master_timeline_props(
 
         if is_blocky_scholar and not has_valid_raw and still_img is None:
             from editorial_director import infer_blocky_scholar_stage_props
-            blocky_props = infer_blocky_scholar_stage_props(
-                beat_text=str(b.get("text") or title),
-                beat_idx=idx,
-                total_beats=total_beats_n,
-                genre=genre,
-                title=title,
-                brick_plaque=brick_plaque_str,
-                punch_in=punch_in,
-                music_drop=bool(b.get("music_drop")),
+            blocky_props = (
+                dict(blocky_sequence_props[idx])
+                if idx < len(blocky_sequence_props)
+                else infer_blocky_scholar_stage_props(
+                    beat_text=str(b.get("text") or title),
+                    beat_idx=idx,
+                    total_beats=total_beats_n,
+                    genre=genre,
+                    title=title,
+                    brick_plaque=brick_plaque_str,
+                    punch_in=punch_in,
+                    music_drop=bool(b.get("music_drop")),
+                )
             )
+            b_start = float(b["start_sec"])
+            b_end = b_start + float(b["duration_sec"])
+            rel_words = [
+                {
+                    "startSec": round(max(0.0, w["startSec"] - b_start), 3),
+                    "endSec": round(max(0.04, w["endSec"] - b_start), 3),
+                }
+                for w in all_caption_words
+                if w["endSec"] > b_start and w["startSec"] < b_end
+            ]
+            if rel_words:
+                blocky_props["wordTimings"] = rel_words
             blocky_props["shotId"] = sid
             blocky_props["durationInFrames"] = max(24, int(round(seq_dur * fps)))
             master_beats.append({
@@ -2161,10 +2230,17 @@ def assemble_final_video(
     shots_dir = delivery_dir / "shots"
     shots_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Generar subtítulos Kinetic ASS con sincronización acústica real
+    # 1. Generar/refrescar marcas palabra a palabra y subtítulos Kinetic ASS con sincronización acústica real
     ass_path = delivery_dir / "SUBTITULOS_KINETIC.ass"
     sentence_bounds_file = delivery_dir / "SENTENCE_BOUNDARIES.json"
     word_bounds_file = delivery_dir / "WORD_BOUNDARIES.json"
+    if script.strip() and (force_rebuild or not word_bounds_file.exists()):
+        try:
+            from audio_generator import extract_word_boundaries_whisper, extract_word_boundaries_acoustic
+            if extract_word_boundaries_whisper(voice_mp3, script=script) is None:
+                extract_word_boundaries_acoustic(voice_mp3, script)
+        except Exception as align_err:
+            log(f"Aviso refrescando alineación palabra a palabra: {align_err}")
     log("1/4 Generando subtítulos vectoriales Kinetic (.ass) con alineación acústica...")
     generate_kinetic_ass(
         script,
@@ -2370,8 +2446,9 @@ def assemble_final_video(
                 output_mp4=remotion_visual_mp4,
                 master_props=master_props,
                 concurrency=2,
-                crf=18,
-                timeout_sec=7200,
+                crf=15,
+                timeout_sec=10800,
+                image_format="png",
             )
             if remotion_ok and remotion_visual_mp4.exists() and remotion_visual_mp4.stat().st_size > 50_000:
                 log("4/4 [MUX] Uniendo vídeo maestro Remotion + audio -14.0 LUFS sin recodificar (-c:v copy -c:a copy)...")
