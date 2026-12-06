@@ -1,6 +1,25 @@
 # Dónde nos quedamos
 
-Actualizado: 2026-12-05.
+Actualizado: 2026-12-06.
+
+## Sincronización Integral al Servidor AWS (`ubuntu@3.14.13.57`) · 2026-12-06
+
+- **Pacto e Instrucción Directa del Usuario:**
+  - Sincronizar sin dejar nada atrás todo el avance local al servidor AWS en su nueva IP pública **`ubuntu@3.14.13.57`** (`ip-172-31-34-207`, reemplazando la IP anterior `18.216.215.53`).
+- **Despliegue y Sincronización Ejecutados (Local → GitHub → AWS `ubuntu@3.14.13.57`):**
+  1. **Repositorios Git y Paridad (`PRUEBA-CLI` y `TIKTOK-NEWS.git`):**
+     - Subidos todos los módulos de `Motor Élite Toy-Brick Scholar 3D` (`BlockyScholarStage.tsx`, `scholar_researcher.py`, `edutainment_researcher.py`), `Remotion Master NLE` (`TikTokRadarMaster.tsx`, `EditorialCover916.tsx`, `PersonajeGenjutsuMaster.tsx`), `Edutainment 3D NPC` (`Edutainment3DNpcStage.tsx`, `NPC_STYLE_ANCHOR.jpg`, `RobotExpressive.glb`), voz peruana coloquial (`Puck` `es-PE`), bot de WhatsApp actualizado y soporte de rutas cruzadas `TIKTOK_RADAR`/`TIKTOK-NEWS` en [`pipeline_personaje.py`](file:///workspaces/PRUEBA-CLI/PERSONAJE_HIPERREALISTA/tools/pipeline_personaje.py) y [`config_personaje.json`](file:///workspaces/PRUEBA-CLI/PERSONAJE_HIPERREALISTA/config_personaje.json).
+  2. **`~/TIKTOK-NEWS` en AWS (`ubuntu@3.14.13.57`):**
+     - `git pull --ff-only origin main` (`f36f5c3` → `0d22872`, árbol rastreado limpio, preservando `.env` y entregas previas).
+     - `rsync` sin `--delete` de [`TIKTOK_RADAR/audio_assets/`](file:///workspaces/PRUEBA-CLI/TIKTOK_RADAR/audio_assets/) incorporando los 4 soundtracks `*_64S_FULL.mp3` de 320 kbps (`22` activos sonoros en total) y de [`TIKTOK_RADAR/entregas/`](file:///workspaces/PRUEBA-CLI/TIKTOK_RADAR/entregas/) (`14` entregas en total, incluyendo `2026-11-30_EDU_CIENCIA_CUERPO` y `PRUEBA_ELITE_TOY_SCHOLAR`).
+     - `npm ci` en `~/TIKTOK-NEWS/motion_engine` (`three`, `@react-three/fiber`, `@remotion/three`), descarga de `Chrome Headless Shell 158.0.8127.2`, compilación limpia de `18/18` composiciones/stills, cacheo de `.remotion_bundle` y render de prueba real 3D WebGL (`BlockyScholarStage` + `swangle`, `128.6 KB`). Paridad confirmada en `~/iniciar_flow_perfil.sh`.
+  3. **`~/PERSONAJE_HIPERREALISTA` en AWS (`ubuntu@3.14.13.57`):**
+     - `rsync` sin `--delete` desde [`PERSONAJE_HIPERREALISTA/`](file:///workspaces/PRUEBA-CLI/PERSONAJE_HIPERREALISTA/), actualizando orquestador Remotion, audio peruano coloquial (`Puck`), configuración y tests, y conservando intactos los `5` WAV en `04_motor_video_voz/assets/`.
+- **Verificación Técnica y Salud en Vivo en AWS (`3.14.13.57`):**
+  - **Pruebas y preflight:** **`48/48 OK`** en `~/TIKTOK-NEWS` (`unittest`), **`7/7 pass`** en `tests/test_bot_helpers.test.js`, `--preflight-only` con `"ready": true` (`errors: []`, `warnings: []`, `tts_primary: "gemini"`) y **`11/11 OK`** en `~/PERSONAJE_HIPERREALISTA` (`unittest`).
+  - **Servicios, cuentas y disco:** `tiktok-whatsapp-bot.service` reiniciado y **`active`** en `127.0.0.1:5050/status` (`"ready": true`, bot `51902893413@c.us`, dueño `26014734409817@lid`, `hasQR: false`), `crontab` mantenido pausado (`no crontab for ubuntu`), `.env` y `~/.api_keys.env` intactos, los `4` perfiles de Google Flow disponibles (`cooldown` expirado) y disco en `53%` (`14G` libres).
+- **Pendiente:**
+  - Confirmar disparo del primer episodio completo monetizable (`>61s`) en `3.14.13.57` (vía CLI o comando `!generar` en WhatsApp) o reactivación de `crontab` si el usuario lo solicita.
 
 ## Motor Élite *Toy-Brick Scholar 3D* (`BlockyScholarStage` + `scholar_researcher.py` + Fusión 5 Referentes) · 2026-12-03
 
