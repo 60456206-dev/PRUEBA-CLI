@@ -2,7 +2,7 @@
 /******/ 	"use strict";
 /******/ 	var __webpack_modules__ = ({
 
-/***/ 1441
+/***/ 9766
 (__unused_webpack_module, __unused_webpack___webpack_exports__, __webpack_require__) {
 
 
@@ -75339,6 +75339,111 @@ const LowPoly3DStage = ({
   );
 };
 
+;// ./src/PompeiiExcavation.tsx
+
+
+const ramp = (t, start, span) => (0,esm.interpolate)(t, [start, start + span], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+const fraction = (i, salt) => {
+  const n = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+};
+const polygon = (points) => points.map((p) => p.join(",")).join(" ");
+const project = (x, y, z) => [70 + x + 0.54 * z, 604 - y - 0.42 * z];
+const face = (a, b, c, d) => polygon([a, b, c, d]);
+const House = ({ x, y, scale, courtyard }) => /* @__PURE__ */ react.createElement("g", { transform: `translate(${x} ${y}) scale(${scale})` }, /* @__PURE__ */ react.createElement("path", { d: "M0 0V-65L83-73V-7Z", fill: "#e6ba89" }), /* @__PURE__ */ react.createElement("path", { d: "M83-7V-73L110-88V-23Z", fill: "#a77855" }), /* @__PURE__ */ react.createElement("path", { d: "M0-4V-18L83-25V-11Z", fill: "#ad5a43" }), /* @__PURE__ */ react.createElement("path", { d: "M-6-65L20-91L109-100L84-72Z", fill: "#c27353" }), /* @__PURE__ */ react.createElement("path", { d: "M84-72L109-100L116-88L111-84Z", fill: "#98583f" }), Array.from({ length: 12 }, (_, i) => /* @__PURE__ */ react.createElement("path", { key: i, d: `M${i * 7}-${66 + i * 0.65}l24-26`, stroke: "#e3a478", strokeWidth: "2" })), /* @__PURE__ */ react.createElement("path", { d: "M31-2v-27a9 9 0 0118-2v27Z", fill: "#503f37" }), /* @__PURE__ */ react.createElement("path", { d: "M10-42l10-1v11l-10 1zm52-5 10-1v11l-10 1z", fill: "#65503d" }), courtyard && /* @__PURE__ */ react.createElement("g", null, /* @__PURE__ */ react.createElement("path", { d: "M-38-47L18-52L23-47L-38-40Z", fill: "#ab654b" }), [-34, -11, 12].map((v) => /* @__PURE__ */ react.createElement("g", { key: v }, /* @__PURE__ */ react.createElement("path", { d: `M${v} -41v40`, stroke: "#efd7a9", strokeWidth: "6" }), /* @__PURE__ */ react.createElement("path", { d: `M${v - 4} -1h8m-8-40h8`, stroke: "#967455", strokeWidth: "3" })))));
+const Layer = ({ bottom, height, fill, side, top, surface }) => {
+  if (height < 0.4) return null;
+  const y = bottom + height, w = 332, d = 100;
+  return /* @__PURE__ */ react.createElement("g", null, /* @__PURE__ */ react.createElement("polygon", { points: face(project(0, bottom, 0), project(w, bottom, 0), project(w, y, 0), project(0, y, 0)), fill }), /* @__PURE__ */ react.createElement("polygon", { points: face(project(w, bottom, 0), project(w, bottom, d), project(w, y, d), project(w, y, 0)), fill: side }), /* @__PURE__ */ react.createElement("polygon", { points: face(project(0, y, 0), project(w, y, 0), project(w, y, d), project(0, y, d)), fill: top }), surface && /* @__PURE__ */ react.createElement("polygon", { points: face(project(0, y, 0), project(w, y, 0), project(w, y, d), project(0, y, d)), fill: surface }), /* @__PURE__ */ react.createElement("path", { d: `M${project(0, y, 0)} L${project(w, y, 0)} L${project(w, y, d)}`, fill: "none", stroke: "#ffeaca", opacity: ".42", strokeWidth: ".9" }));
+};
+const town = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+const stones = Array.from({ length: 95 }, (_, i) => ({
+  x: 5 + fraction(i, 1) * 320,
+  z: fraction(i, 2) * 94,
+  seed: fraction(i, 3),
+  size: 1.7 + fraction(i, 4) * 2.6
+})).sort((a, b) => b.z - a.z);
+const ashPuffs = Array.from({ length: 28 }, (_, i) => ({ u: fraction(i, 11), r: fraction(i, 12), k: fraction(i, 13) }));
+const PompeiiExcavation = ({ scene, words = [], durationInFrames = 100 }) => {
+  const frame = (0,esm.useCurrentFrame)(), { fps } = (0,esm.useVideoConfig)();
+  const t = frame / fps, length = durationInFrames / fps, progress = ramp(t, 0, Math.max(0.1, length));
+  const at = (word, fallback) => {
+    var _a;
+    return ((_a = words.find((w) => {
+      var _a2;
+      return ((_a2 = w.text) == null ? void 0 : _a2.toLocaleLowerCase("es").replace(/[^\p{L}\d]/gu, "")) === word;
+    })) == null ? void 0 : _a.startSec) ?? length * fallback;
+  };
+  const is = (...scenes) => scenes.includes(scene);
+  const courtyard = is("courtyard", "accumulation"), raining = is("eruption", "courtyard", "accumulation", "depth", "time");
+  const full = is("overview", "section", "excavation");
+  const white = is("white") ? 71 * ramp(t, at("encima", 0.42), 1.15) : courtyard ? 22 * ramp(t, at(scene === "courtyard" ? "piedras" : "tanda", 0.55), 1.4) : scene === "eruption" ? 10 * ramp(t, at("cayeron", 0.28), 2) : scene === "depth" ? 32 + 43 * ramp(t, 0, 2) : 75;
+  const grey = full || scene === "ash" ? 41 : scene === "grey" ? 41 * ramp(t, at("gris", 0.83) - 0.14, 0.34) : scene === "sequence" ? 41 * ramp(t, at("grises", 0.46), 0.7) : scene === "time" ? 12 + 29 * progress : scene === "depth" ? 39 * ramp(t, at("dep\xF3sito", 0.51), 1.2) : 0;
+  const current = scene === "ash" ? ramp(t, at("corrientes", 0.42), 1.6) : 0;
+  const ash = full ? 13 : scene === "ash" ? 14 * ramp(t, at("dejaron", 0.82), 0.65) : 0;
+  const surface = white + grey + ash;
+  const night = scene === "time" ? Math.sin(Math.PI * progress) * 0.76 : 0;
+  const zoom = (is("section", "grey", "sequence") ? 1.38 : scene === "white" ? 1.52 : courtyard ? 1.16 : 1.02) + 0.038 * progress;
+  const lift = scene === "grey" ? 15 * ramp(t, at("arriba", 0.43), 1) : 0;
+  const cut = is("section") ? ramp(t, at("corte", 0.36), 1.3) : 1;
+  const plume = scene === "eruption" ? ramp(t, 0, 0.9) : 0;
+  return /* @__PURE__ */ react.createElement("svg", { width: "100%", height: "100%", viewBox: "0 0 540 960", preserveAspectRatio: "xMidYMid slice" }, /* @__PURE__ */ react.createElement("defs", null, /* @__PURE__ */ react.createElement("linearGradient", { id: "p-sky", x2: "0", y2: "1" }, /* @__PURE__ */ react.createElement("stop", { stopColor: "#487d94" }), /* @__PURE__ */ react.createElement("stop", { offset: ".55", stopColor: "#f0c9a6" }), /* @__PURE__ */ react.createElement("stop", { offset: "1", stopColor: "#f5ddb6" })), /* @__PURE__ */ react.createElement("linearGradient", { id: "p-ground", x2: ".3", y2: "1" }, /* @__PURE__ */ react.createElement("stop", { stopColor: "#cda17c" }), /* @__PURE__ */ react.createElement("stop", { offset: ".52", stopColor: "#af8566" }), /* @__PURE__ */ react.createElement("stop", { offset: "1", stopColor: "#624e4b" })), /* @__PURE__ */ react.createElement("linearGradient", { id: "p-dust", x2: "0", y2: "1" }, /* @__PURE__ */ react.createElement("stop", { stopColor: "#6e6770" }), /* @__PURE__ */ react.createElement("stop", { offset: "1", stopColor: "#baab9c" })), /* @__PURE__ */ react.createElement("radialGradient", { id: "p-sun" }, /* @__PURE__ */ react.createElement("stop", { stopColor: "#fff4cd" }), /* @__PURE__ */ react.createElement("stop", { offset: ".34", stopColor: "#ffe5b3", stopOpacity: ".86" }), /* @__PURE__ */ react.createElement("stop", { offset: "1", stopColor: "#ffe3b0", stopOpacity: "0" })), /* @__PURE__ */ react.createElement("pattern", { id: "p-white", width: "27", height: "21", patternUnits: "userSpaceOnUse" }, /* @__PURE__ */ react.createElement("rect", { width: "27", height: "21", fill: "#efe0ba" }), /* @__PURE__ */ react.createElement("path", { d: "M1 3l4-2 4 3-2 4-5 1Zm14 5 5-1 3 4-4 3-5-2Zm-8 8 3-2 4 3-2 3-5-1Z", fill: "#cfb997" }), /* @__PURE__ */ react.createElement("path", { d: "M2 3l3-1 3 2-5 2zm13 6 4-1 2 2-5 1z", fill: "#fff5d8" })), /* @__PURE__ */ react.createElement("pattern", { id: "p-grey", width: "23", height: "17", patternUnits: "userSpaceOnUse" }, /* @__PURE__ */ react.createElement("rect", { width: "23", height: "17", fill: "#827e80" }), /* @__PURE__ */ react.createElement("path", { d: "M1 5l4-3 4 1 1 4-5 2Zm11 7 5-3 4 2-2 4-5 1Z", fill: "#a8a2a2" }), /* @__PURE__ */ react.createElement("path", { d: "M8 11l2 2-2 2-3-2Z", fill: "#59596a" })), /* @__PURE__ */ react.createElement("pattern", { id: "p-soil", width: "39", height: "27", patternUnits: "userSpaceOnUse" }, /* @__PURE__ */ react.createElement("rect", { width: "39", height: "27", fill: "#9c6f55" }), /* @__PURE__ */ react.createElement("path", { d: "M0 8q9-3 19 0t20-1M3 19q8-2 16 0", stroke: "#b58a68", fill: "none", strokeWidth: "2" })), /* @__PURE__ */ react.createElement("pattern", { id: "p-paving", width: "43", height: "22", patternUnits: "userSpaceOnUse", patternTransform: "skewX(-36)" }, /* @__PURE__ */ react.createElement("rect", { width: "43", height: "22", fill: "#797e79" }), /* @__PURE__ */ react.createElement("path", { d: "M0 1h43M0 12h43M12 0v11m19 1v10", stroke: "#454b4a", strokeWidth: "2" }))), /* @__PURE__ */ react.createElement("rect", { width: "540", height: "500", fill: "url(#p-sky)" }), /* @__PURE__ */ react.createElement("circle", { cx: 390 - 160 * night, cy: 200 + 130 * night, r: "112", fill: "url(#p-sun)" }), /* @__PURE__ */ react.createElement("path", { d: "M0 395L50 371 117 364 183 324 224 306 260 264 284 240 307 243 322 259 353 275 385 280 424 313 492 335 540 332V467H0Z", fill: "#7c8385" }), /* @__PURE__ */ react.createElement("path", { d: "M0 409l153-55 88-52 43-62 15 6-31 68-58 56 82-56 18-59 30 45 66 40 134 25v106H0Z", fill: "#9b9290" }), /* @__PURE__ */ react.createElement("path", { d: "M0 424l86-31 84 8 95-40 89 17 111-38 75 19v100H0Z", fill: "#aba199" }), plume > 0 && /* @__PURE__ */ react.createElement("g", { opacity: plume }, ashPuffs.map(({ u, r, k }, i) => {
+    const phase = (u + t * 0.12) % 1;
+    return /* @__PURE__ */ react.createElement(
+      "ellipse",
+      {
+        key: i,
+        cx: 296 + phase * 48 + (r - 0.5) * phase * 95,
+        cy: 245 - phase * 167,
+        rx: 4 + phase * (22 + k * 13),
+        ry: 4 + phase * 19,
+        fill: i % 2 ? "#8a8281" : "#746f75",
+        opacity: 0.25 + 0.52 * Math.sin(phase * Math.PI)
+      }
+    );
+  })), /* @__PURE__ */ react.createElement("path", { d: "M0 444Q230 395 540 424V960H0Z", fill: "url(#p-ground)" }), /* @__PURE__ */ react.createElement("g", { opacity: ".70" }, town.map((i) => /* @__PURE__ */ react.createElement(House, { key: i, x: i * 68 - 28, y: 438 + 9 * Math.sin(i * 1.9), scale: 0.55 + 0.11 * fraction(i, 3) }))), /* @__PURE__ */ react.createElement("path", { d: "M0 498q139-42 294-13t246-21M0 785q177-59 348-28t192-17M0 849q137-20 255-12", fill: "none", stroke: "#d8ba94", strokeWidth: "2", opacity: ".4" }), /* @__PURE__ */ react.createElement("rect", { width: "540", height: "960", fill: "#172a49", opacity: night }), /* @__PURE__ */ react.createElement("g", { transform: `translate(270 ${525 + lift}) scale(${zoom}) translate(-270 -525)` }, /* @__PURE__ */ react.createElement("ellipse", { cx: "273", cy: "630", rx: "213", ry: "39", fill: "#4c3d3d", opacity: ".20" }), courtyard ? /* @__PURE__ */ react.createElement("g", null, /* @__PURE__ */ react.createElement(House, { x: 120, y: 543, scale: 1.28, courtyard: true }), /* @__PURE__ */ react.createElement(House, { x: 311, y: 523, scale: 1.06 })) : /* @__PURE__ */ react.createElement("g", null, /* @__PURE__ */ react.createElement(House, { x: 98, y: 534, scale: 0.84 }), /* @__PURE__ */ react.createElement(House, { x: 326, y: 512, scale: 0.76 })), /* @__PURE__ */ react.createElement(Layer, { bottom: -47, height: 43, fill: "url(#p-soil)", side: "#805d4e", top: "#b59574" }), /* @__PURE__ */ react.createElement(Layer, { bottom: -4, height: 8, fill: "#4e5353", side: "#393e40", top: "url(#p-paving)" }), white > 0.4 && /* @__PURE__ */ react.createElement(Layer, { bottom: 4, height: white, fill: "url(#p-white)", side: "#c8b38c", top: "#e9d7af" }), /* @__PURE__ */ react.createElement(Layer, { bottom: 4 + white, height: grey, fill: "url(#p-grey)", side: "#686670", top: "#aba5a2" }), /* @__PURE__ */ react.createElement(Layer, { bottom: 4 + white + grey, height: ash, fill: "#b9aa9c", side: "#90857f", top: "#cfc2ab" }), cut < 1 && /* @__PURE__ */ react.createElement(
+    "polygon",
+    {
+      points: face(project(0, -4, 0), project(332, -4, 0), project(332, 4 + surface, 0), project(0, 4 + surface, 0)),
+      fill: "url(#p-soil)",
+      opacity: 1 - cut
+    }
+  ), stones.map(({ x, z, seed, size }, i) => {
+    const scatter = (courtyard || is("white", "eruption")) && white < 3;
+    if (scatter && seed > 0.1 + 0.65 * progress) return null;
+    const [sx, sy] = project(x, 4 + surface, z);
+    return /* @__PURE__ */ react.createElement("g", { key: i, transform: `translate(${sx} ${sy}) scale(${size / 3})` }, /* @__PURE__ */ react.createElement("ellipse", { cx: "1.5", cy: "1", rx: "4", ry: "1.45", fill: "#443e3a", opacity: ".24" }), /* @__PURE__ */ react.createElement("path", { d: "M-3 0l1-2.4 3-.7 2.1 2-1 2-3.8.4Z", fill: ash > 3 ? "#ad9e8d" : grey > 2 ? "#85818a" : "#fff0c8" }), /* @__PURE__ */ react.createElement("path", { d: "M-2 1l2-1 3-1-1 2-3.8.4Z", fill: grey > 2 ? "#66636a" : "#c3af8d" }));
+  }), raining && /* @__PURE__ */ react.createElement("g", null, stones.slice(0, 53).map(({ x, z, seed, size }, i) => {
+    const phase = (seed + t * (0.62 + seed * 0.23)) % 1;
+    const [sx, sy] = project(x, 4 + surface + (1 - phase) * 190, z);
+    return /* @__PURE__ */ react.createElement(
+      "ellipse",
+      {
+        key: i,
+        cx: sx + 8 * (1 - phase),
+        cy: sy,
+        rx: size * 0.62,
+        ry: size * 0.8,
+        fill: grey > 3 ? "#898389" : "#f7e4bc",
+        stroke: "#9a897a",
+        strokeWidth: ".65",
+        opacity: Math.min(1, phase * 7, (1 - phase) * 8)
+      }
+    );
+  })), scene === "ash" && /* @__PURE__ */ react.createElement("g", { opacity: current * (1 - 0.55 * ramp(t, at("dejaron", 0.82), 0.65)) }, ashPuffs.map(({ u, r, k }, i) => /* @__PURE__ */ react.createElement(
+    "ellipse",
+    {
+      key: i,
+      cx: -40 + current * (480 + 70 * u) - u * 220,
+      cy: 469 - r * 32 + k * 12,
+      rx: 22 + u * 30,
+      ry: 12 + r * 15,
+      fill: "url(#p-dust)",
+      opacity: 0.35 + 0.25 * k
+    }
+  ))), scene === "depth" && /* @__PURE__ */ react.createElement("g", { opacity: ramp(t, at("dep\xF3sito", 0.5), 0.45), transform: "translate(57 600)" }, /* @__PURE__ */ react.createElement("path", { d: "M0 0V-123", stroke: "#514c42", strokeWidth: "5" }), [0, 1, 2, 3].map((i) => /* @__PURE__ */ react.createElement("path", { key: i, d: `M-7 ${-i * 41}h14`, stroke: "#f2d18a", strokeWidth: "4" }))), is("overview", "section", "excavation") && /* @__PURE__ */ react.createElement("g", { transform: "translate(49 606)" }, /* @__PURE__ */ react.createElement("path", { d: "M0 0l4-21 4 21m-4-20 1-16 12 7 9-5", stroke: "#5c4739", strokeWidth: "4.8", fill: "none", strokeLinecap: "round" }), /* @__PURE__ */ react.createElement("path", { d: "M0-39h11l1 18H0Z", fill: "#aa664a" }), /* @__PURE__ */ react.createElement("circle", { cx: "5", cy: "-44", r: "5.7", fill: "#bd8866" }), /* @__PURE__ */ react.createElement("path", { d: "M-3-48h18l-3-2-2-3H3l-2 4Z", fill: "#675444" }))), /* @__PURE__ */ react.createElement("path", { d: "M0 891q103-45 196-26m145-42q116-23 199-11", stroke: "#e7caad", strokeWidth: "1.6", fill: "none", opacity: ".35" }));
+};
+
 ;// ./node_modules/three/examples/jsm/geometries/RoundedBoxGeometry.js
 
 
@@ -75494,6 +75599,7 @@ class RoundedBoxGeometry extends BoxGeometry {
 
 
 ;// ./src/BlockyScholarStage.tsx
+
 
 
 
@@ -76302,7 +76408,7 @@ const LivingToyEnvironment = ({
     return /* @__PURE__ */ react.createElement("mesh", { key: idx, position: [sx, sy, sz] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.04, 10, 10] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FFFFFF" }));
   }));
 };
-const ScholarCinematicCamera = ({ move, dramaLevel, isCutaway, punchIn, shake }) => {
+const ScholarCinematicCamera = ({ move, dramaLevel, isCutaway, punchIn, shake, alley }) => {
   const frame = (0,esm.useCurrentFrame)();
   const { durationInFrames, fps } = (0,esm.useVideoConfig)();
   const cam = useThree((s) => s.camera);
@@ -76396,6 +76502,7 @@ const ScholarCinematicCamera = ({ move, dramaLevel, isCutaway, punchIn, shake })
   pos.y += Math.cos(t * 38) * 0.022 * shake;
   const fovAdjust = dramaLevel === "climax" ? -2.2 : dramaLevel === "tension" ? -1.2 : 0;
   cam.up.set(Math.sin(rollZ), Math.cos(rollZ), 0);
+  if (alley) pos.x = MathUtils.clamp(pos.x, -0.52, 0.52);
   cam.position.copy(pos);
   cam.fov = fov + fovAdjust;
   cam.near = 0.1;
@@ -76404,7 +76511,21 @@ const ScholarCinematicCamera = ({ move, dramaLevel, isCutaway, punchIn, shake })
   cam.updateProjectionMatrix();
   return null;
 };
-const BlockyScholarStage = ({
+const BlockyScholarStage = (props) => {
+  const { worldKind, ...stage } = props;
+  if (worldKind === "pompeii") {
+    return /* @__PURE__ */ react.createElement(
+      PompeiiExcavation,
+      {
+        scene: stage.pompeiiScene ?? "overview",
+        words: stage.wordTimings,
+        durationInFrames: stage.durationInFrames
+      }
+    );
+  }
+  return /* @__PURE__ */ react.createElement(GeneralScholarStage, { ...stage, worldKind });
+};
+const GeneralScholarStage = ({
   worldKind = "sunny_town",
   cutawayBackdrop = "lab",
   emotion = "panic_shock",
@@ -76464,6 +76585,7 @@ const BlockyScholarStage = ({
       /* @__PURE__ */ react.createElement(
         ScholarCinematicCamera,
         {
+          alley: effectiveWorld === "brick_alley",
           move: cameraMove,
           dramaLevel,
           isCutaway,
@@ -119695,7 +119817,7 @@ addSequenceStackTraces(Folder);
 /******/ 	
 /******/ 	/* webpack/runtime/getFullHash */
 /******/ 	(() => {
-/******/ 		__webpack_require__.h = () => ("1a5bc75ab5d8e5d6")
+/******/ 		__webpack_require__.h = () => ("99096d030ad7d547")
 /******/ 	})();
 /******/ 	
 /******/ 	/* webpack/runtime/global */
@@ -119891,7 +120013,7 @@ addSequenceStackTraces(Folder);
 /******/ 	// This entry module is referenced by other modules so it can't be inlined
 /******/ 	__webpack_require__(6507);
 /******/ 	__webpack_require__(3999);
-/******/ 	__webpack_require__(1441);
+/******/ 	__webpack_require__(9766);
 /******/ 	__webpack_require__(3610);
 /******/ 	var __webpack_exports__ = __webpack_require__(3482);
 /******/ 	

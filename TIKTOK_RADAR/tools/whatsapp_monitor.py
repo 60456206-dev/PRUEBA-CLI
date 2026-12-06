@@ -44,8 +44,39 @@ def load_config() -> Dict[str, Any]:
     }
 
 
+def read_qc_summary(qc_path: Path) -> dict:
+    """Lee QC_AUDIT_REPORT.json soportando el esquema actual y campos heredados."""
+    try:
+        qc_data = json.loads(qc_path.read_text(encoding="utf-8"))
+        if not isinstance(qc_data, dict):
+            raise ValueError("informe inválido")
+    except (OSError, ValueError):
+        return {"present": False, "verdict": "DESCONOCIDO", "score": 0, "errors": ["Auditoría pendiente o ilegible"], "failed": True}
+    verdict = str(qc_data.get("verdict", "DESCONOCIDO")).upper()
+    score = qc_data.get("score", qc_data.get("overall_score", 0))
+    errors = qc_data.get("errors") or []
+    try:
+        critical_count = int(qc_data.get("critical_failures") or 0)
+    except (TypeError, ValueError):
+        critical_count = 1
+    if not isinstance(errors, list):
+        errors = ["Campo errors inválido"]
+    if critical_count and not errors:
+        errors = [f"Fallos críticos declarados: {critical_count}"]
+    failed = verdict not in ("PASS", "WARN") or bool(errors)
+    return {
+        "present": True,
+        "verdict": verdict,
+        "score": score,
+        "errors": errors,
+        "failed": failed,
+    }
+
+
 def send_whatsapp_delivery(delivery_dir: Path) -> bool:
     """Envía el paquete completo de entrega a WhatsApp: Portada 9:16 + Vídeo MP4 + Copy y Hashtags."""
+    if read_qc_summary(delivery_dir / "QC_AUDIT_REPORT.json")["failed"]:
+        return False
     # 1. Asegurar que portada y hashtags existen
     cover_jpg = delivery_dir / "PORTADA_TIKTOK_916.jpg"
     if not cover_jpg.exists():
@@ -217,6 +248,8 @@ def scan_delivery_state(cur_dir: Path, state: Dict[str, Any], notify: bool = Tru
 
     final_mp4 = cur_dir / "NOTICIERO_FINAL_62S.mp4"
     if final_mp4.exists() and not state["reported_final"] and final_mp4.stat().st_size > 1_000_000:
+        if read_qc_summary(cur_dir / "QC_AUDIT_REPORT.json")["failed"]:
+            return
         state["reported_final"] = True
         if notify:
             print(f"[MONITOR] Notificando y enviando MÁSTER FINAL + PORTADA 9:16 + HASHTAGS para {cur_dir.name}...")

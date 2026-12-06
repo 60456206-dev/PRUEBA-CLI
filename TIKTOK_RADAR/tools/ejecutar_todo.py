@@ -20,27 +20,7 @@ from typing import Optional
 sys.path.append(str(Path(__file__).parent))
 from pipeline_autonomo import run_pipeline
 from ensamblador_final import assemble_final_video, get_latest_delivery_dir
-
-
-def _read_qc_summary(qc_path: Path) -> dict:
-    """Lee QC_AUDIT_REPORT.json soportando el esquema actual y campos heredados."""
-    if not qc_path.exists():
-        return {"present": False, "verdict": "DESCONOCIDO", "score": 0, "errors": [], "failed": False}
-    qc_data = json.loads(qc_path.read_text(encoding="utf-8"))
-    verdict = str(qc_data.get("verdict", "DESCONOCIDO")).upper()
-    score = qc_data.get("score", qc_data.get("overall_score", 0))
-    errors = qc_data.get("errors")
-    if not isinstance(errors, list):
-        crit = qc_data.get("critical_failures", 0)
-        errors = [f"critical_failure_{i + 1}" for i in range(int(crit or 0))]
-    failed = verdict == "FAIL" or len(errors) > 0
-    return {
-        "present": True,
-        "verdict": verdict,
-        "score": score,
-        "errors": errors,
-        "failed": failed,
-    }
+from whatsapp_monitor import read_qc_summary as _read_qc_summary
 
 
 def _dispatch_whatsapp_outcome(delivery_dir: Path, send_whatsapp_flag: bool, qc_summary: dict) -> None:
@@ -126,20 +106,11 @@ def produce_single_genre(
     print(f"✅ VÍDEO COMPLETADO: {final_mp4}\n")
 
     qc_path = delivery_dir / "QC_AUDIT_REPORT.json"
-    qc_summary = {"present": False, "verdict": "DESCONOCIDO", "score": 0, "errors": [], "failed": False}
-    if qc_path.exists():
-        try:
-            qc_summary = _read_qc_summary(qc_path)
-            if qc_summary["failed"]:
-                print(
-                    f"⚠️ [QC ALERTA] Auditoría final: {qc_summary['verdict']} "
-                    f"(Score: {qc_summary['score']}/100 | Fallos críticos: {len(qc_summary['errors'])}). "
-                    f"Revisa {qc_path} antes de publicar."
-                )
-            else:
-                print(f"✅ [QC] Auditoría final: {qc_summary['verdict']} (Score: {qc_summary['score']}/100)")
-        except Exception as e:
-            print(f"[QC] Aviso leyendo QC_AUDIT_REPORT.json: {e}")
+    qc_summary = _read_qc_summary(qc_path)
+    if qc_summary["failed"]:
+        print(f"⚠️ [QC] Entrega bloqueada: {qc_summary['verdict']}. Revisa {qc_path}.")
+    else:
+        print(f"✅ [QC] Auditoría final: {qc_summary['verdict']} (Score: {qc_summary['score']}/100)")
 
     # Notificar y enviar a WhatsApp automáticamente (Portada 9:16 + Vídeo + Hashtags) o bloquear si QC falló
     _dispatch_whatsapp_outcome(delivery_dir, send_whatsapp, qc_summary)

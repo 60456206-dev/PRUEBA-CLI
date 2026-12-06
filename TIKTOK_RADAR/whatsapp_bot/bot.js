@@ -127,6 +127,12 @@ async function sendDeliveryPackage(targetWid, deliveryDir) {
     throw new Error(`No existe el vídeo final en ${deliveryDir}`);
   }
 
+  const qcPath = path.join(deliveryDir, 'QC_AUDIT_REPORT.json');
+  const qc = JSON.parse(fs.readFileSync(qcPath, 'utf8'));
+  if (!['PASS', 'WARN'].includes(qc?.verdict) || qc.errors?.length || qc.critical_failures > 0) {
+    throw new Error('Entrega bloqueada por la auditoría del máster.');
+  }
+
   // 1. Asegurar portada 9:16 oficial
   const coverPath = path.join(deliveryDir, 'PORTADA_TIKTOK_916.jpg');
   if (!fs.existsSync(coverPath)) {
@@ -171,23 +177,15 @@ async function sendDeliveryPackage(targetWid, deliveryDir) {
   }
 
   // 4. Enviar vídeo final MP4 con descripción y hashtags listos para copiar
-  let qcStatusLine = '';
-  const qcPath = path.join(deliveryDir, 'QC_AUDIT_REPORT.json');
-  if (fs.existsSync(qcPath)) {
-    try {
-      const qc = JSON.parse(fs.readFileSync(qcPath, 'utf8'));
-      const verdictEmoji = qc.verdict === 'PASS' ? '✅' : (qc.verdict === 'WARN' ? '⚠️' : '❌');
-      const lufsVal = qc.audio_qc && qc.audio_qc.integrated_lufs !== undefined && qc.audio_qc.integrated_lufs !== null
-        ? `${qc.audio_qc.integrated_lufs} LUFS`
-        : 'LUFS N/D';
-      if (qc.stream_info && typeof qc.stream_info.duration === 'number') {
-        durationSec = qc.stream_info.duration;
-      } else if (qc.video_qc && typeof qc.video_qc.duration_s === 'number') {
-        durationSec = qc.video_qc.duration_s;
-      }
-      qcStatusLine = `🎯 *Auditoría Broadcast QC:* ${qc.verdict} ${verdictEmoji} (Score: ${qc.score}/100 | ${lufsVal})\n`;
-    } catch (e) {}
+  const verdictEmoji = qc.verdict === 'PASS' ? '✅' : '⚠️';
+  const lufs = qc.audio_qc?.integrated_lufs;
+  const lufsVal = lufs == null ? 'LUFS N/D' : `${lufs} LUFS`;
+  if (typeof qc.stream_info?.duration === 'number') {
+    durationSec = qc.stream_info.duration;
+  } else if (typeof qc.video_qc?.duration_s === 'number') {
+    durationSec = qc.video_qc.duration_s;
   }
+  const qcStatusLine = `🎯 *Auditoría Broadcast QC:* ${qc.verdict} ${verdictEmoji} (Score: ${qc.score}/100 | ${lufsVal})\n`;
 
   const durationLabel = durationSec ? `${durationSec.toFixed(1)}s` : '>=60s';
   const videoCaption =

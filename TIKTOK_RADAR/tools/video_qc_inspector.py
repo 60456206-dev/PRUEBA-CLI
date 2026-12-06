@@ -28,6 +28,7 @@ import argparse
 import json
 import os
 import re
+from html import escape
 import subprocess
 import sys
 from pathlib import Path
@@ -169,6 +170,35 @@ class VideoQCInspector:
         self.results["audio_qc"] = audio_qc
         return audio_qc
 
+    def inspect_solid_scene(self) -> List[Dict[str, float]]:
+        """Muestrea la escena sin subtítulos a 2 Hz. Dos muestras seguidas activan la revisión."""
+        from statistics import median
+        cmd = ["ffmpeg", "-v", "error", "-i", str(self.video_path), "-an", "-vf",
+               "fps=2,crop=iw*0.84:ih*0.50:iw*0.08:ih*0.10,scale=32:24",
+               "-pix_fmt", "rgb24", "-f", "rawvideo", "-"]
+        raw = subprocess.run(cmd, capture_output=True, check=True).stdout
+        size = 32 * 24 * 3
+        if not raw or len(raw) % size:
+            raise ValueError("Muestreo de imagen incompleto")
+        events = []
+        start = None
+        for sample in range(len(raw) // size + 1):
+            pixels = raw[sample*size:(sample+1)*size]
+            uniform = False
+            if pixels:
+                channels = [pixels[i::3] for i in range(3)]
+                r, g, b = map(median, channels)
+                similar = sum(abs(x-r) <= 12 and abs(y-g) <= 12 and abs(z-b) <= 12
+                              for x, y, z in zip(*channels))
+                uniform = similar >= 0.95 * len(channels[0])
+            if uniform and start is None:
+                start = sample
+            if not uniform and start is not None:
+                if sample - start >= 2:
+                    events.append({"start": start / 2, "end": sample / 2})
+                start = None
+        return events
+
     def inspect_visual_artifacts(self, freeze_noise: int = -50, freeze_duration: float = 1.25) -> Dict[str, Any]:
         """Detecta frames congelados (freezedetect) y pantallas negras accidentales (blackdetect)."""
         vf_filter = f"freezedetect=n={freeze_noise}dB:d={freeze_duration},blackdetect=d=0.25:pix_th=0.06:pic_th=0.98"
@@ -206,12 +236,20 @@ class VideoQCInspector:
                 "duration": round(float(b_dur), 2),
             })
 
+        solid_events = []
+        solid_check_error = False
+        if self.metadata.get("visual_style") == "blocky_scholar_cinema":
+            try:
+                solid_events = self.inspect_solid_scene()
+            except (OSError, ValueError, subprocess.SubprocessError):
+                solid_check_error = True
         visual_qc = {
+            "solid_scene_events": solid_events, "solid_check_error": solid_check_error,
             "freeze_events": freeze_events,
             "freeze_count": len(freeze_events),
             "black_events": black_events,
             "black_count": len(black_events),
-            "clean_playback": len(freeze_events) == 0 and len(black_events) == 0,
+            "clean_playback": not (freeze_events or black_events or solid_events or solid_check_error),
         }
         self.results["visual_qc"] = visual_qc
         return visual_qc
@@ -340,6 +378,13 @@ class VideoQCInspector:
             warnings.append(f"Detectados {freeze_count} segmentos con frames congelados (>1.2s): {events_desc}.")
             score -= min(25, freeze_count * 5)
 
+        if v.get("solid_check_error"):
+            errors.append("No se pudo comprobar el área de escena sin subtítulos.")
+        if v.get("solid_scene_events"):
+            intervals = ", ".join(f"{event['start']}–{event['end']} s" for event in v["solid_scene_events"])
+            errors.append(f"Área de escena casi monocroma durante al menos un segundo: {intervals}.")
+            score -= 25
+
         # Validación 7: Pantallas negras
         black_count = v.get("black_count", 0)
         if black_count > 0:
@@ -464,6 +509,27 @@ class VideoQCInspector:
         self.results["artifacts"]["contact_sheet"] = str(out_path)
         return out_path
 
+    def narration_cues(self) -> List[Dict[str, Any]]:
+        """Use recorded word onsets so the review player jumps to the spoken phrase."""
+        path = self.metadata_path.parent / "WORD_BOUNDARIES.json"
+        try:
+            marks = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+        if not isinstance(marks, list):
+            return []
+        cues = []
+        for beat in self.metadata.get("beats") or []:
+            try:
+                first, last = beat["word_start_idx"], beat["word_end_idx"]
+                if not (0 <= first <= last < len(marks)):
+                    continue
+                cues.append({"shot": str(beat["shot_id"]), "text": str(beat["text"]),
+                             "start": float(marks[first]["start"]), "end": float(marks[last]["end"])})
+            except (KeyError, TypeError, ValueError):
+                continue
+        return cues
+
     def generate_html_report(self, output_html: Optional[str | Path] = None) -> Path:
         """Genera el visor web interactivo de inspección con control Frame a Frame y Safe Zone Switch."""
         out_path = Path(output_html).resolve() if output_html else self.output_dir / "REPORTE_INSPECCION.html"
@@ -496,6 +562,20 @@ class VideoQCInspector:
             )
         if not freeze_buttons_html:
             freeze_buttons_html = "<span style='color:#a0aec0; font-size:13px;'>Cero frames estáticos detectados. Metraje dinámico continuo.</span>"
+
+        for event in v.get("solid_scene_events", []):
+            start = float(event["start"])
+            freeze_buttons_html += f"<button class='jump-btn' onclick='seekVideo({start})'>Escena monocroma · {start:g} s</button>"
+        cues = self.narration_cues()
+        self.results["narration_cues"] = cues
+        cue_buttons = "".join(
+            f"<button class='jump-btn' onclick='seekVideo({c['start']})'>"
+            f"{c['start']:.1f} s · {escape(c['text'])}</button>" for c in cues
+        )
+        cue_section = (
+            "<section class='alerts-card'><h3>Revisar lo que se ve al oír cada frase</h3>"
+            f"<div class='jump-group'>{cue_buttons}</div></section>" if cues else ""
+        )
 
         # Contact Sheet relativo si existe
         contact_sheet_rel = "CONTACT_SHEET_QC.jpg" if (self.output_dir / "CONTACT_SHEET_QC.jpg").exists() else ""
@@ -753,6 +833,8 @@ class VideoQCInspector:
           </div>
         </div>
       </div>
+
+      {cue_section}
 
       <!-- Contact Sheet de Continuidad -->
       {f'''

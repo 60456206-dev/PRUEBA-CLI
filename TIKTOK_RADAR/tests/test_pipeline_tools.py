@@ -30,6 +30,37 @@ from video_qc_inspector import VideoQCInspector
 import generador_portada
 
 
+class TestPompeiiRevision(unittest.TestCase):
+    def test_stage_follows_phrase_when_order_changes(self):
+        import editorial_director
+        title = "¿Qué ocurrió en Pompeya durante la lluvia de piedra pómez?"
+        for phrase, expected in [("Las piedras pasan del blanco al gris.", "grey"),
+                                 ("Corrientes de gas y ceniza.", "ash"),
+                                 ("En el patio abierto se acumulan las piedras.", "courtyard")]:
+            props = editorial_director.infer_blocky_scholar_stage_props(phrase, 0, 12, "E2", title)
+            self.assertEqual((props["worldKind"], props["pompeiiScene"]), ("pompeii", expected))
+
+    def test_solid_scene_ignores_one_sample_and_flags_sustained_wall(self):
+        wall = bytes([113, 54, 20]) * 768
+        varied = (bytes([113, 54, 20]) + bytes([34, 145, 178])) * 384
+        with tempfile.TemporaryDirectory() as tmp:
+            clip = Path(tmp) / "master.mp4"
+            clip.touch()
+            inspector = VideoQCInspector(clip)
+            with mock.patch("subprocess.run", return_value=mock.Mock(stdout=wall+varied+wall+wall+varied)):
+                self.assertEqual(inspector.inspect_solid_scene(), [{"start": 1, "end": 2}])
+
+    def test_unapproved_video_cannot_trigger_package(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            for report in [None, "{", '{"verdict":"FAIL","errors":["occlusion"]}']:
+                if report is not None:
+                    (d / "QC_AUDIT_REPORT.json").write_text(report)
+                with mock.patch("urllib.request.urlopen") as send:
+                    self.assertFalse(whatsapp_monitor.send_whatsapp_delivery(d))
+                    send.assert_not_called()
+
+
 class TestScriptRetries(unittest.TestCase):
     def test_transient_timeout_retries_the_same_request(self):
         response = io.BytesIO(json.dumps({"candidates": [{"content": {"parts": [

@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { PompeiiExcavation, PompeiiScene } from "./PompeiiExcavation";
 import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
 import {
@@ -122,6 +123,7 @@ export type FloorClutterKind =
   | "none";
 
 export interface BeatWordTiming {
+  text?: string;
   startSec: number;
   endSec: number;
 }
@@ -129,7 +131,8 @@ export interface BeatWordTiming {
 export interface BlockyScholarStageProps {
   durationInFrames?: number;
   shotId?: string;
-  worldKind?: BlockyWorldKind;
+  worldKind?: BlockyWorldKind | "pompeii";
+  pompeiiScene?: PompeiiScene;
   cutawayBackdrop?: CutawayBackdropKind;
   emotion?: BlockyEmotion;
   action?: BlockyAction;
@@ -2557,7 +2560,8 @@ const ScholarCinematicCamera: React.FC<{
   isCutaway: boolean;
   punchIn: boolean;
   shake: number;
-}> = ({ move, dramaLevel, isCutaway, punchIn, shake }) => {
+  alley: boolean;
+}> = ({ move, dramaLevel, isCutaway, punchIn, shake, alley }) => {
   const frame = useCurrentFrame();
   const { durationInFrames, fps } = useVideoConfig();
   const cam = useThree((s) => s.camera) as THREE.PerspectiveCamera;
@@ -2670,6 +2674,8 @@ const ScholarCinematicCamera: React.FC<{
   const fovAdjust =
     dramaLevel === "climax" ? -2.2 : dramaLevel === "tension" ? -1.2 : 0;
   cam.up.set(Math.sin(rollZ), Math.cos(rollZ), 0);
+  // Las caras interiores de las paredes están en x = ±1,31. Mantener libre la línea de visión.
+  if (alley) pos.x = THREE.MathUtils.clamp(pos.x, -0.52, 0.52);
   cam.position.copy(pos);
   cam.fov = fov + fovAdjust;
   cam.near = 0.1;
@@ -2682,7 +2688,16 @@ const ScholarCinematicCamera: React.FC<{
 /* ------------------------------------------------------------------ */
 /* Composición Principal BlockyScholarStage                            */
 /* ------------------------------------------------------------------ */
-export const BlockyScholarStage: React.FC<BlockyScholarStageProps> = ({
+export const BlockyScholarStage: React.FC<BlockyScholarStageProps> = (props) => {
+  const {worldKind, ...stage} = props;
+  if (worldKind === "pompeii") {
+    return <PompeiiExcavation scene={stage.pompeiiScene ?? "overview"} words={stage.wordTimings}
+      durationInFrames={stage.durationInFrames} />;
+  }
+  return <GeneralScholarStage {...stage} worldKind={worldKind} />;
+};
+
+const GeneralScholarStage: React.FC<Omit<BlockyScholarStageProps, "worldKind"> & {worldKind?: BlockyWorldKind}> = ({
   worldKind = "sunny_town",
   cutawayBackdrop = "lab",
   emotion = "panic_shock",
@@ -2769,6 +2784,7 @@ export const BlockyScholarStage: React.FC<BlockyScholarStageProps> = ({
       >
         <fog attach="fog" args={[palette.fogColor, 10, 32]} />
         <ScholarCinematicCamera
+          alley={effectiveWorld === "brick_alley"}
           move={cameraMove}
           dramaLevel={dramaLevel}
           isCutaway={isCutaway}

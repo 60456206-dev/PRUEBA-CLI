@@ -1965,11 +1965,12 @@ def build_remotion_master_timeline_props(
             brick_plaque=brick_plaque_str,
         )
 
-    all_caption_words: List[Dict[str, float]] = []
+    all_caption_words: List[Dict[str, Any]] = []
     for cb in caption_bursts or []:
         for cw in cb.get("words") or []:
             if "startSec" in cw and "endSec" in cw:
                 all_caption_words.append({
+                    "text": str(cw.get("text") or ""),
                     "startSec": float(cw["startSec"]),
                     "endSec": float(cw["endSec"]),
                 })
@@ -2017,6 +2018,7 @@ def build_remotion_master_timeline_props(
             b_end = b_start + float(b["duration_sec"])
             rel_words = [
                 {
+                    "text": w["text"],
                     "startSec": round(max(0.0, w["startSec"] - b_start), 3),
                     "endSec": round(max(0.04, w["endSec"] - b_start), 3),
                 }

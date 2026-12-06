@@ -1085,6 +1085,26 @@ def extract_beat_locked_metric(beat_text: str) -> str:
     return ""
 
 
+def _pompeii_scene(line: str) -> str:
+    # Match the narrated action, independent of the position of the sentence.
+    for pattern, scene in (
+        (r"ceniza|corrientes de gas", "ash"),
+        (r"después de las blancas", "sequence"),
+        (r"blanco al gris|grises", "grey"),
+        (r"tres metros|espesor", "depth"),
+        (r"dieciocho horas|18 horas", "time"),
+        (r"cada nueva tanda|entre ellas", "accumulation"),
+        (r"patio", "courtyard"),
+        (r"cayeron del cielo|entró en erupción", "eruption"),
+        (r"capa gruesa|piedritas claras", "white"),
+        (r"mirar el suelo de lado|frente al corte", "section"),
+        (r"excavación|en qué orden", "excavation"),
+    ):
+        if re.search(pattern, line):
+            return scene
+    return "overview"
+
+
 def infer_blocky_scholar_stage_props(
     beat_text: str, beat_idx: int, total_beats: int, genre: str = "E1_CIENCIA_CUERPO",
     title: str = "", brick_plaque: str = "", punch_in: bool = False, music_drop: bool = False,
@@ -1099,6 +1119,9 @@ def infer_blocky_scholar_stage_props(
     costume = "astronaut" if space else "scientist"
     prop, mechanism, callout = "none", "none", ""
     backdrop = "lab"
+    if re.search(r"\bpompey[ai]\b", topic) and re.search(r"pómez|vesubio|erupción", topic + " " + line):
+        return {"worldKind": "pompeii", "pompeiiScene": "overview" if line == topic else _pompeii_scene(line), "cutawayKind": "none",
+                "cameraMove": "establishing_wide", "brickPlaque": "", "overheadBadge": "", "skyCallout": ""}
     if gastric:
         if re.search(r"bicarbonato|acidez es mucho menor|neutralizar", line):
             mechanism, callout = "gastric_gradient", "ACIDEZ JUNTO A LA PARED"
