@@ -326,12 +326,12 @@ def generate_monetizable_storyboard(news: Dict[str, Any]) -> Dict[str, Any]:
             news_enriched.get("verification_badge") or f"✓ ESTUDIO · {brick_plaque}"
         )
 
+        active_mode = PROD_CONFIG.get("modo_produccion", {}).get("activo", "flow_primario")
+        needs_flow_design = vis_style != "blocky_scholar_cinema" or active_mode == "flow_puro"
         dynamic_3d = (
             build_dynamic_3d_npc_visuals(news_enriched, script, pillar_key, story_metrics=story_metrics)
-            if word_count >= 50
-            else None
+            if word_count >= 50 and needs_flow_design else None
         )
-        active_mode = PROD_CONFIG.get("modo_produccion", {}).get("activo", "flow_primario")
         shots = build_edutainment_3d_shots(
             style_prefix=STYLE_PREFIX_3D_NPC,
             title=title,
@@ -751,21 +751,15 @@ def run_pipeline(
 
     today_str = datetime.now().strftime("%Y-%m-%d")
     base_folder_name = f"{today_str}_{suffix}"
-    delivery_dir = ENTREGAS_DIR / base_folder_name
-    # Evitar sobrescribir otra noticia ya producida el mismo día
-    if delivery_dir.exists() and (delivery_dir / "metadata.json").exists():
+    seq = 1
+    while True:
+        folder = base_folder_name if seq == 1 else f"{base_folder_name}_R{seq}"
+        delivery_dir = ENTREGAS_DIR / folder
         try:
-            existing_meta = json.loads((delivery_dir / "metadata.json").read_text(encoding="utf-8"))
-            existing_title = (existing_meta.get("title") or "").strip()
-        except Exception:
-            existing_title = ""
-        if existing_title and existing_title != storyboard["title"]:
-            seq = 2
-            while (ENTREGAS_DIR / f"{base_folder_name}_R{seq}").exists():
-                seq += 1
-            delivery_dir = ENTREGAS_DIR / f"{base_folder_name}_R{seq}"
-
-    delivery_dir.mkdir(parents=True, exist_ok=True)
+            delivery_dir.mkdir(parents=True)
+            break
+        except FileExistsError:
+            seq += 1
     (delivery_dir / "shots").mkdir(parents=True, exist_ok=True)
 
     audio_file = delivery_dir / "LOCUCION_NOTICIERO_62S.mp3"
@@ -777,6 +771,14 @@ def run_pipeline(
 
     flow_cnt = sum(1 for s in storyboard["shots"] if s.get("render_mode") == "flow")
     hud_cnt = len(storyboard["shots"]) - flow_cnt
+    if storyboard.get("visual_style") == "blocky_scholar_cinema" and flow_cnt == 0:
+        from ensamblador_final import align_beats_to_audio
+        marks_file = delivery_dir / "WORD_BOUNDARIES.json"
+        marks = json.loads(marks_file.read_text(encoding="utf-8")) if marks_file.exists() else []
+        timed = align_beats_to_audio(storyboard["beats"], marks, [], real_dur, script=storyboard["script"])
+        for shot, beat in zip(storyboard["shots"], timed):
+            shot["dur"] = beat["duration_sec"]
+            shot["sec"] = f"{beat['start_sec']:.2f}–{beat['end_sec']:.2f} s"
     report_file = delivery_dir / "PAQUETE_NOTICIERO_LISTO.md"
     md_content = f"""# TikTok Radar · Paquete Noticiero ({top_news.get('genre_label', genre_key)}) · {today_str}
 
@@ -799,6 +801,11 @@ def run_pipeline(
 
 """
     for s in storyboard["shots"]:
+        if s.get("remotion_composition") == "BlockyScholarStage":
+            props = s["remotion_props"]
+            md_content += f"### {s['id']} · {s['sec']}\n\n{s['action']}\n\n"
+            md_content += f"Escenario `{props['worldKind']}` · maqueta `{props['cutawayKind']}` · vestuario `{props['costume']}`.\n\n"
+            continue
         mode_label = "⚡ Remotion / Vector HUD (Infográfico · 0 créditos)" if s.get("render_mode") == "infographic" else "🎬 Google Flow / Veo (Cinemático · 1 crédito)"
         md_content += f"### {s['id']} ({s['sec']}) · {s['type']}\n"
         md_content += f"- **Modo de Producción:** {mode_label}\n"
@@ -819,6 +826,7 @@ def run_pipeline(
         "visual_style": storyboard.get("visual_style", "editorial_25d"),
         "brick_plaque": storyboard.get("brick_plaque", ""),
         "scholar_dossier": storyboard.get("scholar_dossier", {}),
+        "reviewed_sources": top_news.get("reviewed_sources", []),
         "topic_id": storyboard.get("topic_id", ""),
         "world_kind": storyboard.get("world_kind", ""),
         "npc_suit": storyboard.get("npc_suit", ""),

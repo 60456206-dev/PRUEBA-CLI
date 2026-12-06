@@ -13,6 +13,8 @@ Composiciones Principales (Estilo Editorial 2.5D):
   - Editorial25DOutro: Cierre documental en papel archival y tinta editorial por primeros principios.
 """
 
+from contextlib import ExitStack
+
 import json
 import os
 import shutil
@@ -524,57 +526,47 @@ def render_remotion_batch(
     if not jobs or not is_remotion_available() or not BATCH_WORKER_JS.exists():
         return results
 
-    job_items: List[Dict[str, Any]] = []
-    for j in jobs:
-        entry: Dict[str, Any] = {
-            "compositionId": j["compositionId"],
-            "outputLocation": str(j["outputLocation"]),
-            "inputProps": j.get("inputProps") or {},
-            "transparent": bool(j.get("transparent", False)),
-            "crf": int(j.get("crf", crf)),
-            "concurrency": int(j.get("concurrency", concurrency)),
-        }
-        for opt_key in ("kind", "frame", "imageFormat", "jpegQuality", "codec"):
-            if opt_key in j and j[opt_key] is not None:
-                entry[opt_key] = j[opt_key]
-        job_items.append(entry)
-
-    payload = {
-        "concurrency": concurrency,
-        "gl": gl,
-        "jobs": job_items,
-    }
-
-    batch_file = tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8")
+    staged_jobs = []
     try:
-        json.dump(payload, batch_file, ensure_ascii=False)
-        batch_file.close()
-        res = subprocess.run(
-            ["node", str(BATCH_WORKER_JS), batch_file.name],
-            cwd=str(MOTION_ENGINE_DIR),
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            timeout=timeout_sec,
-        )
-        for line in (res.stdout or "").splitlines():
-            if line.strip():
-                print(line, flush=True)
-        for j in jobs:
-            out_p = Path(str(j["outputLocation"]))
-            min_bytes = 2_000 if j.get("kind") == "still" else 10_000
-            if out_p.exists() and out_p.stat().st_size > min_bytes:
-                results[str(out_p)] = out_p
-        return results
-    except Exception as e:
-        print(f"[REMOTION-BATCH] ⚠️ Excepción ejecutando lote: {e}", file=sys.stderr)
-        return results
-    finally:
-        if os.path.exists(batch_file.name):
-            try:
-                os.remove(batch_file.name)
-            except OSError:
-                pass
+        with ExitStack() as temps:
+            for job in jobs:
+                out = Path(job["outputLocation"]).resolve()
+                out.parent.mkdir(parents=True, exist_ok=True)
+                temp_dir = temps.enter_context(tempfile.TemporaryDirectory(dir=out.parent))
+                staged_jobs.append({
+                    **job, "outputLocation": str(Path(temp_dir) / out.name),
+                    "concurrency": int(job.get("concurrency", concurrency)),
+                    "crf": int(job.get("crf", crf)),
+                })
+            with tempfile.NamedTemporaryFile(mode="w", suffix=".json") as batch:
+                json.dump({"concurrency": concurrency, "gl": gl, "jobs": staged_jobs}, batch)
+                batch.flush()
+                res = subprocess.run(
+                    ["node", str(BATCH_WORKER_JS), batch.name], cwd=MOTION_ENGINE_DIR,
+                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout_sec,
+                )
+            if res.stdout:
+                print(res.stdout, flush=True)
+            if res.returncode:
+                return results
+            for job, current in zip(jobs, staged_jobs):
+                staged = Path(current["outputLocation"])
+                if not staged.is_file():
+                    continue
+                check = subprocess.run(
+                    ["ffmpeg", "-v", "error", "-xerror", "-i", str(staged),
+                     "-map", "0:v:0", "-f", "null", "-"],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=timeout_sec,
+                )
+                if check.returncode:
+                    print(f"[REMOTION-BATCH] Salida ilegible: {staged.name}", file=sys.stderr)
+                    continue
+                out = Path(job["outputLocation"])
+                os.replace(staged, out)
+                results[str(out)] = out
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(f"[REMOTION-BATCH] Error durante el render: {exc}", file=sys.stderr)
+    return results
 
 
 def render_remotion_scene(

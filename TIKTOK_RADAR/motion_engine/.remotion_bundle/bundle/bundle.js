@@ -75612,34 +75612,106 @@ class RoundedBoxGeometry extends BoxGeometry {
 
 const PALETTES = {
   sunny_town: {
-    skyTop: "#4A9FF5",
-    skyBottom: "#C8E6FF",
-    fogColor: "#B7DFFF",
-    groundMain: "#6FD043",
-    groundAlt: "#5BB832",
-    keyLight: "#FFFDF7",
+    skyTop: "#3B93F7",
+    skyBottom: "#CAE8FF",
+    fogColor: "#BBDFFF",
+    groundMain: "#65CB3E",
+    groundAlt: "#52B32D",
+    keyLight: "#FFFDF6",
     rimLight: "#FFE066",
-    hemiSky: "#8EC5FC",
-    hemiGround: "#3B7A24",
+    hemiSky: "#93C5FD",
+    hemiGround: "#366E20",
     accent: "#FFB703"
   },
+  university_campus: {
+    skyTop: "#2563EB",
+    skyBottom: "#BFDBFE",
+    fogColor: "#BFDBFE",
+    groundMain: "#57B846",
+    groundAlt: "#D6D3D1",
+    keyLight: "#FFFBEB",
+    rimLight: "#FDE68A",
+    hemiSky: "#93C5FD",
+    hemiGround: "#44403C",
+    accent: "#B91C1C"
+  },
+  cozy_bedroom: {
+    skyTop: "#1E1B4B",
+    skyBottom: "#312E81",
+    fogColor: "#26235C",
+    groundMain: "#78350F",
+    groundAlt: "#92400E",
+    keyLight: "#FDE68A",
+    rimLight: "#818CF8",
+    hemiSky: "#A5B4FC",
+    hemiGround: "#271409",
+    accent: "#F59E0B"
+  },
+  hospital_clinic: {
+    skyTop: "#0F3D5E",
+    skyBottom: "#38BDF8",
+    fogColor: "#BAE6FD",
+    groundMain: "#E2E8F0",
+    groundAlt: "#CBD5E1",
+    keyLight: "#FFFFFF",
+    rimLight: "#38BDF8",
+    hemiSky: "#E0F2FE",
+    hemiGround: "#334155",
+    accent: "#10B981"
+  },
+  kitchen_diner: {
+    skyTop: "#7C2D12",
+    skyBottom: "#FDBA74",
+    fogColor: "#FED7AA",
+    groundMain: "#E7E5E4",
+    groundAlt: "#44403C",
+    keyLight: "#FFFBEB",
+    rimLight: "#FB923C",
+    hemiSky: "#FFEDD5",
+    hemiGround: "#431407",
+    accent: "#EF4444"
+  },
+  storm_peak: {
+    skyTop: "#0F172A",
+    skyBottom: "#334155",
+    fogColor: "#293548",
+    groundMain: "#475569",
+    groundAlt: "#E2E8F0",
+    keyLight: "#E0F2FE",
+    rimLight: "#38BDF8",
+    hemiSky: "#7DD3FC",
+    hemiGround: "#0F172A",
+    accent: "#FACC15"
+  },
+  deep_ocean: {
+    skyTop: "#041E3A",
+    skyBottom: "#0B4F6C",
+    fogColor: "#083A56",
+    groundMain: "#164E63",
+    groundAlt: "#0E7490",
+    keyLight: "#A5F3FC",
+    rimLight: "#22D3EE",
+    hemiSky: "#67E8F9",
+    hemiGround: "#082F49",
+    accent: "#06B6D4"
+  },
   pastel_lab: {
-    skyTop: "#243352",
-    skyBottom: "#3D527D",
-    fogColor: "#2E3F63",
+    skyTop: "#172554",
+    skyBottom: "#2E477A",
+    fogColor: "#223660",
     groundMain: "#CBD5E1",
     groundAlt: "#94A3B8",
     keyLight: "#FFF8F0",
     rimLight: "#60A5FA",
     hemiSky: "#93C5FD",
     hemiGround: "#1E293B",
-    accent: "#F472B6"
+    accent: "#38BDF8"
   },
   cutaway_toybox: {
-    skyTop: "#55A6F8",
+    skyTop: "#4A9FF5",
     skyBottom: "#DDF0FF",
     fogColor: "#CCE6FF",
-    groundMain: "#78D64B",
+    groundMain: "#74D348",
     groundAlt: "#64C138",
     keyLight: "#FFFFFF",
     rimLight: "#FDE047",
@@ -75648,10 +75720,10 @@ const PALETTES = {
     accent: "#EF4444"
   },
   cosmic_arena: {
-    skyTop: "#0F1026",
-    skyBottom: "#2D1B4E",
-    fogColor: "#1D1436",
-    groundMain: "#312E81",
+    skyTop: "#090A1A",
+    skyBottom: "#261649",
+    fogColor: "#170F30",
+    groundMain: "#2E2A72",
     groundAlt: "#1E1B4B",
     keyLight: "#FEF9C3",
     rimLight: "#38BDF8",
@@ -75660,34 +75732,34 @@ const PALETTES = {
     accent: "#FBBF24"
   },
   night_dream: {
-    skyTop: "#172554",
-    skyBottom: "#3B4C7A",
-    fogColor: "#263763",
-    groundMain: "#3F6212",
-    groundAlt: "#365314",
+    skyTop: "#0F172A",
+    skyBottom: "#312E81",
+    fogColor: "#1E2952",
+    groundMain: "#1E293B",
+    groundAlt: "#312E81",
     keyLight: "#FEF3C7",
     rimLight: "#60A5FA",
     hemiSky: "#93C5FD",
-    hemiGround: "#1E293B",
+    hemiGround: "#0F172A",
     accent: "#FACC15"
   },
   brick_alley: {
-    skyTop: "#7DD3FC",
-    skyBottom: "#E0F2FE",
-    fogColor: "#CBD5E1",
-    groundMain: "#64748B",
-    groundAlt: "#475569",
-    keyLight: "#FFFBEB",
+    skyTop: "#1E293B",
+    skyBottom: "#475569",
+    fogColor: "#334155",
+    groundMain: "#475569",
+    groundAlt: "#334155",
+    keyLight: "#FEF3C7",
     rimLight: "#FDE047",
-    hemiSky: "#BAE6FD",
-    hemiGround: "#334155",
+    hemiSky: "#93C5FD",
+    hemiGround: "#1E293B",
     accent: "#EF4444"
   }
 };
 const ABSPlasticMaterial = ({
   color,
-  roughness = 0.27,
-  clearcoat = 0.44,
+  roughness = 0.25,
+  clearcoat = 0.48,
   emissive = "#000000",
   emissiveIntensity = 0,
   transparent = false,
@@ -75697,10 +75769,10 @@ const ABSPlasticMaterial = ({
   {
     color,
     roughness,
-    metalness: 0.03,
+    metalness: 0.04,
     clearcoat,
-    clearcoatRoughness: 0.14,
-    ior: 1.48,
+    clearcoatRoughness: 0.12,
+    ior: 1.49,
     emissive,
     emissiveIntensity,
     transparent,
@@ -75714,47 +75786,72 @@ const HeldToyProp = ({
 }) => {
   const clockBox = (0,react.useMemo)(() => new RoundedBoxGeometry(0.28, 0.28, 0.12, 4, 0.04), []);
   const thermoTube = (0,react.useMemo)(() => new RoundedBoxGeometry(0.1, 0.44, 0.08, 3, 0.03), []);
+  const boardBox = (0,react.useMemo)(() => new RoundedBoxGeometry(0.28, 0.36, 0.035, 3, 0.02), []);
   if (kind === "none") return null;
   const uprightX = -armPitch * 0.88;
   if (kind === "alarm_clock") {
     const ringShake = Math.sin(t * 36) * 0.12;
-    return /* @__PURE__ */ react.createElement("group", { position: [0, -0.04, 0.14], rotation: [uprightX, -0.18, ringShake] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.1, 0], geometry: clockBox, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FACC15" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.1, 0.064], rotation: [Math.PI / 2, 0, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.105, 0.105, 0.016, 26] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FFFFFF" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.125, 0.076], rotation: [0, 0, -t * 4] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.015, 0.068, 8e-3] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#0F172A" })), /* @__PURE__ */ react.createElement("mesh", { position: [0.022, 0.1, 0.076], rotation: [0, 0, Math.PI / 2 - 0.35] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.014, 0.052, 8e-3] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#EF4444" })), /* @__PURE__ */ react.createElement("mesh", { position: [-0.1, 0.27, 0], rotation: [0, 0, 0.35] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.058, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.6] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#EF4444" })), /* @__PURE__ */ react.createElement("mesh", { position: [0.1, 0.27, 0], rotation: [0, 0, -0.35] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.058, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.6] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#EF4444" })));
+    return /* @__PURE__ */ react.createElement("group", { position: [0, -0.04, 0.14], rotation: [uprightX, -0.18, ringShake] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.1, 0], geometry: clockBox, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FACC15" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.1, 0.064], rotation: [Math.PI / 2, 0, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.105, 0.105, 0.016, 28] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FFFFFF" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.125, 0.076], rotation: [0, 0, -t * 4] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.015, 0.068, 8e-3] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#0F172A" })), /* @__PURE__ */ react.createElement("mesh", { position: [0.022, 0.1, 0.076], rotation: [0, 0, Math.PI / 2 - 0.35] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.014, 0.052, 8e-3] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#EF4444" })), /* @__PURE__ */ react.createElement("mesh", { position: [-0.1, 0.27, 0], rotation: [0, 0, 0.35], castShadow: true }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.058, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.6] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#EF4444" })), /* @__PURE__ */ react.createElement("mesh", { position: [0.1, 0.27, 0], rotation: [0, 0, -0.35], castShadow: true }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.058, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.6] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#EF4444" })));
   }
   if (kind === "magnifying_glass") {
-    return /* @__PURE__ */ react.createElement("group", { position: [0, -0.02, 0.12], rotation: [uprightX + 0.12, -0.22, 0.12] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.24, 0], rotation: [0, 0, 0], castShadow: true }, /* @__PURE__ */ react.createElement("torusGeometry", { args: [0.145, 0.026, 14, 28] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#0F172A", roughness: 0.2 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.24, 0], rotation: [Math.PI / 2, 0, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.135, 0.135, 0.016, 26] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#7DD3FC", transparent: true, opacity: 0.58, clearcoat: 0.95 })), /* @__PURE__ */ react.createElement("mesh", { position: [-0.025, 0.25, 0.012], rotation: [0, 0, 0.55] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.018, 0.14, 4e-3] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FFFFFF" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.02, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.026, 0.03, 0.2, 14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F59E0B" })));
+    return /* @__PURE__ */ react.createElement("group", { position: [0, -0.02, 0.12], rotation: [uprightX + 0.12, -0.22, 0.12] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.24, 0], castShadow: true }, /* @__PURE__ */ react.createElement("torusGeometry", { args: [0.145, 0.026, 16, 30] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#0F172A", roughness: 0.2 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.24, 0], rotation: [Math.PI / 2, 0, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.135, 0.135, 0.016, 28] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#7DD3FC", transparent: true, opacity: 0.58, clearcoat: 0.95 })), /* @__PURE__ */ react.createElement("mesh", { position: [-0.025, 0.25, 0.012], rotation: [0, 0, 0.55] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.018, 0.14, 4e-3] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FFFFFF" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.02, 0], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.026, 0.03, 0.2, 16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F59E0B" })));
+  }
+  if (kind === "clipboard_chart") {
+    return /* @__PURE__ */ react.createElement("group", { position: [0, 0.02, 0.14], rotation: [uprightX + 0.06, -0.2, 0.08] }, /* @__PURE__ */ react.createElement("mesh", { geometry: boardBox, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#92400E" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.01, 0.022] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.23, 0.29, 8e-3] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FFFFFF" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.155, 0.025] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.11, 0.04, 0.02] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#94A3B8" })), [-0.06, 0, 0.06].map((ly, i) => /* @__PURE__ */ react.createElement("mesh", { key: i, position: [0, ly, 0.028] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.17, 0.018, 4e-3] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: i === 0 ? "#EF4444" : "#3B82F6" }))));
+  }
+  if (kind === "flashlight") {
+    return /* @__PURE__ */ react.createElement("group", { position: [0, -0.02, 0.15], rotation: [uprightX + 1.15, -0.15, 0] }, /* @__PURE__ */ react.createElement("mesh", { castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.045, 0.038, 0.24, 18] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#1E293B" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.13, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.065, 0.048, 0.06, 18] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FACC15", emissive: "#FACC15", emissiveIntensity: 0.8 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.42, 0] }, /* @__PURE__ */ react.createElement("coneGeometry", { args: [0.22, 0.55, 20, 1, true] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FEF08A", transparent: true, opacity: 0.26, side: DoubleSide })));
+  }
+  if (kind === "flask_potion") {
+    const slosh = 0.08 * Math.sin(t * 5);
+    return /* @__PURE__ */ react.createElement("group", { position: [0, -0.02, 0.14], rotation: [uprightX, -0.15, slosh] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.04, 0], castShadow: true }, /* @__PURE__ */ react.createElement("coneGeometry", { args: [0.14, 0.24, 22] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#BAE6FD", transparent: true, opacity: 0.48, clearcoat: 1 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.01, 0] }, /* @__PURE__ */ react.createElement("coneGeometry", { args: [0.12, 0.16, 20] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#10B981", emissive: "#34D399", emissiveIntensity: 0.75 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.18, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.036, 0.04, 0.1, 16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#E0F2FE", transparent: true, opacity: 0.65 })));
+  }
+  if (kind === "water_hose") {
+    return /* @__PURE__ */ react.createElement("group", { position: [0, -0.02, 0.15], rotation: [uprightX + 0.45, -0.2, 0] }, /* @__PURE__ */ react.createElement("mesh", { castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.042, 0.048, 0.22, 16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#0284C7" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.13, 0] }, /* @__PURE__ */ react.createElement("coneGeometry", { args: [0.055, 0.08, 16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FACC15" })), [0, 1, 2].map((di) => {
+      const prog = (t * 3.4 + di * 0.33) % 1;
+      return /* @__PURE__ */ react.createElement("mesh", { key: di, position: [(di - 1) * 0.035, 0.2 + prog * 0.26, prog * 0.08] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.028 * (1 - prog * 0.3), 12, 12] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#38BDF8", emissive: "#38BDF8", emissiveIntensity: 0.7 }));
+    }));
   }
   if (kind === "lightning_orb") {
     const pulse = 1 + 0.14 * Math.sin(t * 14);
-    return /* @__PURE__ */ react.createElement("group", { position: [0, -0.04, 0.15], rotation: [uprightX, 0, 0], scale: pulse }, /* @__PURE__ */ react.createElement("mesh", null, /* @__PURE__ */ react.createElement("octahedronGeometry", { args: [0.15, 1] }), /* @__PURE__ */ react.createElement(
-      ABSPlasticMaterial,
-      {
-        color: "#38BDF8",
-        emissive: "#FDE047",
-        emissiveIntensity: 1.1
-      }
-    )));
+    return /* @__PURE__ */ react.createElement("group", { position: [0, -0.04, 0.15], rotation: [uprightX, 0, 0], scale: pulse }, /* @__PURE__ */ react.createElement("mesh", null, /* @__PURE__ */ react.createElement("octahedronGeometry", { args: [0.15, 1] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#38BDF8", emissive: "#FDE047", emissiveIntensity: 1.15 })));
   }
   if (kind === "heart_model") {
     const beat = 1 + 0.16 * Math.pow(Math.max(0, Math.sin(t * 8.5)), 3);
-    return /* @__PURE__ */ react.createElement("group", { position: [0, -0.02, 0.15], rotation: [uprightX, -0.15, 0], scale: beat }, /* @__PURE__ */ react.createElement("mesh", { position: [-0.055, 0.12, 0] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.095, 18, 16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FB7185", emissive: "#E11D48", emissiveIntensity: 0.45 })), /* @__PURE__ */ react.createElement("mesh", { position: [0.055, 0.12, 0] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.095, 18, 16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FB7185", emissive: "#E11D48", emissiveIntensity: 0.45 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.02, 0], rotation: [Math.PI, 0, 0] }, /* @__PURE__ */ react.createElement("coneGeometry", { args: [0.145, 0.2, 18] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F43F5E", emissive: "#E11D48", emissiveIntensity: 0.45 })));
+    return /* @__PURE__ */ react.createElement("group", { position: [0, -0.02, 0.15], rotation: [uprightX, -0.15, 0], scale: beat }, /* @__PURE__ */ react.createElement("mesh", { position: [-0.055, 0.12, 0], castShadow: true }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.095, 20, 18] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FB7185", emissive: "#E11D48", emissiveIntensity: 0.45 })), /* @__PURE__ */ react.createElement("mesh", { position: [0.055, 0.12, 0], castShadow: true }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.095, 20, 18] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FB7185", emissive: "#E11D48", emissiveIntensity: 0.45 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.02, 0], rotation: [Math.PI, 0, 0], castShadow: true }, /* @__PURE__ */ react.createElement("coneGeometry", { args: [0.145, 0.2, 20] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F43F5E", emissive: "#E11D48", emissiveIntensity: 0.45 })));
   }
   if (kind === "burger") {
-    return /* @__PURE__ */ react.createElement("group", { position: [0, -0.02, 0.16], rotation: [uprightX, -0.15, 0], scale: 0.9 }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.16, 0.14, 0.06, 22] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#D97706" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.05, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.165, 0.165, 0.05, 22] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#78350F", roughness: 0.5 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.09, 0], rotation: [0, 0.4, 0] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.27, 0.02, 0.27] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FACC15" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.115, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.18, 0.17, 0.03, 14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#65A30D" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.13, 0] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.16, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.52] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F59E0B" })));
+    return /* @__PURE__ */ react.createElement("group", { position: [0, -0.02, 0.16], rotation: [uprightX, -0.15, 0], scale: 0.9 }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0, 0], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.16, 0.14, 0.06, 22] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#D97706" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.05, 0], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.165, 0.165, 0.05, 22] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#78350F", roughness: 0.5 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.09, 0], rotation: [0, 0.4, 0] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.27, 0.02, 0.27] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FACC15" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.115, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.18, 0.17, 0.03, 14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#65A30D" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.13, 0], castShadow: true }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.16, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.52] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F59E0B" })));
   }
   if (kind === "mystery_box") {
     return /* @__PURE__ */ react.createElement("group", { position: [-0.14, -0.02, 0.18], rotation: [uprightX, 0.15, 0] }, /* @__PURE__ */ react.createElement("mesh", { geometry: clockBox, scale: [1.25, 1.05, 1.9], castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#3B82F6" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.16, 0] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.18, 0.05, 0.16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#1D4ED8" })));
   }
-  return /* @__PURE__ */ react.createElement("group", { position: [0, -0.02, 0.14], rotation: [uprightX, -0.12, -0.12] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.12, 0], geometry: thermoTube }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F8FAFC" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.04, 0.045] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.065, 16, 16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#EF4444", emissive: "#EF4444", emissiveIntensity: 0.4 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.12, 0.046] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.036, 0.25, 0.015] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#EF4444" })));
+  return /* @__PURE__ */ react.createElement("group", { position: [0, -0.02, 0.14], rotation: [uprightX, -0.12, -0.12] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.12, 0], geometry: thermoTube, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F8FAFC" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.04, 0.045] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.065, 16, 16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#EF4444", emissive: "#EF4444", emissiveIntensity: 0.4 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.12, 0.046] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.036, 0.25, 0.015] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#EF4444" })));
 };
-const BlockyExpressiveFace = ({ emotion, speaking, blush, sweatDrop, t }) => {
-  const blinkPhase = t % 3.3 / 3.3;
+const BlockyExpressiveFace = ({ emotion, speaking, wordTimings, beatTimeSec, blush, sweatDrop, t }) => {
+  const blinkPhase = t % 3.2 / 3.2;
   const isBlink = blinkPhase > 0.94 && emotion !== "panic_shock";
   const baseEyeScaleY = isBlink ? 0.12 : emotion === "panic_shock" ? 1.28 : emotion === "dizzy_tired" ? 0.58 : emotion === "skeptical" ? 0.68 : emotion === "happy" ? 0.92 : 1.05;
   const pupilScale = emotion === "panic_shock" ? 0.58 : emotion === "awe_sparkle" ? 1.22 : 0.95;
   const browTilt = emotion === "panic_shock" ? 0.34 : emotion === "pain_ouch" ? 0.42 : emotion === "skeptical" ? -0.25 : emotion === "confident" ? -0.18 : emotion === "dizzy_tired" ? 0.22 : 0.06;
   const browY = emotion === "panic_shock" || emotion === "awe_sparkle" ? 0.135 : 0.105;
-  const talkWave = speaking ? 0.35 + 0.65 * Math.abs(Math.sin(t * 15.5) * Math.cos(t * 6.3)) : 0;
-  const mouthOpen = emotion === "panic_shock" ? Math.max(0.88, talkWave) : emotion === "pain_ouch" ? 0.72 : emotion === "awe_sparkle" ? 0.62 : speaking ? Math.max(0.22, talkWave * 0.78) : 0.16;
+  let isArticulating = speaking;
+  let syllableEnv = 1;
+  if (speaking && wordTimings && wordTimings.length > 0) {
+    const activeW = wordTimings.find(
+      (w) => beatTimeSec >= w.startSec - 0.015 && beatTimeSec <= w.endSec + 0.02
+    );
+    if (activeW) {
+      isArticulating = true;
+      const wDur = Math.max(0.06, activeW.endSec - activeW.startSec);
+      const rel = Math.max(0, Math.min(1, (beatTimeSec - activeW.startSec) / wDur));
+      syllableEnv = 0.45 + 0.55 * Math.sin(rel * Math.PI * Math.max(1, Math.round(wDur / 0.16)));
+    } else {
+      isArticulating = false;
+    }
+  }
+  const talkWave = isArticulating ? (0.34 + 0.66 * Math.abs(Math.sin(t * 16.5) * Math.cos(t * 6.8))) * syllableEnv : 0;
+  const mouthOpen = emotion === "panic_shock" ? isArticulating ? Math.max(0.75, talkWave) : 0.52 : emotion === "pain_ouch" ? 0.68 : emotion === "awe_sparkle" ? isArticulating ? Math.max(0.54, talkWave * 0.85) : 0.44 : isArticulating ? Math.max(0.26, talkWave * 0.82) : 0.14;
   const isSadOrFrown = emotion === "panic_shock" || emotion === "dizzy_tired" || emotion === "pain_ouch";
   const sweatY = 0.12 - t * 0.22 % 0.22;
   return /* @__PURE__ */ react.createElement("group", { position: [0, 0.01, 0.286] }, emotion === "dizzy_tired" && /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement("mesh", { position: [-0.095, -0.025, -2e-3] }, /* @__PURE__ */ react.createElement("circleGeometry", { args: [0.052, 20] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#94A3B8", transparent: true, opacity: 0.55 })), /* @__PURE__ */ react.createElement("mesh", { position: [0.095, -0.025, -2e-3] }, /* @__PURE__ */ react.createElement("circleGeometry", { args: [0.052, 20] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#94A3B8", transparent: true, opacity: 0.55 }))), [-1, 1].map((side) => {
@@ -75768,30 +75865,19 @@ const BlockyExpressiveFace = ({ emotion, speaking, blush, sweatDrop, t }) => {
           showWhiteSclera ? baseEyeScaleY * pupilScale * 0.62 : baseEyeScaleY,
           1
         ],
-        position: [0, 0, 5e-3]
+        position: [Math.sin(t * 1.9) * 5e-3, Math.cos(t * 1.4) * 3e-3, 5e-3]
       },
       /* @__PURE__ */ react.createElement("circleGeometry", { args: [0.046, 24] }),
       /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#090D16" })
-    ), !isBlink && /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement("mesh", { position: [0.011, 0.014 * baseEyeScaleY, 8e-3] }, /* @__PURE__ */ react.createElement("circleGeometry", { args: [0.011, 16] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FFFFFF" })), /* @__PURE__ */ react.createElement("mesh", { position: [-0.01, -0.01 * baseEyeScaleY, 8e-3] }, /* @__PURE__ */ react.createElement("circleGeometry", { args: [55e-4, 12] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FFFFFF" }))), /* @__PURE__ */ react.createElement(
-      "mesh",
-      {
-        position: [0, browY, 6e-3],
-        rotation: [0, 0, side * browTilt]
-      },
-      /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.082, 0.018, 8e-3] }),
-      /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#0F172A" })
-    ));
-  }), (blush || emotion === "panic_shock" || emotion === "happy" || emotion === "dizzy_tired") && [-1, 1].map((side) => /* @__PURE__ */ react.createElement("group", { key: `blush-${side}`, position: [side * 0.145, -0.048, -0.012], rotation: [0, side * 0.32, 0] }, [-0.018, 0, 0.018].map((dx, k) => /* @__PURE__ */ react.createElement("mesh", { key: k, position: [dx, 0, 0], rotation: [0, 0, -0.35] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [7e-3, 0.028, 4e-3] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FB7185" }))))), (sweatDrop || emotion === "panic_shock" || emotion === "pain_ouch") && /* @__PURE__ */ react.createElement("group", { position: [0.19, sweatY, -0.03], rotation: [0, 0.45, 0] }, /* @__PURE__ */ react.createElement("mesh", null, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.022, 14, 14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#38BDF8", clearcoat: 0.9 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.024, 0] }, /* @__PURE__ */ react.createElement("coneGeometry", { args: [0.018, 0.032, 14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#38BDF8", clearcoat: 0.9 }))), mouthOpen > 0.24 ? /* @__PURE__ */ react.createElement("group", { position: [0, -0.098, 4e-3] }, /* @__PURE__ */ react.createElement("mesh", { scale: [1.15, 0.55 + mouthOpen * 0.65, 1] }, /* @__PURE__ */ react.createElement("circleGeometry", { args: [0.056, 24] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#18090E" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, (0.55 + mouthOpen * 0.65) * 0.028, 2e-3] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.076, 0.018, 4e-3] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FFFFFF" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -(0.55 + mouthOpen * 0.65) * 0.026, 2e-3], scale: [1, 0.65, 1] }, /* @__PURE__ */ react.createElement("circleGeometry", { args: [0.032, 18] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#F43F5E" }))) : (
-    /* Sonrisa limpia o mueca curva minimalista (estilo Sikelpa SEGURO) */
-    /* @__PURE__ */ react.createElement(
-      "mesh",
-      {
-        position: [0, isSadOrFrown ? -0.118 : -0.088, 4e-3],
-        rotation: [0, 0, isSadOrFrown ? 0.35 : Math.PI + 0.35]
-      },
-      /* @__PURE__ */ react.createElement("torusGeometry", { args: [0.052, 9e-3, 10, 22, Math.PI - 0.7] }),
-      /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#0F172A" })
-    )
+    ), !isBlink && /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement("mesh", { position: [0.011, 0.014 * baseEyeScaleY, 8e-3] }, /* @__PURE__ */ react.createElement("circleGeometry", { args: [0.011, 16] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FFFFFF" })), /* @__PURE__ */ react.createElement("mesh", { position: [-0.01, -0.01 * baseEyeScaleY, 8e-3] }, /* @__PURE__ */ react.createElement("circleGeometry", { args: [55e-4, 12] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FFFFFF" }))), /* @__PURE__ */ react.createElement("mesh", { position: [0, browY, 6e-3], rotation: [0, 0, side * browTilt] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.082, 0.018, 8e-3] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#0F172A" })));
+  }), (blush || emotion === "panic_shock" || emotion === "happy" || emotion === "dizzy_tired") && [-1, 1].map((side) => /* @__PURE__ */ react.createElement("group", { key: `blush-${side}`, position: [side * 0.145, -0.048, -0.012], rotation: [0, side * 0.32, 0] }, [-0.018, 0, 0.018].map((dx, k) => /* @__PURE__ */ react.createElement("mesh", { key: k, position: [dx, 0, 0], rotation: [0, 0, -0.35] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [7e-3, 0.028, 4e-3] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FB7185" }))))), (sweatDrop || emotion === "panic_shock" || emotion === "pain_ouch") && /* @__PURE__ */ react.createElement("group", { position: [0.19, sweatY, -0.03], rotation: [0, 0.45, 0] }, /* @__PURE__ */ react.createElement("mesh", null, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.022, 14, 14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#38BDF8", clearcoat: 0.9 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.024, 0] }, /* @__PURE__ */ react.createElement("coneGeometry", { args: [0.018, 0.032, 14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#38BDF8", clearcoat: 0.9 }))), mouthOpen > 0.23 ? /* @__PURE__ */ react.createElement("group", { position: [0, -0.098, 4e-3] }, /* @__PURE__ */ react.createElement("mesh", { scale: [1.15, 0.55 + mouthOpen * 0.65, 1] }, /* @__PURE__ */ react.createElement("circleGeometry", { args: [0.056, 24] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#18090E" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, (0.55 + mouthOpen * 0.65) * 0.028, 2e-3] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.076, 0.018, 4e-3] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FFFFFF" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -(0.55 + mouthOpen * 0.65) * 0.026, 2e-3], scale: [1, 0.65, 1] }, /* @__PURE__ */ react.createElement("circleGeometry", { args: [0.032, 18] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#F43F5E" }))) : /* @__PURE__ */ react.createElement(
+    "mesh",
+    {
+      position: [0, isSadOrFrown ? -0.118 : -0.088, 4e-3],
+      rotation: [0, 0, isSadOrFrown ? 0.35 : Math.PI + 0.35]
+    },
+    /* @__PURE__ */ react.createElement("torusGeometry", { args: [0.052, 9e-3, 10, 22, Math.PI - 0.7] }),
+    /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#0F172A" })
   ));
 };
 const ToyBrickHeroMascot = ({
@@ -75801,6 +75887,7 @@ const ToyBrickHeroMascot = ({
   costume,
   glassesMode = "lifted",
   speaking,
+  wordTimings,
   blush,
   sweatDrop,
   position = [0, 0, 0],
@@ -75811,27 +75898,24 @@ const ToyBrickHeroMascot = ({
 }) => {
   const frame = (0,esm.useCurrentFrame)();
   const { fps } = (0,esm.useVideoConfig)();
-  const t = frame / fps + phaseOffset;
+  const beatTimeSec = frame / fps;
+  const t = beatTimeSec + phaseOffset;
   const geoms = (0,react.useMemo)(() => {
     const pts = [];
     const r = 0.285;
     const halfH = 0.255;
     const bev = 0.075;
     pts.push(new Vector2(0, -halfH));
-    for (let i = 0; i <= 8; i++) {
-      const a = -Math.PI / 2 + i / 8 * (Math.PI / 2);
-      pts.push(
-        new Vector2(r - bev + Math.cos(a) * bev, -halfH + bev + Math.sin(a) * bev)
-      );
+    for (let i = 0; i <= 10; i++) {
+      const a = -Math.PI / 2 + i / 10 * (Math.PI / 2);
+      pts.push(new Vector2(r - bev + Math.cos(a) * bev, -halfH + bev + Math.sin(a) * bev));
     }
-    for (let i = 0; i <= 8; i++) {
-      const a = i / 8 * (Math.PI / 2);
-      pts.push(
-        new Vector2(r - bev + Math.cos(a) * bev, halfH - bev + Math.sin(a) * bev)
-      );
+    for (let i = 0; i <= 10; i++) {
+      const a = i / 10 * (Math.PI / 2);
+      pts.push(new Vector2(r - bev + Math.cos(a) * bev, halfH - bev + Math.sin(a) * bev));
     }
     pts.push(new Vector2(0, halfH));
-    const head = new LatheGeometry(pts, 36);
+    const head = new LatheGeometry(pts, 42);
     const torso = new RoundedBoxGeometry(0.62, 0.66, 0.36, 5, 0.065);
     const pocket = new RoundedBoxGeometry(0.34, 0.18, 0.05, 3, 0.025);
     const pelvis = new RoundedBoxGeometry(0.58, 0.18, 0.34, 4, 0.045);
@@ -75842,7 +75926,7 @@ const ToyBrickHeroMascot = ({
     const shoe = new RoundedBoxGeometry(0.27, 0.13, 0.36, 4, 0.04);
     return { head, torso, pocket, pelvis, upperArm, foreArm, legUpper, legLower, shoe };
   }, []);
-  const hoodieColor = dimmed ? "#64748B" : costume === "scientist" ? "#F8FAFC" : costume === "astronaut" ? "#E2E8F0" : costume === "sleep_subject" ? "#DC2626" : costume === "investigator" ? "#C1121F" : "#EF233C";
+  const hoodieColor = dimmed ? "#64748B" : costume === "scientist" ? "#F8FAFC" : costume === "astronaut" ? "#E2E8F0" : costume === "sleep_subject" ? "#DC2626" : costume === "investigator" ? "#C1121F" : "#197D78";
   const pantsColor = dimmed ? "#334155" : costume === "astronaut" ? "#CBD5E1" : costume === "investigator" ? "#9B0E1A" : "#1E293B";
   const skinColor = dimmed ? "#94A3B8" : "#FFF3E6";
   const popIn = (0,esm.spring)({
@@ -75886,14 +75970,43 @@ const ToyBrickHeroMascot = ({
       rElbowX = -0.42;
     }
     walkZ = t * 0.42 % 1.4 - 0.7;
+  } else if (action === "dramatic_lean_in") {
+    const leanProg = Math.min(1, t / 0.55);
+    const smoothLean = leanProg * leanProg * (3 - 2 * leanProg);
+    bodyLeanX = 0.1 * smoothLean;
+    bodyYaw = -0.1 + 0.05 * Math.sin(t * 1.8);
+    headPitch = 0.07 * smoothLean;
+    headYaw = 0.1 * smoothLean + 0.05 * Math.sin(t * 2.1);
+    lShoulderX = -0.95 * smoothLean + 0.05 * Math.sin(t * 3);
+    lShoulderZ = 0.18;
+    lElbowX = -0.58;
+    rShoulderX = -0.32;
+    rElbowX = -0.4;
+    walkZ = 0.16 * smoothLean;
+  } else if (action === "step_back_shock") {
+    const recoil = Math.min(1, t / 0.42);
+    const settle = Math.exp(-Math.max(0, t - 0.35) * 2.2);
+    const easeRecoil = recoil * (2 - recoil);
+    bobY = 0.045 * Math.sin(recoil * Math.PI) * settle;
+    bodyLeanX = -0.1 * easeRecoil * (0.45 + 0.55 * settle);
+    headPitch = -0.06 * easeRecoil;
+    headYaw = 0.11 * Math.sin(t * 4.2) * settle;
+    lShoulderX = -1.28 * easeRecoil;
+    rShoulderX = -1.28 * easeRecoil;
+    lShoulderZ = 0.28;
+    rShoulderZ = -0.28;
+    lElbowX = -0.85;
+    rElbowX = -0.85;
+    walkZ = -0.2 * easeRecoil;
   } else if (action === "panic_hands_head") {
-    const jit = Math.sin(t * 18) * 0.06;
-    bobY = Math.abs(Math.sin(t * 9)) * 0.05;
-    bodyLeanX = -0.12;
-    headPitch = -0.12;
-    headYaw = 0.18 * Math.sin(t * 5.5);
-    lShoulderX = -2.15 + jit;
-    rShoulderX = -2.15 - jit;
+    const dampingEnv = 0.35 + 0.65 * Math.exp(-t * 1.15);
+    const jit = Math.sin(t * 11.5) * 0.045 * dampingEnv;
+    bobY = Math.abs(Math.sin(t * 6.5)) * 0.035 * dampingEnv;
+    bodyLeanX = -0.1;
+    headPitch = -0.1;
+    headYaw = 0.14 * Math.sin(t * 4.2) * dampingEnv;
+    lShoulderX = -2.12 + jit;
+    rShoulderX = -2.12 - jit;
     lShoulderZ = 0.48;
     rShoulderZ = -0.48;
     lElbowX = -1.05;
@@ -75915,8 +76028,9 @@ const ToyBrickHeroMascot = ({
     lShoulderX = 0.18;
     lElbowX = -0.35;
   } else if (action === "shiver_react") {
-    const sh = Math.sin(t * 32) * 0.045;
-    bodyYaw = sh * 1.8;
+    const dampingShiver = 0.42 + 0.58 * Math.exp(-t * 0.9);
+    const sh = Math.sin(t * 22) * 0.032 * dampingShiver;
+    bodyYaw = sh * 1.6;
     lShoulderX = -0.85;
     rShoulderX = -0.85;
     lShoulderZ = -0.22;
@@ -75938,17 +76052,19 @@ const ToyBrickHeroMascot = ({
       rotation: [0, rotationY, 0],
       scale: scale * (0.92 + 0.08 * popIn)
     },
-    /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.012, 0], rotation: [-Math.PI / 2, 0, 0] }, /* @__PURE__ */ react.createElement("circleGeometry", { args: [0.48, 28] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#090D16", transparent: true, opacity: 0.28 })),
+    /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.012, 0], rotation: [-Math.PI / 2, 0, 0] }, /* @__PURE__ */ react.createElement("circleGeometry", { args: [0.5, 32] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#090D16", transparent: true, opacity: 0.26 })),
     /* @__PURE__ */ react.createElement("group", { position: [0, 0.72, 0] }, /* @__PURE__ */ react.createElement("mesh", { geometry: geoms.pelvis, castShadow: true, receiveShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: pantsColor })), /* @__PURE__ */ react.createElement("group", { position: [0, 0.08, 0], rotation: [bodyLeanX, bodyYaw, 0] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.34, 0], geometry: geoms.torso, castShadow: true, receiveShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: hoodieColor })), costume === "investigator" || costume === "scientist" ? /* @__PURE__ */ react.createElement("group", { position: [0, 0.44, 0.184] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.08, 0], rotation: [0, 0, Math.PI] }, /* @__PURE__ */ react.createElement("coneGeometry", { args: [0.13, 0.24, 3] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FFFFFF" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.02, 8e-3] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.048, 0.24, 0.01] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: costume === "scientist" ? "#EF233C" : "#1E293B" }))) : costume === "sleep_subject" ? /* @__PURE__ */ react.createElement("group", { position: [0, 0.34, 0.184] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0, 0] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.075, 0.62, 0.012] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F8FAFC" })), [
       [-0.19, 0.16],
       [0.19, 0.14],
       [-0.18, -0.14],
       [0.18, -0.16]
-    ].map(([sx, sy], idx) => /* @__PURE__ */ react.createElement("mesh", { key: idx, position: [sx, sy, 6e-3], rotation: [0, 0, 0.4] }, /* @__PURE__ */ react.createElement("octahedronGeometry", { args: [0.036, 0] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FDE047" })))) : /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.15, 0.175], geometry: geoms.pocket }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#D90429" })), [-0.065, 0.065].map((dx, idx) => /* @__PURE__ */ react.createElement("mesh", { key: idx, position: [dx, 0.46, 0.186] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.014, 0.014, 0.24, 10] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FFFFFF", roughness: 0.2 })))), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.7, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.13, 0.14, 0.1, 24] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: skinColor })), /* @__PURE__ */ react.createElement("group", { position: [0, 0.96, 0], rotation: [headPitch, headYaw, headRoll] }, /* @__PURE__ */ react.createElement("mesh", { geometry: geoms.head, castShadow: true, receiveShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: skinColor, roughness: 0.24, clearcoat: 0.5 })), !dimmed && /* @__PURE__ */ react.createElement(
+    ].map(([sx, sy], idx) => /* @__PURE__ */ react.createElement("mesh", { key: idx, position: [sx, sy, 6e-3], rotation: [0, 0, 0.4] }, /* @__PURE__ */ react.createElement("octahedronGeometry", { args: [0.036, 0] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FDE047" })))) : /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.15, 0.175], geometry: geoms.pocket }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: hoodieColor })), [-0.065, 0.065].map((dx, idx) => /* @__PURE__ */ react.createElement("mesh", { key: idx, position: [dx, 0.46, 0.186] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.014, 0.014, 0.24, 10] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FFFFFF", roughness: 0.2 })))), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.7, 0], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.13, 0.14, 0.1, 24] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: skinColor })), /* @__PURE__ */ react.createElement("group", { position: [0, 0.96, 0], rotation: [headPitch, headYaw, headRoll] }, /* @__PURE__ */ react.createElement("mesh", { geometry: geoms.head, castShadow: true, receiveShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: skinColor, roughness: 0.24, clearcoat: 0.5 })), !dimmed && /* @__PURE__ */ react.createElement(
       BlockyExpressiveFace,
       {
         emotion,
         speaking,
+        wordTimings,
+        beatTimeSec,
         blush,
         sweatDrop,
         t
@@ -75973,27 +76089,48 @@ const ToyBrickHeroMascot = ({
         }
       )), /* @__PURE__ */ react.createElement("mesh", { position: [-0.012, 5e-3, 3e-3], rotation: [0, 0, 0.55] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.012, 0.11, 2e-3] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FFFFFF" })), /* @__PURE__ */ react.createElement("mesh", { position: [0.014, -5e-3, 3e-3], rotation: [0, 0, 0.55] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [6e-3, 0.095, 2e-3] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FFFFFF" })))),
       /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.01, 0] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.052, 0.012, 0.01] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#0F172A" }))
-    ), !dimmed && costume !== "astronaut" && /* @__PURE__ */ react.createElement("group", { position: [0, 0.23, 0], rotation: [-0.05, 0, 0] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0, 0], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.44, 0.46, 0.032, 32] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#D90429", roughness: 0.32 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.045, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.295, 0.305, 0.058, 28] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#0F172A", roughness: 0.4 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.045, 0.302] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.065, 0.038, 0.014] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FACC15" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.135, 0], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.255, 0.292, 0.16, 28] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#EF233C", roughness: 0.3 }))), costume === "astronaut" && /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.02, 0] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.39, 28, 24] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#BAE6FD", transparent: true, opacity: 0.32, clearcoat: 1 })), !dimmed && /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement("mesh", { position: [-0.295, 0.02, 0], rotation: [0, 0, Math.PI / 2] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.085, 0.085, 0.06, 18] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#0F172A" })), /* @__PURE__ */ react.createElement("mesh", { position: [0.295, 0.02, 0], rotation: [0, 0, Math.PI / 2] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.085, 0.085, 0.06, 18] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#0F172A" })))), /* @__PURE__ */ react.createElement("group", { position: [-0.42, 0.58, 0], rotation: [lShoulderX, 0, lShoulderZ] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.14, 0], geometry: geoms.upperArm, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: hoodieColor })), /* @__PURE__ */ react.createElement("group", { position: [0, -0.3, 0], rotation: [lElbowX, 0, 0] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.13, 0], geometry: geoms.foreArm, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: hoodieColor })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.28, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.052, 0.052, 0.06, 14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: skinColor })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.35, 0], rotation: [0, Math.PI / 2, -Math.PI / 2] }, /* @__PURE__ */ react.createElement("torusGeometry", { args: [0.072, 0.03, 14, 22, Math.PI * 1.45] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: skinColor })))), /* @__PURE__ */ react.createElement("group", { position: [0.42, 0.58, 0], rotation: [rShoulderX, 0, rShoulderZ] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.14, 0], geometry: geoms.upperArm, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: hoodieColor })), /* @__PURE__ */ react.createElement("group", { position: [0, -0.3, 0], rotation: [rElbowX, 0, 0] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.13, 0], geometry: geoms.foreArm, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: hoodieColor })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.28, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.052, 0.052, 0.06, 14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: skinColor })), /* @__PURE__ */ react.createElement("group", { position: [0, -0.35, 0] }, /* @__PURE__ */ react.createElement("mesh", { rotation: [0, Math.PI / 2, -Math.PI / 2] }, /* @__PURE__ */ react.createElement("torusGeometry", { args: [0.072, 0.03, 14, 22, Math.PI * 1.45] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: skinColor })), !dimmed && /* @__PURE__ */ react.createElement(
-      HeldToyProp,
-      {
-        kind: propKind,
-        t,
-        armPitch: rShoulderX + rElbowX
-      }
-    ))))), /* @__PURE__ */ react.createElement("group", { position: [-0.155, -0.06, 0], rotation: [lHipX, 0, 0] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.17, 0], geometry: geoms.legUpper, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: pantsColor })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.45, 0], geometry: geoms.legLower, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: pantsColor })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.62, 0.04], geometry: geoms.shoe, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F8FAFC" }))), /* @__PURE__ */ react.createElement("group", { position: [0.155, -0.06, 0], rotation: [rHipX, 0, 0] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.17, 0], geometry: geoms.legUpper, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: pantsColor })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.45, 0], geometry: geoms.legLower, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: pantsColor })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.62, 0.04], geometry: geoms.shoe, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F8FAFC" }))))
+    ), !dimmed && (costume === "investigator" || costume === "explorer") && /* @__PURE__ */ react.createElement("group", { position: [0, 0.23, 0], rotation: [-0.05, 0, 0] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0, 0], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.44, 0.46, 0.032, 36] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#D90429", roughness: 0.32 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.045, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.295, 0.305, 0.058, 32] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#0F172A", roughness: 0.4 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.045, 0.302] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.065, 0.038, 0.014] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FACC15" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.135, 0], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.255, 0.292, 0.16, 32] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#EF233C", roughness: 0.3 }))), !dimmed && costume === "scientist" && /* @__PURE__ */ react.createElement("group", { position: [0, 0.21, -0.015] }, /* @__PURE__ */ react.createElement("mesh", { scale: [0.31, 0.16, 0.3] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [1, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.57] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#503831" })), /* @__PURE__ */ react.createElement("mesh", { position: [0.11, 0.09, -0.18] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.11, 16, 12] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#503831" }))), costume === "astronaut" && /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.02, 0] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.39, 32, 26] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#BAE6FD", transparent: true, opacity: 0.32, clearcoat: 1 })), !dimmed && /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement("mesh", { position: [-0.295, 0.02, 0], rotation: [0, 0, Math.PI / 2] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.085, 0.085, 0.06, 18] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#0F172A" })), /* @__PURE__ */ react.createElement("mesh", { position: [0.295, 0.02, 0], rotation: [0, 0, Math.PI / 2] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.085, 0.085, 0.06, 18] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#0F172A" })))), /* @__PURE__ */ react.createElement("group", { position: [-0.42, 0.58, 0], rotation: [lShoulderX, 0, lShoulderZ] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.14, 0], geometry: geoms.upperArm, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: hoodieColor })), /* @__PURE__ */ react.createElement("group", { position: [0, -0.3, 0], rotation: [lElbowX, 0, 0] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.13, 0], geometry: geoms.foreArm, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: hoodieColor })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.28, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.052, 0.052, 0.06, 14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: skinColor })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.35, 0], rotation: [0, Math.PI / 2, -Math.PI / 2] }, /* @__PURE__ */ react.createElement("torusGeometry", { args: [0.072, 0.03, 14, 22, Math.PI * 1.45] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: skinColor })))), /* @__PURE__ */ react.createElement("group", { position: [0.42, 0.58, 0], rotation: [rShoulderX, 0, rShoulderZ] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.14, 0], geometry: geoms.upperArm, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: hoodieColor })), /* @__PURE__ */ react.createElement("group", { position: [0, -0.3, 0], rotation: [rElbowX, 0, 0] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.13, 0], geometry: geoms.foreArm, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: hoodieColor })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.28, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.052, 0.052, 0.06, 14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: skinColor })), /* @__PURE__ */ react.createElement("group", { position: [0, -0.35, 0] }, /* @__PURE__ */ react.createElement("mesh", { rotation: [0, Math.PI / 2, -Math.PI / 2] }, /* @__PURE__ */ react.createElement("torusGeometry", { args: [0.072, 0.03, 14, 22, Math.PI * 1.45] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: skinColor })), !dimmed && action !== "panic_hands_head" && /* @__PURE__ */ react.createElement(HeldToyProp, { kind: propKind, t, armPitch: rShoulderX + rElbowX }))))), /* @__PURE__ */ react.createElement("group", { position: [-0.155, -0.06, 0], rotation: [lHipX, 0, 0] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.17, 0], geometry: geoms.legUpper, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: pantsColor })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.45, 0], geometry: geoms.legLower, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: pantsColor })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.62, 0.04], geometry: geoms.shoe, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F8FAFC" }))), /* @__PURE__ */ react.createElement("group", { position: [0.155, -0.06, 0], rotation: [rHipX, 0, 0] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.17, 0], geometry: geoms.legUpper, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: pantsColor })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.45, 0], geometry: geoms.legLower, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: pantsColor })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.62, 0.04], geometry: geoms.shoe, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F8FAFC" }))))
   );
 };
-const ShirusekaiCutawayBox = ({ kind, t }) => {
-  const wallH = (0,react.useMemo)(() => new RoundedBoxGeometry(1.64, 0.1, 1.12, 3, 0.03), []);
-  const wallV = (0,react.useMemo)(() => new RoundedBoxGeometry(0.1, 1.54, 1.12, 3, 0.03), []);
-  const wallBack = (0,react.useMemo)(() => new RoundedBoxGeometry(1.64, 1.54, 0.09, 3, 0.03), []);
+const GastricMixing = ({ t }) => {
+  const shape = (0,react.useMemo)(() => {
+    const wall = new Shape();
+    wall.moveTo(-0.24, 0.65);
+    wall.lineTo(-0.1, 0.65);
+    wall.bezierCurveTo(-0.1, 0.26, 0.34, 0.66, 0.47, 0.29);
+    wall.bezierCurveTo(0.72, -0.3, 0.2, -0.62, -0.2, -0.49);
+    wall.bezierCurveTo(-0.4, -0.4, -0.4, -0.24, -0.61, -0.31);
+    wall.lineTo(-0.62, -0.15);
+    wall.bezierCurveTo(-0.38, -0.08, -0.24, -0.32, -0.12, -0.21);
+    wall.bezierCurveTo(0.12, 0.03, -0.25, 0.05, -0.24, 0.65);
+    return wall;
+  }, []);
+  return /* @__PURE__ */ react.createElement("group", { scale: [1 + 0.035 * Math.sin(t * 2), 1, 1] }, /* @__PURE__ */ react.createElement("mesh", null, /* @__PURE__ */ react.createElement("shapeGeometry", { args: [shape] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#D97880" })), /* @__PURE__ */ react.createElement("mesh", { position: [0.025, -0.045, 0.035], scale: [0.78, 0.73, 1] }, /* @__PURE__ */ react.createElement("shapeGeometry", { args: [shape] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F8B56A" })), Array.from({ length: 8 }, (_, i) => {
+    const angle = i * Math.PI / 4 + t;
+    return /* @__PURE__ */ react.createElement("mesh", { key: i, position: [0.16 + Math.cos(angle) * 0.18, -0.06 + Math.sin(angle) * 0.16, 0.13] }, /* @__PURE__ */ react.createElement("icosahedronGeometry", { args: [0.03 + 8e-3 * (i % 2), 0] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: i % 2 ? "#4D784D" : "#A35732" }));
+  }));
+};
+const ProteinDigestion = ({ t }) => {
+  const separation = (0,esm.interpolate)(t, [0.7, 1.8], [0, 0.16], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp"
+  });
+  return /* @__PURE__ */ react.createElement("group", null, Array.from({ length: 8 }, (_, i) => /* @__PURE__ */ react.createElement("mesh", { key: i, position: [
+    (i - 3.5) * 0.13 + (i < 4 ? -separation : separation),
+    0.065 * Math.sin(i * 1.8),
+    0.02
+  ] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.095, 18, 12] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: i % 2 ? "#F8AC65" : "#F3D478" }))), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.3 - 0.14 * Math.sin(Math.min(t / 1.8, 1) * Math.PI), 0] }, /* @__PURE__ */ react.createElement("torusGeometry", { args: [0.15, 0.055, 12, 24, Math.PI * 1.45] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#58B6B1" })));
+};
+const GastricBarrier = ({ t, gradient }) => /* @__PURE__ */ react.createElement("group", null, Array.from({ length: 8 }, (_, i) => /* @__PURE__ */ react.createElement("group", { key: i, position: [(i - 3.5) * 0.16, -0.29, 0] }, /* @__PURE__ */ react.createElement("mesh", { scale: [0.084, 0.21, 0.1] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [1, 18, 16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#E58C96" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.045, 0.09] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.039, 16, 10] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#934B75" })))), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.016, 0] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [1.29, 0.16, 0.25] }), /* @__PURE__ */ react.createElement("meshStandardMaterial", { color: "#83DACB", transparent: true, opacity: 0.8 })), gradient && Array.from({ length: 5 }, (_, i) => {
+  const phase = (t * 0.45 + i / 5) % 1;
+  return /* @__PURE__ */ react.createElement("mesh", { key: i, position: [(i - 2) * 0.21, 0.26 - phase * 0.27, 0.16] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.035 * (1 - phase), 12, 8] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F8A24F" }));
+}), Array.from({ length: 12 }, (_, i) => /* @__PURE__ */ react.createElement("mesh", { key: i, position: [(i % 6 - 2.5) * 0.2, 0.22 + Math.floor(i / 6) * 0.15 + 0.03 * Math.sin(t + i), 0.04] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.025, 12, 8] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F5AA55" }))));
+const ShirusekaiCutawayBox = ({ kind, boxAccent = "#E63946", t }) => {
+  const wallH = (0,react.useMemo)(() => new RoundedBoxGeometry(1.66, 0.1, 1.14, 3, 0.03), []);
+  const wallV = (0,react.useMemo)(() => new RoundedBoxGeometry(0.1, 1.56, 1.14, 3, 0.03), []);
+  const wallBack = (0,react.useMemo)(() => new RoundedBoxGeometry(1.66, 1.56, 0.09, 3, 0.03), []);
   if (kind === "none") return null;
-  return /* @__PURE__ */ react.createElement("group", { position: [0.34, 0.84, -0.22], rotation: [0, -0.14, 0] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.76, 0], geometry: wallH, castShadow: true, receiveShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#E63946" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.76, 0], geometry: wallH, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#E63946" })), /* @__PURE__ */ react.createElement("mesh", { position: [-0.77, 0, 0], geometry: wallV, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#D62828" })), /* @__PURE__ */ react.createElement("mesh", { position: [0.77, 0, 0], geometry: wallV, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#D62828" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0, -0.52], geometry: wallBack, receiveShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#0F172A", roughness: 0.42 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.8, 0.94], rotation: [0.12, 0, 0] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [1.58, 0.07, 0.82] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#EF4444" })), /* @__PURE__ */ react.createElement("mesh", { position: [0.83, -0.35, 0.2] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.03, 0.24, 0.42] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#F8FAFC" })), kind === "brain_bulbs" && /* @__PURE__ */ react.createElement("group", { position: [0, -0.02, -0.04] }, /* @__PURE__ */ react.createElement("group", { position: [0, 0.02, -0.28] }, /* @__PURE__ */ react.createElement("mesh", { position: [-0.22, 0, 0], scale: [0.92, 1.05, 0.78] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.44, 22, 18] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FB7185", roughness: 0.38 })), /* @__PURE__ */ react.createElement("mesh", { position: [0.22, 0, 0], scale: [0.92, 1.05, 0.78] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.44, 22, 18] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F43F5E", roughness: 0.38 })), [
-    [-0.28, 0.26],
-    [0.28, 0.26],
-    [-0.32, -0.18],
-    [0.32, -0.18]
-  ].map(([gx, gy], gi) => /* @__PURE__ */ react.createElement("mesh", { key: gi, position: [gx, gy, 0.16] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.18, 16, 14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FDA4AF", roughness: 0.36 })))), Array.from({ length: 9 }).map((_, idx) => {
+  return /* @__PURE__ */ react.createElement("group", { position: [0.36, 0.84, -0.22], rotation: [0, -0.15, 0] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.76, 0], geometry: wallH, castShadow: true, receiveShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: boxAccent })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.76, 0], geometry: wallH, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: boxAccent })), /* @__PURE__ */ react.createElement("mesh", { position: [-0.78, 0, 0], geometry: wallV, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: boxAccent })), /* @__PURE__ */ react.createElement("mesh", { position: [0.78, 0, 0], geometry: wallV, castShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: boxAccent })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0, -0.52], geometry: wallBack, receiveShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#0F172A", roughness: 0.42 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.8, 0.94], rotation: [0.12, 0, 0], castShadow: true, receiveShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [1.58, 0.07, 0.82] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: boxAccent })), /* @__PURE__ */ react.createElement("mesh", { position: [0.84, -0.35, 0.2] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.03, 0.24, 0.42] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#F8FAFC" })), kind === "gastric_proteins" && /* @__PURE__ */ react.createElement(ProteinDigestion, { t }), kind === "gastric_mixing" && /* @__PURE__ */ react.createElement(GastricMixing, { t }), (kind === "gastric_barrier" || kind === "gastric_gradient") && /* @__PURE__ */ react.createElement(GastricBarrier, { t, gradient: kind === "gastric_gradient" }), kind === "brain_bulbs" && /* @__PURE__ */ react.createElement("group", { position: [0, -0.02, -0.04] }, /* @__PURE__ */ react.createElement("group", { position: [0, 0.02, -0.28] }, /* @__PURE__ */ react.createElement("mesh", { position: [-0.22, 0, 0], scale: [0.92, 1.05, 0.78] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.44, 24, 20] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FB7185", roughness: 0.38 })), /* @__PURE__ */ react.createElement("mesh", { position: [0.22, 0, 0], scale: [0.92, 1.05, 0.78] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.44, 24, 20] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F43F5E", roughness: 0.38 }))), Array.from({ length: 9 }).map((_, idx) => {
     const col = idx % 3 - 1;
     const row = Math.floor(idx / 3) - 1;
     const isOff = (idx + Math.floor(t * 2.2)) % 3 === 0 || idx > Math.max(2, 8 - Math.floor(t * 1.4));
@@ -76005,85 +76142,253 @@ const ShirusekaiCutawayBox = ({ kind, t }) => {
         emissiveIntensity: isOff ? 0 : 1.45
       }
     )));
-  })), kind === "heart_shield" && /* @__PURE__ */ react.createElement("group", { position: [0, -0.02, 0] }, /* @__PURE__ */ react.createElement("mesh", { rotation: [0, 0, t * 1.2] }, /* @__PURE__ */ react.createElement("torusGeometry", { args: [0.52, 0.046, 16, 36] }), /* @__PURE__ */ react.createElement(
-    ABSPlasticMaterial,
-    {
-      color: "#38BDF8",
-      emissive: "#38BDF8",
-      emissiveIntensity: 0.65
-    }
-  )), /* @__PURE__ */ react.createElement("group", { scale: 0.82 * (1 + 0.15 * Math.pow(Math.max(0, Math.sin(t * 8)), 3)) }, /* @__PURE__ */ react.createElement("mesh", { position: [-0.14, 0.12, 0] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.24, 20, 18] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FB7185", emissive: "#E11D48", emissiveIntensity: 0.4 })), /* @__PURE__ */ react.createElement("mesh", { position: [0.14, 0.12, 0] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.24, 20, 18] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FB7185", emissive: "#E11D48", emissiveIntensity: 0.4 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.16, 0], rotation: [Math.PI, 0, 0] }, /* @__PURE__ */ react.createElement("coneGeometry", { args: [0.36, 0.48, 20] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F43F5E", emissive: "#E11D48", emissiveIntensity: 0.4 }))), [0, 1, 2, 3].map((k) => {
-    const ang = t * 4.2 + k * (Math.PI / 2);
-    return /* @__PURE__ */ react.createElement("mesh", { key: k, position: [Math.cos(ang) * 0.54, Math.sin(ang) * 0.54, 0.08] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.062, 14, 14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FDE047", emissive: "#FACC15", emissiveIntensity: 1.4 }));
-  })), kind === "burger_layers" && /* @__PURE__ */ react.createElement("group", { position: [0, -0.06, 0.06] }, (() => {
+  })), kind === "glymphatic_wash" && /* @__PURE__ */ react.createElement("group", { position: [0, -0.02, 0] }, /* @__PURE__ */ react.createElement("group", { position: [0, -0.08, -0.22] }, /* @__PURE__ */ react.createElement("mesh", { position: [-0.22, 0, 0], scale: [0.92, 1, 0.76] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.42, 24, 20] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FDA4AF", roughness: 0.34 })), /* @__PURE__ */ react.createElement("mesh", { position: [0.22, 0, 0], scale: [0.92, 1, 0.76] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.42, 24, 20] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FB7185", roughness: 0.34 }))), /* @__PURE__ */ react.createElement("group", { position: [0, 0.56, 0.12], rotation: [0, 0, Math.sin(t * 3.5) * 0.22] }, /* @__PURE__ */ react.createElement("mesh", null, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.08, 0.09, 0.22, 18] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#0284C7" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.14, 0], rotation: [Math.PI, 0, 0] }, /* @__PURE__ */ react.createElement("coneGeometry", { args: [0.11, 0.1, 18] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FACC15" }))), Array.from({ length: 12 }).map((_, i) => {
+    const prog = (t * 1.9 + i * 0.085) % 1;
+    const spreadX = Math.sin(i * 1.9 + t * 2) * (0.12 + prog * 0.42);
+    return /* @__PURE__ */ react.createElement("mesh", { key: `drop-${i}`, position: [spreadX, 0.38 - prog * 0.96, 0.16] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.048, 12, 12] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#38BDF8", emissive: "#0EA5E9", emissiveIntensity: 0.95 }));
+  }), Array.from({ length: 6 }).map((_, ti) => {
+    const fall = (t * 1.15 + ti * 0.17) % 1;
+    const tx = (ti % 2 === 0 ? -1 : 1) * (0.18 + ti % 3 * 0.13);
+    return /* @__PURE__ */ react.createElement(
+      "mesh",
+      {
+        key: `tox-${ti}`,
+        position: [tx, 0.12 - fall * 0.74, 0.22],
+        rotation: [t * 3 + ti, t * 2, 0]
+      },
+      /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.095, 0.095, 0.095] }),
+      /* @__PURE__ */ react.createElement(
+        ABSPlasticMaterial,
+        {
+          color: "#6B21A8",
+          emissive: "#A855F7",
+          emissiveIntensity: 0.45 * (1 - fall)
+        }
+      )
+    );
+  })), kind === "eye_focus_glitch" && /* @__PURE__ */ react.createElement("group", { position: [0, 0.02, 0.06] }, [-0.36, 0.36].map((ex, idx) => {
+    const droop = 0.25 + 0.45 * Math.abs(Math.sin(t * 2.6 + idx * 0.5));
+    const driftX = Math.sin(t * 3.8 + idx * 2.1) * 0.065;
+    return /* @__PURE__ */ react.createElement("group", { key: idx, position: [ex, 0.08, 0] }, /* @__PURE__ */ react.createElement("mesh", null, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.27, 26, 22] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FFFFFF", clearcoat: 0.9 })), /* @__PURE__ */ react.createElement("mesh", { position: [driftX, -0.02, 0.24] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.1, 18, 16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#2563EB" })), /* @__PURE__ */ react.createElement("mesh", { position: [driftX, -0.02, 0.29] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.055, 14, 14] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#090D16" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.14 - droop * 0.14, 0.08], rotation: [0.35 + droop * 0.5, 0, 0] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.285, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FDA4AF" })));
+  }), /* @__PURE__ */ react.createElement("mesh", { position: [Math.sin(t * 4.2) * 0.22, -0.44, 0.12], rotation: [0, 0, t * 1.5] }, /* @__PURE__ */ react.createElement("torusGeometry", { args: [0.17, 0.022, 12, 28] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FACC15", emissive: "#FACC15", emissiveIntensity: 0.8 }))), kind === "neural_sparks" && /* @__PURE__ */ react.createElement("group", { position: [0, 0, 0.06] }, [
+    [-0.44, 0.36],
+    [0.44, 0.36],
+    [0, 0.02],
+    [-0.42, -0.36],
+    [0.42, -0.36]
+  ].map(([nx, ny], ni) => {
+    const active = (ni + Math.floor(t * 3.2)) % 5 !== 0;
+    return /* @__PURE__ */ react.createElement("group", { key: ni }, /* @__PURE__ */ react.createElement("mesh", { position: [nx, ny, 0] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.125, 20, 18] }), /* @__PURE__ */ react.createElement(
+      ABSPlasticMaterial,
+      {
+        color: active ? "#38BDF8" : "#475569",
+        emissive: active ? "#38BDF8" : "#000000",
+        emissiveIntensity: active ? 0.95 : 0
+      }
+    )), ni !== 2 && /* @__PURE__ */ react.createElement(
+      "mesh",
+      {
+        position: [nx * 0.5, ny * 0.5, -0.04],
+        rotation: [0, 0, Math.atan2(ny, nx) - Math.PI / 2]
+      },
+      /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.022, 0.022, 0.58, 12] }),
+      /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#94A3B8" })
+    ));
+  }), [0, 1, 2, 3].map((pi) => {
+    const targets = [
+      [-0.44, 0.36],
+      [0.44, 0.36],
+      [-0.42, -0.36],
+      [0.42, -0.36]
+    ];
+    const [tx, ty] = targets[pi];
+    const u = (t * 2.4 + pi * 0.25) % 1;
+    return /* @__PURE__ */ react.createElement("mesh", { key: `pulse-${pi}`, position: [tx * u, ty * u, 0.08] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.055, 14, 14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FEF08A", emissive: "#FACC15", emissiveIntensity: 1.5 }));
+  })), kind === "clock_gears" && /* @__PURE__ */ react.createElement("group", { position: [0, 0, 0.08] }, [
+    { x: -0.26, y: 0.16, r: 0.3, c: "#FACC15", dir: 1 },
+    { x: 0.28, y: -0.18, r: 0.26, c: "#38BDF8", dir: -1.15 }
+  ].map((g, gi) => /* @__PURE__ */ react.createElement("group", { key: gi, position: [g.x, g.y, 0], rotation: [0, 0, t * 1.8 * g.dir] }, /* @__PURE__ */ react.createElement("mesh", null, /* @__PURE__ */ react.createElement("torusGeometry", { args: [g.r, 0.065, 14, 24] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: g.c })), Array.from({ length: 8 }).map((_, ti) => {
+    const a = ti / 8 * Math.PI * 2;
+    return /* @__PURE__ */ react.createElement(
+      "mesh",
+      {
+        key: ti,
+        position: [Math.cos(a) * (g.r + 0.06), Math.sin(a) * (g.r + 0.06), 0],
+        rotation: [0, 0, a]
+      },
+      /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.09, 0.07, 0.08] }),
+      /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: g.c })
+    );
+  })))), kind === "heart_shield" && /* @__PURE__ */ react.createElement("group", { position: [0, -0.02, 0] }, /* @__PURE__ */ react.createElement("mesh", { rotation: [0, 0, t * 1.2] }, /* @__PURE__ */ react.createElement("torusGeometry", { args: [0.52, 0.046, 16, 36] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#38BDF8", emissive: "#38BDF8", emissiveIntensity: 0.65 })), /* @__PURE__ */ react.createElement("group", { scale: 0.82 * (1 + 0.15 * Math.pow(Math.max(0, Math.sin(t * 8)), 3)) }, /* @__PURE__ */ react.createElement("mesh", { position: [-0.14, 0.12, 0] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.24, 20, 18] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FB7185", emissive: "#E11D48", emissiveIntensity: 0.4 })), /* @__PURE__ */ react.createElement("mesh", { position: [0.14, 0.12, 0] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.24, 20, 18] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FB7185", emissive: "#E11D48", emissiveIntensity: 0.4 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.16, 0], rotation: [Math.PI, 0, 0] }, /* @__PURE__ */ react.createElement("coneGeometry", { args: [0.36, 0.48, 20] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F43F5E", emissive: "#E11D48", emissiveIntensity: 0.4 })))), kind === "burger_layers" && /* @__PURE__ */ react.createElement("group", { position: [0, -0.06, 0.06] }, (() => {
     const spread = 1 + 0.22 * Math.sin(t * 2.6);
-    return /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.36 * spread, 0], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.42, 0.38, 0.11, 28] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#D97706" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.16 * spread, 0], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.44, 0.44, 0.12, 28] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#78350F", roughness: 0.48 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.01 * spread, 0], rotation: [0, 0.42, 0], castShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.68, 0.045, 0.68] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FACC15" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.15 * spread, 0], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.46, 0.44, 0.075, 16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#65A30D" })), /* @__PURE__ */ react.createElement("group", { position: [0, 0.26 * spread, 0] }, /* @__PURE__ */ react.createElement("mesh", { castShadow: true }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.43, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.52] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F59E0B" })), [
-      [-0.14, 0.34, 0.16],
-      [0.14, 0.35, 0.14],
-      [0, 0.39, 0.08],
-      [-0.08, 0.3, 0.26],
-      [0.1, 0.29, 0.25]
-    ].map(([sx, sy, sz], si) => /* @__PURE__ */ react.createElement("mesh", { key: si, position: [sx, sy, sz], rotation: [0.4, 0.2, 0] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.022, 10, 8] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FEF9C3" })))));
+    return /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.36 * spread, 0], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.42, 0.38, 0.11, 28] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#D97706" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.16 * spread, 0], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.44, 0.44, 0.12, 28] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#78350F", roughness: 0.48 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.01 * spread, 0], rotation: [0, 0.42, 0], castShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.68, 0.045, 0.68] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FACC15" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.15 * spread, 0], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.46, 0.44, 0.075, 16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#65A30D" })), /* @__PURE__ */ react.createElement("group", { position: [0, 0.26 * spread, 0] }, /* @__PURE__ */ react.createElement("mesh", { castShadow: true }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.43, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.52] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F59E0B" }))));
   })()), kind === "pressure_piston" && /* @__PURE__ */ react.createElement("group", { position: [0, 0, 0] }, /* @__PURE__ */ react.createElement("mesh", null, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.48, 0.48, 1.24, 28] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#BAE6FD", transparent: true, opacity: 0.34, clearcoat: 0.9 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.34 - 0.3 * Math.abs(Math.sin(t * 3.2)), 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.44, 0.44, 0.15, 26] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FACC15" })), Array.from({ length: 10 }).map((_, idx) => {
     const px = Math.sin(t * 9 + idx * 1.7) * 0.3;
     const py = -0.44 + Math.abs(Math.cos(t * 11 + idx * 2.3)) * 0.36;
     return /* @__PURE__ */ react.createElement("mesh", { key: idx, position: [px, py, 0.1] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.062, 14, 14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FB7185", emissive: "#F43F5E", emissiveIntensity: 0.7 }));
   })));
 };
-const LivingToyEnvironment = ({ worldKind, palette, floorClutter, seed, t }) => {
-  const houseBody = (0,react.useMemo)(() => new RoundedBoxGeometry(2.2, 1.9, 1.8, 3, 0.06), []);
-  const labPanel = (0,react.useMemo)(() => new RoundedBoxGeometry(1.5, 3.6, 0.16, 3, 0.05), []);
-  return /* @__PURE__ */ react.createElement("group", null, /* @__PURE__ */ react.createElement("mesh", { rotation: [-Math.PI / 2, 0, 0], position: [0, 0, 0], receiveShadow: true }, /* @__PURE__ */ react.createElement("planeGeometry", { args: [48, 48] }), /* @__PURE__ */ react.createElement("meshStandardMaterial", { color: palette.groundMain, roughness: 0.78 })), (worldKind === "sunny_town" || worldKind === "cutaway_toybox") && /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement("mesh", { rotation: [-Math.PI / 2, 0, 0], position: [0, 8e-3, 0.4] }, /* @__PURE__ */ react.createElement("planeGeometry", { args: [3.4, 26] }), /* @__PURE__ */ react.createElement("meshStandardMaterial", { color: "#E2E8F0", roughness: 0.65 })), [
-    { x: -3.2, z: -5.2, c: "#60A5FA", roof: "#1E3A8A" },
-    { x: 3.3, z: -5.8, c: "#FBBF24", roof: "#B45309" },
-    { x: -3.4, z: -9.4, c: "#F472B6", roof: "#831843" }
-  ].map((h, i) => /* @__PURE__ */ react.createElement("group", { key: i, position: [h.x, 0.95, h.z] }, /* @__PURE__ */ react.createElement("mesh", { geometry: houseBody }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: h.c, roughness: 0.38 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 1.38, 0], rotation: [0, Math.PI / 4, 0] }, /* @__PURE__ */ react.createElement("coneGeometry", { args: [1.65, 1.05, 4] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: h.roof, roughness: 0.45 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.25, 0.92] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.52, 0.88, 0.04] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FFFFFF" })))), [
-    [-2.4, -3.2],
-    [2.5, -3.5],
-    [-4.2, -2.5],
-    [4.1, -2.8]
-  ].map(([tx, tz], idx) => /* @__PURE__ */ react.createElement("group", { key: `tree-${idx}`, position: [tx, 0, tz] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.45, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.12, 0.16, 0.9, 12] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#78350F" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 1.32, 0] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.68, 18, 16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#22C55E" })))), [-2.4, 0.6, 2.8].map((cx, idx) => /* @__PURE__ */ react.createElement(
+const LivingToyEnvironment = ({
+  worldKind,
+  cutawayBackdrop,
+  hallucinationMode,
+  palette,
+  floorClutter,
+  seed,
+  t
+}) => {
+  const houseBody = (0,react.useMemo)(() => new RoundedBoxGeometry(2.2, 1.95, 1.85, 3, 0.06), []);
+  const labPanel = (0,react.useMemo)(() => new RoundedBoxGeometry(1.5, 3.8, 0.18, 3, 0.05), []);
+  const deskBox = (0,react.useMemo)(() => new RoundedBoxGeometry(1.35, 0.78, 0.72, 3, 0.04), []);
+  const showTown = worldKind === "sunny_town" || worldKind === "cutaway_toybox" && cutawayBackdrop === "town";
+  const showLab = worldKind === "pastel_lab" || worldKind === "cutaway_toybox" && cutawayBackdrop === "lab";
+  const showNight = worldKind === "night_dream" || worldKind === "cutaway_toybox" && cutawayBackdrop === "night";
+  const showClinic = worldKind === "hospital_clinic" || worldKind === "cutaway_toybox" && cutawayBackdrop === "clinic";
+  return /* @__PURE__ */ react.createElement("group", null, /* @__PURE__ */ react.createElement("mesh", { rotation: [-Math.PI / 2, 0, 0], position: [0, 0, 0], receiveShadow: true }, /* @__PURE__ */ react.createElement("planeGeometry", { args: [56, 56] }), /* @__PURE__ */ react.createElement("meshStandardMaterial", { color: palette.groundMain, roughness: 0.74 })), Array.from({ length: 14 }).map((_, i) => {
+    const mx = ((0,esm.random)(`${seed}-mx-${i}`) - 0.5) * 6.5;
+    const mz = -1.2 - (0,esm.random)(`${seed}-mz-${i}`) * 5.5;
+    const my = 0.7 + ((0,esm.random)(`${seed}-my-${i}`) * 2.8 + t * 0.18) % 2.9;
+    return /* @__PURE__ */ react.createElement("mesh", { key: `mote-${i}`, position: [mx, my, mz] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.022, 8, 8] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: palette.keyLight, transparent: true, opacity: 0.42 }));
+  }), showTown && /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement("mesh", { rotation: [-Math.PI / 2, 0, 0], position: [0, 8e-3, 0.4], receiveShadow: true }, /* @__PURE__ */ react.createElement("planeGeometry", { args: [3.4, 28] }), /* @__PURE__ */ react.createElement("meshStandardMaterial", { color: "#E2E8F0", roughness: 0.62 })), [-2.1, 2.1].map(
+    (fx, sideIdx) => [-1.8, -3.2, -4.6].map((fz, fi) => /* @__PURE__ */ react.createElement("group", { key: `fence-${sideIdx}-${fi}`, position: [fx, 0.28, fz] }, /* @__PURE__ */ react.createElement("mesh", { castShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.08, 0.56, 1.15] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F8FAFC" }))))
+  ), [-1.75, 1.75].map((lx, li) => /* @__PURE__ */ react.createElement("group", { key: `lamp-${li}`, position: [lx, 0, -2.4 - li * 1.4] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 1.15, 0], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.05, 0.07, 2.3, 14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#1E293B" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 2.36, 0] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.16, 18, 16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FEF08A", emissive: "#FACC15", emissiveIntensity: 0.85 })))), [
+    { x: -3.1, z: -5, c: "#60A5FA", roof: "#1E3A8A" },
+    { x: 3.15, z: -5.5, c: "#FBBF24", roof: "#B45309" },
+    { x: -3.2, z: -9, c: "#F472B6", roof: "#831843" },
+    { x: 2.9, z: -9.6, c: "#34D399", roof: "#065F46" }
+  ].map((h, i) => /* @__PURE__ */ react.createElement("group", { key: i, position: [h.x, 0.96, h.z] }, /* @__PURE__ */ react.createElement("mesh", { geometry: houseBody, castShadow: true, receiveShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: h.c, roughness: 0.36 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 1.4, 0], rotation: [0, Math.PI / 4, 0], castShadow: true }, /* @__PURE__ */ react.createElement("coneGeometry", { args: [1.68, 1.08, 4] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: h.roof, roughness: 0.44 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.26, 0.94] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.52, 0.88, 0.05] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FFFFFF" })), [-0.58, 0.58].map((wx, wi) => /* @__PURE__ */ react.createElement("mesh", { key: wi, position: [wx, 0.25, 0.94] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.42, 0.42, 0.05] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#BAE6FD", emissive: "#E0F2FE", emissiveIntensity: 0.25 }))))), [
+    [-2.4, -3.1],
+    [2.45, -3.4],
+    [-4.1, -2.3],
+    [4, -2.6],
+    [-1.9, -6.8],
+    [1.95, -7.1]
+  ].map(([tx, tz], idx) => /* @__PURE__ */ react.createElement("group", { key: `tree-${idx}`, position: [tx, 0, tz] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.48, 0], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.12, 0.16, 0.96, 14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#78350F" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 1.36, 0], castShadow: true }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.7, 20, 18] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#22C55E" })), /* @__PURE__ */ react.createElement("mesh", { position: [0.28, 1.12, 0.16], castShadow: true }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.46, 16, 14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#16A34A" })))), [-2.3, 0.5, 2.7].map((cx, idx) => /* @__PURE__ */ react.createElement(
     "group",
     {
       key: `cloud-${idx}`,
-      position: [cx + Math.sin(t * 0.25 + idx) * 0.25, 4.2 + idx % 2 * 0.45, -8.5]
+      position: [cx + Math.sin(t * 0.28 + idx) * 0.25, 4.1 + idx % 2 * 0.42, -8.2]
     },
     /* @__PURE__ */ react.createElement("mesh", null, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.52, 16, 14] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FFFFFF" })),
     /* @__PURE__ */ react.createElement("mesh", { position: [0.42, -0.08, 0] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.38, 16, 14] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FFFFFF" })),
     /* @__PURE__ */ react.createElement("mesh", { position: [-0.42, -0.08, 0] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.38, 16, 14] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FFFFFF" }))
-  ))), worldKind === "pastel_lab" && /* @__PURE__ */ react.createElement("group", { position: [0, 1.8, -2.2] }, [-2.3, -0.77, 0.77, 2.3].map((px, idx) => /* @__PURE__ */ react.createElement("mesh", { key: idx, position: [px, 0, 0], geometry: labPanel }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: idx % 2 === 0 ? "#3B4E76" : "#475D8C", roughness: 0.35 }))), /* @__PURE__ */ react.createElement("mesh", { position: [-0.85, 0.85, 0.14] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [1.15, 0.42, 0.14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#A855F7" })), /* @__PURE__ */ react.createElement("mesh", { position: [0.85, 0.85, 0.14] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [1.15, 0.42, 0.14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#38BDF8" }))), worldKind === "cosmic_arena" && /* @__PURE__ */ react.createElement("group", { position: [1.8, 3.4, -7.5] }, /* @__PURE__ */ react.createElement("mesh", null, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.95, 24, 20] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F59E0B" })), /* @__PURE__ */ react.createElement("mesh", { rotation: [1.15, 0.25, 0] }, /* @__PURE__ */ react.createElement("torusGeometry", { args: [1.55, 0.11, 12, 36] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#38BDF8" }))), worldKind === "night_dream" && /* @__PURE__ */ react.createElement("group", null, /* @__PURE__ */ react.createElement("mesh", { position: [0.92, 2.75, -4.8] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.32, 20, 18] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FEF08A", emissive: "#FACC15", emissiveIntensity: 0.85 })), [
-    [-0.95, 2.15, -3.1, 0.18],
-    [1.02, 2.38, -3.5, -0.22],
-    [-0.12, 2.88, -4.6, 0.1]
+  ))), worldKind === "university_campus" && /* @__PURE__ */ react.createElement("group", null, /* @__PURE__ */ react.createElement("mesh", { rotation: [-Math.PI / 2, 0, 0], position: [0, 0.01, 0], receiveShadow: true }, /* @__PURE__ */ react.createElement("planeGeometry", { args: [3.2, 24] }), /* @__PURE__ */ react.createElement("meshStandardMaterial", { color: "#E7E5E4", roughness: 0.68 })), /* @__PURE__ */ react.createElement("group", { position: [0, 1.65, -5.2] }, /* @__PURE__ */ react.createElement("mesh", { castShadow: true, receiveShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [6.4, 3.3, 1.4] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#B45309", roughness: 0.45 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 2.15, 0.1], rotation: [0, Math.PI / 4, 0], castShadow: true }, /* @__PURE__ */ react.createElement("coneGeometry", { args: [3.1, 1.2, 4] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#991B1B" })), [-2.1, -0.75, 0.75, 2.1].map((cx, ci) => /* @__PURE__ */ react.createElement("mesh", { key: ci, position: [cx, -0.1, 0.78], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.16, 0.18, 3, 20] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F8FAFC" }))), /* @__PURE__ */ react.createElement("mesh", { position: [0, 1.15, 0.76], rotation: [Math.PI / 2, 0, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.38, 0.38, 0.06, 28] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FEF9C3", emissive: "#FEF08A", emissiveIntensity: 0.35 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0, 0.74] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [1.1, 1.5, 0.06] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#451A03" }))), [-2.05, 2.05].map((sx, si) => /* @__PURE__ */ react.createElement("group", { key: si }, /* @__PURE__ */ react.createElement("mesh", { position: [sx, 0.38, -2.5], castShadow: true, receiveShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.9, 0.76, 3.2] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#15803D", roughness: 0.5 })), /* @__PURE__ */ react.createElement("mesh", { position: [sx * 0.85, 1.2, -1.6], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.05, 0.07, 2.4, 14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#0F172A" })), /* @__PURE__ */ react.createElement("mesh", { position: [sx * 0.85, 2.45, -1.6] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.16, 16, 16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FEF3C7", emissive: "#FACC15", emissiveIntensity: 0.9 }))))), worldKind === "cozy_bedroom" && /* @__PURE__ */ react.createElement("group", null, /* @__PURE__ */ react.createElement("mesh", { rotation: [-Math.PI / 2, 0, 0], position: [0, 0.012, 0.1], receiveShadow: true }, /* @__PURE__ */ react.createElement("circleGeometry", { args: [1.85, 36] }), /* @__PURE__ */ react.createElement("meshStandardMaterial", { color: "#1D4ED8", roughness: 0.82 })), (() => {
+    const warp = hallucinationMode ? Math.sin(t * 4.2) * 0.09 : 0;
+    return /* @__PURE__ */ react.createElement("group", { rotation: [0, warp * 0.5, warp] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 2.1, -3.1], receiveShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [7.4, 4.4, 0.22] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: hallucinationMode ? "#311042" : "#1E293B", roughness: 0.55 })), /* @__PURE__ */ react.createElement("mesh", { position: [-3.3, 2.1, -0.6], rotation: [0, Math.PI / 2, 0], receiveShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [5.4, 4.4, 0.22] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: hallucinationMode ? "#3B0764" : "#263449", roughness: 0.55 })), /* @__PURE__ */ react.createElement("mesh", { position: [3.3, 2.1, -0.6], rotation: [0, Math.PI / 2, 0], receiveShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [5.4, 4.4, 0.22] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: hallucinationMode ? "#3B0764" : "#263449", roughness: 0.55 })), /* @__PURE__ */ react.createElement("group", { position: [0, 2.15, -2.95] }, /* @__PURE__ */ react.createElement("mesh", null, /* @__PURE__ */ react.createElement("boxGeometry", { args: [1.65, 1.55, 0.08] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#090D16", emissive: "#1E1B4B", emissiveIntensity: 0.65 })), /* @__PURE__ */ react.createElement("mesh", { position: [0.38, 0.34, 0.05] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.18, 18, 16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FEF08A", emissive: "#FACC15", emissiveIntensity: 1.1 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0, 0.06] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [1.72, 0.07, 0.06] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F8FAFC" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0, 0.06] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.07, 1.62, 0.06] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F8FAFC" })), hallucinationMode && /* @__PURE__ */ react.createElement("group", { position: [-0.36, -0.25 + Math.sin(t * 6) * 0.05, 0.07] }, /* @__PURE__ */ react.createElement("mesh", { position: [-0.1, 0, 0] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.048, 12, 12] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#EF4444", emissive: "#EF4444", emissiveIntensity: 1.8 })), /* @__PURE__ */ react.createElement("mesh", { position: [0.1, 0, 0] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.048, 12, 12] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#EF4444", emissive: "#EF4444", emissiveIntensity: 1.8 })))), /* @__PURE__ */ react.createElement("group", { position: [-1.24, 0.34, -1.52], rotation: [0, 0.28, 0] }, /* @__PURE__ */ react.createElement("mesh", { castShadow: true, receiveShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [1.28, 0.36, 1.95] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#78350F" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.26, 0.05], castShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [1.2, 0.22, 1.76] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#2563EB" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.42, -0.62], castShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.84, 0.15, 0.42] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F8FAFC" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.58, -0.9], castShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [1.28, 0.88, 0.12] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#5C2808" }))), /* @__PURE__ */ react.createElement("group", { position: [1.22, 0.44, -1.55], rotation: [0, -0.26, 0] }, /* @__PURE__ */ react.createElement("mesh", { castShadow: true, receiveShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.76, 0.86, 0.66] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#78350F" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.56, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.05, 0.08, 0.28, 14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F59E0B" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.82, 0] }, /* @__PURE__ */ react.createElement("coneGeometry", { args: [0.26, 0.32, 20] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FEF3C7", emissive: "#F59E0B", emissiveIntensity: 1.05 }))));
+  })()), showClinic && /* @__PURE__ */ react.createElement("group", null, /* @__PURE__ */ react.createElement("mesh", { position: [0, 2.1, -3.1], receiveShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [7.6, 4.4, 0.2] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F1F5F9", roughness: 0.38 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 1.35, -2.98] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [7.5, 0.34, 0.04] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#0284C7" })), /* @__PURE__ */ react.createElement("group", { position: [0, 2.55, -2.96] }, /* @__PURE__ */ react.createElement("mesh", null, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.56, 0.18, 0.05] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#EF4444" })), /* @__PURE__ */ react.createElement("mesh", null, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.18, 0.56, 0.05] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#EF4444" }))), /* @__PURE__ */ react.createElement("group", { position: [-1.55, 0, -1.55], rotation: [0, 0.32, 0] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.72, 0], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.06, 0.08, 1.44, 16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#94A3B8" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 1.52, 0], castShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.86, 0.62, 0.16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#1E293B" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 1.52, 0.09] }, /* @__PURE__ */ react.createElement("planeGeometry", { args: [0.74, 0.48] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#022C22" })), [-0.24, -0.12, 0, 0.12, 0.24].map((bx, bi) => {
+    const bh = 0.08 + 0.26 * Math.abs(Math.sin(t * 6.5 - bi * 0.9));
+    return /* @__PURE__ */ react.createElement("mesh", { key: bi, position: [bx, 1.52, 0.1] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.06, bh, 0.01] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#34D399" }));
+  })), /* @__PURE__ */ react.createElement("group", { position: [1.68, 0.45, -1.75], rotation: [0, -0.25, 0] }, /* @__PURE__ */ react.createElement("mesh", { castShadow: true, receiveShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [1.15, 0.22, 1.85] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FFFFFF" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.22, 0] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [1.05, 0.24, 1.75] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#64748B" })))), worldKind === "kitchen_diner" && /* @__PURE__ */ react.createElement("group", null, Array.from({ length: 16 }).map((_, ti) => {
+    const tx = (ti % 4 - 1.5) * 1.25;
+    const tz = -Math.floor(ti / 4) * 1.15 + 0.5;
+    return /* @__PURE__ */ react.createElement(
+      "mesh",
+      {
+        key: `tile-${ti}`,
+        rotation: [-Math.PI / 2, 0, 0],
+        position: [tx, 9e-3, tz],
+        receiveShadow: true
+      },
+      /* @__PURE__ */ react.createElement("planeGeometry", { args: [1.22, 1.12] }),
+      /* @__PURE__ */ react.createElement(
+        "meshStandardMaterial",
+        {
+          color: (ti + Math.floor(ti / 4)) % 2 === 0 ? "#1E293B" : "#F8FAFC",
+          roughness: 0.55
+        }
+      )
+    );
+  }), /* @__PURE__ */ react.createElement("mesh", { position: [0, 2.1, -3.1], receiveShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [7.6, 4.4, 0.2] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FEF3C7", roughness: 0.45 })), /* @__PURE__ */ react.createElement("group", { position: [-0.95, 2.08, -2.92] }, /* @__PURE__ */ react.createElement("mesh", { castShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [2.1, 0.09, 0.32] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#78350F" })), [-0.65, -0.2, 0.25, 0.7].map((jx, ji) => /* @__PURE__ */ react.createElement("mesh", { key: ji, position: [jx, 0.2, 0], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.11, 0.11, 0.28, 16] }), /* @__PURE__ */ react.createElement(
+    ABSPlasticMaterial,
+    {
+      color: ["#EF4444", "#FACC15", "#22C55E", "#3B82F6"][ji]
+    }
+  )))), /* @__PURE__ */ react.createElement("mesh", { position: [-1.35, 0.56, -2.35], geometry: deskBox, scale: [1.45, 1.15, 1.1], castShadow: true, receiveShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#DC2626" })), /* @__PURE__ */ react.createElement("group", { position: [1.65, 1.18, -2.35] }, /* @__PURE__ */ react.createElement("mesh", { castShadow: true, receiveShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [1.18, 2.36, 0.92] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#bae6fd", clearcoat: 0.85 })), /* @__PURE__ */ react.createElement("mesh", { position: [-0.42, 0.15, 0.48] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.06, 0.58, 0.06] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F8FAFC" }))), /* @__PURE__ */ react.createElement("group", { position: [1.48, 0, -1.05], rotation: [0, -0.25, 0] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.76, 0], castShadow: true, receiveShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.58, 0.58, 0.08, 26] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F8FAFC" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.38, 0], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.08, 0.16, 0.76, 16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#475569" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.83, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.24, 0.2, 0.04, 22] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FACC15" }))), [-1.75, 1.75].map((lx, li) => /* @__PURE__ */ react.createElement("group", { key: li, position: [lx, 3.18, -1.85] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.35, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.015, 0.015, 0.7, 8] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#1E293B" })), /* @__PURE__ */ react.createElement("mesh", null, /* @__PURE__ */ react.createElement("coneGeometry", { args: [0.3, 0.26, 20] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F97316" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, -0.13, 0] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.1, 14, 14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FEF9C3", emissive: "#FACC15", emissiveIntensity: 1.1 }))))), worldKind === "storm_peak" && /* @__PURE__ */ react.createElement("group", null, [
+    [-2.6, -4.4, 2.4],
+    [2.7, -4.8, 2.8],
+    [0.1, -6.8, 3.6],
+    [-1.6, -2.6, 1.1],
+    [1.8, -2.8, 1.2]
+  ].map(([rx, rz, sc], ri) => /* @__PURE__ */ react.createElement("group", { key: ri, position: [rx, 0, rz] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, sc * 0.55, 0], castShadow: true, receiveShadow: true }, /* @__PURE__ */ react.createElement("coneGeometry", { args: [sc * 0.78, sc * 1.45, 7] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#334155", roughness: 0.62 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, sc * 1.02, 0] }, /* @__PURE__ */ react.createElement("coneGeometry", { args: [sc * 0.36, sc * 0.52, 7] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F8FAFC", roughness: 0.4 })))), /* @__PURE__ */ react.createElement("group", { position: [1.65, 0, -2.1] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 1.35, 0], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.05, 0.14, 2.7, 12] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#94A3B8" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 2.78, 0] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.12, 16, 16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#38BDF8", emissive: "#38BDF8", emissiveIntensity: 1.3 })))), worldKind === "deep_ocean" && /* @__PURE__ */ react.createElement("group", null, /* @__PURE__ */ react.createElement("group", { position: [1.45, 1.35, -4.2], rotation: [0, -0.35, 0] }, /* @__PURE__ */ react.createElement("mesh", { castShadow: true }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [1.15, 26, 22] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FACC15", roughness: 0.32 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.1, 1.02] }, /* @__PURE__ */ react.createElement("torusGeometry", { args: [0.38, 0.07, 14, 28] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#334155" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.1, 1.02] }, /* @__PURE__ */ react.createElement("circleGeometry", { args: [0.34, 24] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#67E8F9", emissive: "#22D3EE", emissiveIntensity: 0.85 }))), [
+    [-1.85, -1.8, "#F472B6"],
+    [-1.25, -3.1, "#22D3EE"],
+    [1.85, -2.1, "#A855F7"]
+  ].map(([cx, cz, col], ci) => /* @__PURE__ */ react.createElement("group", { key: ci, position: [Number(cx), 0.35, Number(cz)] }, /* @__PURE__ */ react.createElement("mesh", { castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.1, 0.18, 0.85, 14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: String(col), emissive: String(col), emissiveIntensity: 0.45 })))), Array.from({ length: 16 }).map((_, bi) => {
+    const bx = ((0,esm.random)(`bub-x-${bi}`) - 0.5) * 4.6;
+    const bz = -0.8 - (0,esm.random)(`bub-z-${bi}`) * 4.2;
+    const by = (t * 0.95 + bi * 0.27) % 3.6;
+    return /* @__PURE__ */ react.createElement("mesh", { key: `bub-${bi}`, position: [bx, by, bz] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.055, 12, 12] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#CFFAFE", transparent: true, opacity: 0.55, clearcoat: 1 }));
+  })), showLab && /* @__PURE__ */ react.createElement("group", null, /* @__PURE__ */ react.createElement("group", { position: [0, 1.9, -2.9] }, [-2.3, -0.77, 0.77, 2.3].map((px, idx) => /* @__PURE__ */ react.createElement("mesh", { key: idx, position: [px, 0, 0], geometry: labPanel, receiveShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: idx % 2 === 0 ? "#2A3B5E" : "#344973", roughness: 0.35 }))), [-1.35, 1.35].map((sx, si) => /* @__PURE__ */ react.createElement("group", { key: si, position: [sx, 0.55, 0.14] }, /* @__PURE__ */ react.createElement("mesh", null, /* @__PURE__ */ react.createElement("boxGeometry", { args: [1.25, 0.76, 0.08] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#0F172A" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0, 0.05] }, /* @__PURE__ */ react.createElement("planeGeometry", { args: [1.1, 0.62] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#082F49" })), [-0.32, -0.1, 0.12, 0.34].map((bx, bi) => /* @__PURE__ */ react.createElement(
+    "mesh",
+    {
+      key: bi,
+      position: [bx, -0.1 + 0.08 * Math.sin(t * 4 + bi + si), 0.06]
+    },
+    /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.12, 0.24 + 0.16 * Math.abs(Math.cos(t * 3 + bi)), 0.01] }),
+    /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: si === 0 ? "#38BDF8" : "#34D399" })
+  ))))), [-1.72, 1.72].map((dx, di) => /* @__PURE__ */ react.createElement("group", { key: di, position: [dx, 0.39, -1.45], rotation: [0, di === 0 ? 0.28 : -0.28, 0] }, /* @__PURE__ */ react.createElement("mesh", { geometry: deskBox, castShadow: true, receiveShadow: true }, /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#E2E8F0" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.52, 0], castShadow: true }, /* @__PURE__ */ react.createElement("coneGeometry", { args: [0.16, 0.3, 20] }), /* @__PURE__ */ react.createElement(
+    ABSPlasticMaterial,
+    {
+      color: di === 0 ? "#38BDF8" : "#A855F7",
+      emissive: di === 0 ? "#0284C7" : "#9333EA",
+      emissiveIntensity: 0.75
+    }
+  ))))), worldKind === "cosmic_arena" && /* @__PURE__ */ react.createElement("group", null, /* @__PURE__ */ react.createElement("mesh", { rotation: [-Math.PI / 2, 0, 0], position: [0, 0.015, 0], receiveShadow: true }, /* @__PURE__ */ react.createElement("circleGeometry", { args: [2.8, 40] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#1E1B4B", roughness: 0.35 })), /* @__PURE__ */ react.createElement("mesh", { rotation: [-Math.PI / 2, 0, 0], position: [0, 0.02, 0] }, /* @__PURE__ */ react.createElement("ringGeometry", { args: [2.68, 2.82, 40] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#38BDF8" })), /* @__PURE__ */ react.createElement("group", { position: [1.75, 3.1, -7.2] }, /* @__PURE__ */ react.createElement("mesh", null, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.98, 28, 24] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F59E0B" })), /* @__PURE__ */ react.createElement("mesh", { rotation: [1.15, 0.25, t * 0.2] }, /* @__PURE__ */ react.createElement("torusGeometry", { args: [1.62, 0.12, 14, 42] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#38BDF8", emissive: "#0284C7", emissiveIntensity: 0.4 }))), [
+    [-2.1, 1.4, -3.4],
+    [2.2, 1.7, -3.8],
+    [-1.5, 2.6, -5.2]
+  ].map(([ax, ay, az], ai) => /* @__PURE__ */ react.createElement(
+    "mesh",
+    {
+      key: ai,
+      position: [ax, ay + Math.sin(t * 1.4 + ai) * 0.14, az],
+      rotation: [t * 0.5, t * 0.7, 0],
+      castShadow: true
+    },
+    /* @__PURE__ */ react.createElement("dodecahedronGeometry", { args: [0.32, 0] }),
+    /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#64748B", roughness: 0.65 })
+  ))), showNight && /* @__PURE__ */ react.createElement("group", null, /* @__PURE__ */ react.createElement("mesh", { rotation: [-Math.PI / 2, 0, 0], position: [0, 0.01, 0], receiveShadow: true }, /* @__PURE__ */ react.createElement("circleGeometry", { args: [2.6, 36] }), /* @__PURE__ */ react.createElement("meshStandardMaterial", { color: "#312E81", roughness: 0.68 })), [-1.75, 1.75].map((px, pi) => /* @__PURE__ */ react.createElement(
+    "group",
+    {
+      key: `portal-${pi}`,
+      position: [px, 1.32 + Math.sin(t * 1.5 + pi) * 0.12, -2.65],
+      rotation: [0, pi === 0 ? 0.28 : -0.28, 0]
+    },
+    /* @__PURE__ */ react.createElement("mesh", { castShadow: true }, /* @__PURE__ */ react.createElement("torusGeometry", { args: [0.58, 0.075, 14, 32] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#818CF8", emissive: "#6366F1", emissiveIntensity: 0.55 })),
+    /* @__PURE__ */ react.createElement("mesh", { rotation: [Math.PI / 2, 0, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.5, 0.5, 0.03, 28] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FEF9C3", transparent: true, opacity: 0.85 })),
+    /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.12, 0.03], rotation: [0, 0, -t * (pi + 1.5)] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.035, 0.28, 0.02] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#0F172A" }))
+  )), /* @__PURE__ */ react.createElement("mesh", { position: [0.92, 2.75, -4.8] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.34, 22, 18] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FEF08A", emissive: "#FACC15", emissiveIntensity: 0.95 })), [
+    [-0.98, 2.15, -3.2, 0.18],
+    [1.05, 2.35, -3.6, -0.22]
   ].map(([bx, by, bz, rot], idx) => /* @__PURE__ */ react.createElement(
     "group",
     {
       key: `bed-${idx}`,
       position: [bx, by + Math.sin(t * 1.6 + idx) * 0.12, bz],
-      rotation: [0.14, rot, 0],
+      rotation: [0.16, rot, 0],
       scale: 0.78
     },
-    /* @__PURE__ */ react.createElement("mesh", null, /* @__PURE__ */ react.createElement("boxGeometry", { args: [1.35, 0.26, 0.85] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#78350F" })),
+    /* @__PURE__ */ react.createElement("mesh", { castShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [1.35, 0.26, 0.85] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#78350F" })),
     /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.2, 0] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [1.28, 0.18, 0.8] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#2563EB" })),
     /* @__PURE__ */ react.createElement("mesh", { position: [-0.44, 0.32, 0] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.32, 0.1, 0.62] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F8FAFC" }))
-  )), Array.from({ length: 26 }).map((_, i) => /* @__PURE__ */ react.createElement(
+  )), Array.from({ length: 32 }).map((_, i) => /* @__PURE__ */ react.createElement(
     "mesh",
     {
       key: `star-${i}`,
       position: [
-        ((0,esm.random)(`ns-x-${i}`) - 0.5) * 5.2,
-        1.4 + (0,esm.random)(`ns-y-${i}`) * 3.4,
-        -3.8 - (0,esm.random)(`ns-z-${i}`) * 3.5
+        ((0,esm.random)(`ns-x-${i}`) - 0.5) * 5.8,
+        0.9 + (0,esm.random)(`ns-y-${i}`) * 3.8,
+        -3.4 - (0,esm.random)(`ns-z-${i}`) * 3.8
       ]
     },
     /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.036, 8, 8] }),
     /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FEF08A" })
-  ))), worldKind === "brick_alley" && /* @__PURE__ */ react.createElement("group", null, [-1.56, 1.56].map((wx, i) => /* @__PURE__ */ react.createElement("group", { key: i, position: [wx, 2, -1.2] }, /* @__PURE__ */ react.createElement("mesh", null, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.62, 4.2, 9.5] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#B45309", roughness: 0.58 })), [-1.2, -0.4, 0.4, 1.2].map((by, bi) => /* @__PURE__ */ react.createElement("mesh", { key: bi, position: [wx < 0 ? 0.32 : -0.32, by, 0] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.03, 0.06, 9.2] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#78350F" }))))), /* @__PURE__ */ react.createElement("group", { position: [0, 1.35, -3.6] }, /* @__PURE__ */ react.createElement("mesh", null, /* @__PURE__ */ react.createElement("boxGeometry", { args: [2.15, 2.75, 0.14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F1F5F9" })), /* @__PURE__ */ react.createElement("mesh", { position: [-0.65, -0.05, 0.1] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.085, 16, 16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F59E0B", clearcoat: 0.8 })))), floorClutter === "parcel_box" && /* @__PURE__ */ react.createElement("group", { position: [0.78, 0.28, -1.35], rotation: [0, -0.38, 0] }, /* @__PURE__ */ react.createElement("mesh", { castShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.62, 0.56, 0.62] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#D97706", roughness: 0.48 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.285, 0] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.63, 0.018, 0.13] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FDE68A" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.02, 0.312] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.13, 0.54, 0.015] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FDE68A" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.46 + Math.sin(t * 4) * 0.05, 0], rotation: [0, t * 2.2, 0] }, /* @__PURE__ */ react.createElement("octahedronGeometry", { args: [0.11, 0] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FACC15", emissive: "#FACC15", emissiveIntensity: 1.1 }))), floorClutter === "cookies" && [
+  ))), worldKind === "brick_alley" && /* @__PURE__ */ react.createElement("group", null, [-1.62, 1.62].map((wx, i) => /* @__PURE__ */ react.createElement("group", { key: i, position: [wx, 2, -1.2] }, /* @__PURE__ */ react.createElement("mesh", { receiveShadow: true, castShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.62, 4.2, 9.5] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#B45309", roughness: 0.55 })), [-1.2, -0.4, 0.4, 1.2].map((by, bi) => /* @__PURE__ */ react.createElement("mesh", { key: bi, position: [wx < 0 ? 0.32 : -0.32, by, 0] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.03, 0.06, 9.2] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#78350F" }))))), /* @__PURE__ */ react.createElement("mesh", { position: [-1.18, 2.35, -1.8] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.15, 16, 16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FEF08A", emissive: "#FACC15", emissiveIntensity: 1.1 })), /* @__PURE__ */ react.createElement("group", { position: [0, 1.35, -3.6] }, /* @__PURE__ */ react.createElement("mesh", { castShadow: true, receiveShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [2.15, 2.75, 0.14] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F1F5F9" })), /* @__PURE__ */ react.createElement("mesh", { position: [-0.65, -0.05, 0.1] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.085, 16, 16] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F59E0B", clearcoat: 0.8 })))), floorClutter === "parcel_box" && /* @__PURE__ */ react.createElement("group", { position: [0.78, 0.28, -1.35], rotation: [0, -0.38, 0] }, /* @__PURE__ */ react.createElement("mesh", { castShadow: true, receiveShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.62, 0.56, 0.62] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#D97706", roughness: 0.48 })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.285, 0] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.63, 0.018, 0.13] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FDE68A" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.46 + Math.sin(t * 4) * 0.05, 0], rotation: [0, t * 2.2, 0] }, /* @__PURE__ */ react.createElement("octahedronGeometry", { args: [0.11, 0] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FACC15", emissive: "#FACC15", emissiveIntensity: 1.1 }))), floorClutter === "books_stack" && /* @__PURE__ */ react.createElement("group", { position: [-0.86, 0.08, 0.38], rotation: [0, 0.35, 0] }, ["#EF4444", "#3B82F6", "#FACC15"].map((bc, bi) => /* @__PURE__ */ react.createElement("mesh", { key: bi, position: [0, bi * 0.11, 0], rotation: [0, bi * 0.18, 0], castShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.44, 0.095, 0.34] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: bc })))), floorClutter === "medical_kit" && /* @__PURE__ */ react.createElement("group", { position: [0.86, 0.18, 0.35], rotation: [0, -0.35, 0] }, /* @__PURE__ */ react.createElement("mesh", { castShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.48, 0.34, 0.26] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#F8FAFC" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0, 0.135] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.18, 0.06, 0.02] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#EF4444" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 0, 0.135] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.06, 0.18, 0.02] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#EF4444" }))), floorClutter === "cookies" && [
     [-0.65, 0.55],
     [0.62, 0.48],
     [-0.35, 0.92],
     [0.44, 0.88]
-  ].map(([gx, gz], i) => /* @__PURE__ */ react.createElement("group", { key: i, position: [gx, 0.03, gz] }, /* @__PURE__ */ react.createElement("mesh", null, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.14, 0.14, 0.045, 18] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#B45309" })), /* @__PURE__ */ react.createElement("mesh", { position: [0.04, 0.026, 0.02] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.022, 10, 10] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#271206" })), /* @__PURE__ */ react.createElement("mesh", { position: [-0.04, 0.026, -0.03] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.022, 10, 10] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#271206" })))), floorClutter === "warning_sign" && /* @__PURE__ */ react.createElement("group", { position: [-1.08, 0, -0.65], rotation: [0, 0.28, 0] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.55, 0] }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.04, 0.04, 1.1, 12] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#78350F" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 1.12, 0] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.62, 0.62, 0.06] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FFFFFF" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 1.12, 0.035] }, /* @__PURE__ */ react.createElement("torusGeometry", { args: [0.2, 0.038, 12, 24] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#EF4444" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 1.12, 0.038], rotation: [0, 0, -Math.PI / 4] }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.38, 0.048, 0.01] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#EF4444" }))), floorClutter === "sparks" && Array.from({ length: 8 }).map((_, idx) => {
+  ].map(([gx, gz], i) => /* @__PURE__ */ react.createElement("group", { key: i, position: [gx, 0.03, gz] }, /* @__PURE__ */ react.createElement("mesh", { castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.14, 0.14, 0.045, 18] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#B45309" })))), floorClutter === "warning_sign" && /* @__PURE__ */ react.createElement("group", { position: [-1.08, 0, -0.65], rotation: [0, 0.28, 0] }, /* @__PURE__ */ react.createElement("mesh", { position: [0, 0.55, 0], castShadow: true }, /* @__PURE__ */ react.createElement("cylinderGeometry", { args: [0.04, 0.04, 1.1, 12] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#78350F" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 1.12, 0], castShadow: true }, /* @__PURE__ */ react.createElement("boxGeometry", { args: [0.62, 0.62, 0.06] }), /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FFFFFF" })), /* @__PURE__ */ react.createElement("mesh", { position: [0, 1.12, 0.035] }, /* @__PURE__ */ react.createElement("torusGeometry", { args: [0.2, 0.038, 12, 24] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#EF4444" }))), floorClutter === "sparks" && Array.from({ length: 8 }).map((_, idx) => {
     const ang = idx / 8 * Math.PI * 2 + t * 2.4;
     const rad = 0.72 + 0.18 * Math.sin(t * 5 + idx);
     return /* @__PURE__ */ react.createElement(
@@ -76097,23 +76402,16 @@ const LivingToyEnvironment = ({ worldKind, palette, floorClutter, seed, t }) => 
         ]
       },
       /* @__PURE__ */ react.createElement("octahedronGeometry", { args: [0.055, 0] }),
-      /* @__PURE__ */ react.createElement(
-        ABSPlasticMaterial,
-        {
-          color: "#FDE047",
-          emissive: "#FACC15",
-          emissiveIntensity: 1.2
-        }
-      )
+      /* @__PURE__ */ react.createElement(ABSPlasticMaterial, { color: "#FDE047", emissive: "#FACC15", emissiveIntensity: 1.2 })
     );
-  }), floorClutter === "snow" && Array.from({ length: 18 }).map((_, idx) => {
-    const sx = ((0,esm.random)(`${seed}-sx-${idx}`) - 0.5) * 4.5;
-    const sz = ((0,esm.random)(`${seed}-sz-${idx}`) - 0.5) * 4.5;
+  }), floorClutter === "snow" && Array.from({ length: 20 }).map((_, idx) => {
+    const sx = ((0,esm.random)(`${seed}-sx-${idx}`) - 0.5) * 4.8;
+    const sz = ((0,esm.random)(`${seed}-sz-${idx}`) - 0.5) * 4.8;
     const sy = 3.6 - (t * 0.85 + idx * 0.31) % 3.4;
     return /* @__PURE__ */ react.createElement("mesh", { key: idx, position: [sx, sy, sz] }, /* @__PURE__ */ react.createElement("sphereGeometry", { args: [0.04, 10, 10] }), /* @__PURE__ */ react.createElement("meshBasicMaterial", { color: "#FFFFFF" }));
   }));
 };
-const ScholarCinematicCamera = ({ move, isCutaway, punchIn, shake }) => {
+const ScholarCinematicCamera = ({ move, dramaLevel, isCutaway, punchIn, shake }) => {
   const frame = (0,esm.useCurrentFrame)();
   const { durationInFrames, fps } = (0,esm.useVideoConfig)();
   const cam = useThree((s) => s.camera);
@@ -76122,61 +76420,102 @@ const ScholarCinematicCamera = ({ move, isCutaway, punchIn, shake }) => {
     extrapolateRight: "clamp"
   });
   const e = p * p * (3 - 2 * p);
+  const snapPush = dramaLevel === "climax" ? (0,esm.interpolate)(frame, [0, Math.round(fps * 0.32)], [0, 0.22], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp"
+  }) : dramaLevel === "tension" ? (0,esm.interpolate)(frame, [0, Math.round(fps * 0.45)], [0, 0.11], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp"
+  }) : 0;
   let pos = new Vector3(0, 1.52, 4.15);
   let look = new Vector3(0, 1.24, 0);
   let fov = punchIn ? 38 : 42;
-  if (isCutaway || move === "cutaway_focus") {
-    pos = new Vector3(-0.04 + 0.08 * e, 1.48, 5.85 - 0.4 * e);
-    look = new Vector3(-0.04, 1.12, -0.08);
+  let rollZ = 0;
+  if (move === "cutaway_macro" && isCutaway) {
+    pos = new Vector3(0.72 - 0.24 * e, 1.38 + 0.08 * e, 4.45 - 0.55 * e);
+    look = new Vector3(0.24, 0.96, -0.18);
+    fov = 40;
+  } else if (isCutaway || move === "cutaway_focus") {
+    pos = new Vector3(-0.14 + 0.22 * e, 1.48, 5.75 - 0.45 * e);
+    look = new Vector3(-0.02, 1.1, -0.1);
     fov = punchIn ? 40 : 44;
+  } else if (move === "establishing_wide") {
+    pos = new Vector3(-0.95 + 0.65 * e, 2.38 - 0.52 * e, 5.85 - 0.95 * e);
+    look = new Vector3(0, 1.25, -0.85);
+    fov = 46;
+  } else if (move === "side_tracking_left") {
+    pos = new Vector3(-2.15 + 0.35 * e, 1.46, 3.35 - 0.25 * e);
+    look = new Vector3(0.08, 1.22, -0.35);
+    fov = 42;
+  } else if (move === "side_tracking_right") {
+    pos = new Vector3(2.15 - 0.35 * e, 1.48, 3.35 - 0.25 * e);
+    look = new Vector3(-0.08, 1.22, -0.35);
+    fov = 42;
+  } else if (move === "isometric_diorama") {
+    pos = new Vector3(1.85 - 0.45 * e, 2.55 - 0.25 * e, 4.65 - 0.45 * e);
+    look = new Vector3(0, 1.08, -0.45);
+    fov = 41;
+  } else if (move === "dutch_nightmare") {
+    pos = new Vector3(-0.55 + 0.35 * e, 1.32, 3.65 - 0.55 * e);
+    look = new Vector3(0, 1.34, -0.2);
+    fov = 43;
+    rollZ = 0.095 * Math.cos(e * Math.PI * 0.5) + 0.04;
+  } else if (move === "extreme_closeup_eyes") {
+    pos = new Vector3(-0.18 + 0.18 * e, 1.62, 2.78 - 0.22 * e);
+    look = new Vector3(0, 1.5, 0);
+    fov = 37;
   } else if (move === "close_emotion") {
-    pos = new Vector3(0.12 - 0.12 * e, 1.56, 3.45 - 0.3 * e);
+    pos = new Vector3(0.24 - 0.24 * e, 1.56, 3.4 - 0.32 * e);
     look = new Vector3(0, 1.38, 0);
     fov = 39;
   } else if (move === "prop_pov") {
-    pos = new Vector3(0.22 - 0.12 * e, 1.54, 4.15 - 0.38 * e);
-    look = new Vector3(0.04, 1.28, 0.04);
+    pos = new Vector3(0.42 - 0.22 * e, 1.52, 3.95 - 0.38 * e);
+    look = new Vector3(0.06, 1.28, 0.04);
     fov = 42;
   } else if (move === "dramatic_low") {
-    pos = new Vector3(0.38 - 0.22 * e, 0.86, 3.85 - 0.35 * e);
-    look = new Vector3(0, 1.32, 0);
-    fov = 42;
+    pos = new Vector3(-0.62 + 0.32 * e, 0.74 + 0.08 * e, 3.72 - 0.35 * e);
+    look = new Vector3(0, 1.36, -0.15);
+    fov = 43;
   } else if (move === "orbit_reveal") {
-    const a = -0.48 + 0.96 * e;
-    pos = new Vector3(Math.sin(a) * 4.15, 1.54, Math.cos(a) * 4.15);
-    look = new Vector3(0, 1.24, 0);
+    const a = -0.68 + 1.36 * e;
+    pos = new Vector3(Math.sin(a) * 4.25, 1.58, Math.cos(a) * 4.25);
+    look = new Vector3(0, 1.24, -0.25);
   } else if (move === "over_shoulder") {
-    pos = new Vector3(-0.82 + 0.14 * e, 1.92 - 0.08 * e, 3.45 - 0.42 * e);
-    look = new Vector3(0.16, 1.06, -1.18);
+    pos = new Vector3(-0.92 + 0.18 * e, 1.92 - 0.08 * e, 3.45 - 0.42 * e);
+    look = new Vector3(0.18, 1.08, -1.25);
     fov = 44;
   } else if (move === "corridor_sneak") {
-    pos = new Vector3(0.16 - 0.16 * e, 1.88 - 0.12 * e, 4.25 - 0.48 * e);
-    look = new Vector3(0, 1.24, -0.35);
+    pos = new Vector3(0.32 - 0.32 * e, 1.9 - 0.14 * e, 4.35 - 0.55 * e);
+    look = new Vector3(0, 1.24, -0.45);
     fov = 42;
   } else if (move === "wide_town") {
-    pos = new Vector3(-0.35 + 0.35 * e, 1.78, 5.15 - 0.55 * e);
-    look = new Vector3(0, 1.22, -0.4);
-    fov = 43;
+    pos = new Vector3(-0.65 + 0.65 * e, 1.82, 5.25 - 0.6 * e);
+    look = new Vector3(0, 1.22, -0.5);
+    fov = 44;
   } else if (move === "pullback_loop") {
-    pos = new Vector3(0, 1.52 + 0.28 * e, 3.65 + 1.35 * e);
-    look = new Vector3(0, 1.26, 0);
+    pos = new Vector3(0, 1.5 + 0.35 * e, 3.55 + 1.55 * e);
+    look = new Vector3(0, 1.24, -0.2);
   } else {
-    pos = new Vector3(0.18 - 0.18 * e, 1.56 - 0.04 * e, 4.35 - 0.65 * e);
-    look = new Vector3(0, 1.28, 0);
+    pos = new Vector3(0.28 - 0.28 * e, 1.56 - 0.04 * e, 4.35 - 0.65 * e);
+    look = new Vector3(0, 1.28, -0.15);
   }
   const t = frame / fps;
-  pos.x += Math.sin(t * 38) * 0.04 * shake;
-  pos.y += Math.cos(t * 44) * 0.03 * shake;
+  pos.z -= snapPush;
+  pos.x += Math.sin(t * 32) * 0.03 * shake;
+  pos.y += Math.cos(t * 38) * 0.022 * shake;
+  const fovAdjust = dramaLevel === "climax" ? -2.2 : dramaLevel === "tension" ? -1.2 : 0;
+  cam.up.set(Math.sin(rollZ), Math.cos(rollZ), 0);
   cam.position.copy(pos);
-  cam.fov = fov;
+  cam.fov = fov + fovAdjust;
   cam.near = 0.1;
-  cam.far = 70;
+  cam.far = 80;
   cam.lookAt(look);
   cam.updateProjectionMatrix();
   return null;
 };
 const BlockyScholarStage = ({
   worldKind = "sunny_town",
+  cutawayBackdrop = "lab",
   emotion = "panic_shock",
   action = "hero_present",
   cameraMove = "hero_push",
@@ -76189,6 +76528,9 @@ const BlockyScholarStage = ({
   overheadBadge = "",
   skyCallout = "",
   speaking = true,
+  wordTimings,
+  dramaLevel = "intrigue",
+  hallucinationMode = false,
   blush = false,
   sweatDrop = false,
   lightningFlash = false,
@@ -76201,7 +76543,8 @@ const BlockyScholarStage = ({
   const t = frame / fps;
   const isCutaway = cutawayKind !== "none" || worldKind === "cutaway_toybox";
   const effectiveWorld = isCutaway ? "cutaway_toybox" : worldKind;
-  const palette = PALETTES[effectiveWorld] || PALETTES.sunny_town;
+  const paletteKey = isCutaway ? cutawayBackdrop === "lab" ? "pastel_lab" : cutawayBackdrop === "night" ? "night_dream" : cutawayBackdrop === "clinic" ? "hospital_clinic" : "cutaway_toybox" : effectiveWorld;
+  const palette = PALETTES[paletteKey] || PALETTES.sunny_town;
   const resolvedGlasses = glassesMode || (costume === "astronaut" ? "none" : emotion === "panic_shock" || emotion === "dizzy_tired" || emotion === "pain_ouch" ? "lifted" : "on");
   const flashAmt = lightningFlash && t % 2.4 < 0.28 ? (0,esm.interpolate)(t % 2.4, [0, 0.08, 0.18, 0.28], [0, 1, 0.45, 0]) : 0;
   const badgeIntro = (0,esm.spring)({
@@ -76209,6 +76552,7 @@ const BlockyScholarStage = ({
     fps,
     config: { damping: 15, stiffness: 170, mass: 0.6 }
   });
+  const boxAccent = cutawayKind === "glymphatic_wash" ? "#0284C7" : cutawayKind === "neural_sparks" ? "#7C3AED" : cutawayKind === "clock_gears" ? "#D97706" : "#E63946";
   return /* @__PURE__ */ react.createElement(
     esm.AbsoluteFill,
     {
@@ -76223,6 +76567,7 @@ const BlockyScholarStage = ({
       {
         width,
         height,
+        shadows: { type: PCFSoftShadowMap },
         gl: {
           antialias: true,
           alpha: true,
@@ -76232,39 +76577,58 @@ const BlockyScholarStage = ({
         },
         style: { position: "absolute", inset: 0 }
       },
-      /* @__PURE__ */ react.createElement("fog", { attach: "fog", args: [palette.fogColor, 11, 34] }),
+      /* @__PURE__ */ react.createElement("fog", { attach: "fog", args: [palette.fogColor, 10, 32] }),
       /* @__PURE__ */ react.createElement(
         ScholarCinematicCamera,
         {
           move: cameraMove,
+          dramaLevel,
           isCutaway,
           punchIn,
           shake: flashAmt
         }
       ),
-      /* @__PURE__ */ react.createElement("hemisphereLight", { args: [palette.hemiSky, palette.hemiGround, 0.95] }),
       /* @__PURE__ */ react.createElement(
-        "directionalLight",
+        "hemisphereLight",
         {
-          position: [4.2, 7.2, 5.4],
-          intensity: 2.35 + flashAmt * 1.8,
-          color: palette.keyLight
+          args: [
+            palette.hemiSky,
+            palette.hemiGround,
+            dramaLevel === "climax" ? 0.72 : dramaLevel === "tension" ? 0.8 : 0.92
+          ]
         }
       ),
       /* @__PURE__ */ react.createElement(
         "directionalLight",
         {
-          position: [-4.5, 4, -3.5],
-          intensity: 1.65,
-          color: palette.rimLight
+          position: [4.4, 7.6, 5.2],
+          intensity: (dramaLevel === "climax" ? 2.75 : dramaLevel === "tension" ? 2.55 : 2.38) + flashAmt * 1.6,
+          color: palette.keyLight,
+          castShadow: true,
+          "shadow-mapSize": [2048, 2048],
+          "shadow-camera-left": -6.5,
+          "shadow-camera-right": 6.5,
+          "shadow-camera-top": 6.5,
+          "shadow-camera-bottom": -6.5,
+          "shadow-camera-near": 0.5,
+          "shadow-camera-far": 24,
+          "shadow-bias": -5e-4
+        }
+      ),
+      /* @__PURE__ */ react.createElement(
+        "directionalLight",
+        {
+          position: [-4.5, 4.2, -3.5],
+          intensity: dramaLevel === "climax" ? 2.25 : dramaLevel === "tension" ? 1.95 : 1.68,
+          color: dramaLevel === "climax" ? "#FB7185" : palette.rimLight
         }
       ),
       /* @__PURE__ */ react.createElement(
         "pointLight",
         {
-          position: [0, 1.5, 2.2],
-          intensity: 0.65,
-          distance: 6,
+          position: [0, 1.55, 2.3],
+          intensity: dramaLevel === "climax" ? 0.82 : 0.68,
+          distance: 6.5,
           color: "#FFFFFF"
         }
       ),
@@ -76272,6 +76636,8 @@ const BlockyScholarStage = ({
         LivingToyEnvironment,
         {
           worldKind: effectiveWorld,
+          cutawayBackdrop,
+          hallucinationMode,
           palette,
           floorClutter,
           seed,
@@ -76287,10 +76653,11 @@ const BlockyScholarStage = ({
           costume,
           glassesMode: resolvedGlasses,
           speaking,
+          wordTimings,
           blush,
           sweatDrop,
           position: isCutaway ? [-0.76, 0, 0.36] : cameraMove === "over_shoulder" ? [-0.36, 0, 0.35] : [0, 0, 0],
-          rotationY: isCutaway ? 0.28 : cameraMove === "over_shoulder" ? Math.PI * 0.82 : 0,
+          rotationY: isCutaway ? 0.28 : cameraMove === "over_shoulder" ? Math.PI * 0.82 : cameraMove === "side_tracking_left" ? -0.26 : cameraMove === "side_tracking_right" ? 0.26 : 0,
           scale: isCutaway ? 0.82 : 1
         }
       ),
@@ -76298,6 +76665,7 @@ const BlockyScholarStage = ({
         ShirusekaiCutawayBox,
         {
           kind: cutawayKind === "none" ? "brain_bulbs" : cutawayKind,
+          boxAccent,
           t
         }
       ),
@@ -76328,8 +76696,17 @@ const BlockyScholarStage = ({
       {
         style: {
           backgroundColor: "#FEF9C3",
-          opacity: flashAmt * 0.28,
+          opacity: flashAmt * 0.24,
           pointerEvents: "none"
+        }
+      }
+    ),
+    /* @__PURE__ */ react.createElement(
+      esm.AbsoluteFill,
+      {
+        style: {
+          pointerEvents: "none",
+          background: dramaLevel === "climax" ? "radial-gradient(ellipse 78% 72% at 50% 48%, rgba(0,0,0,0) 54%, rgba(6,9,18,0.34) 100%)" : dramaLevel === "tension" ? "radial-gradient(ellipse 82% 76% at 50% 48%, rgba(0,0,0,0) 58%, rgba(6,9,18,0.24) 100%)" : dramaLevel === "intrigue" ? "radial-gradient(ellipse 86% 80% at 50% 48%, rgba(0,0,0,0) 64%, rgba(6,9,18,0.16) 100%)" : "radial-gradient(ellipse 90% 84% at 50% 48%, rgba(0,0,0,0) 70%, rgba(6,9,18,0.10) 100%)"
         }
       }
     ),
@@ -76409,6 +76786,7 @@ const BlockyScholarStage = ({
             textShadow: "0 6px 14px rgba(15, 23, 42, 0.42)"
           }
         },
+        cutawayKind.startsWith("gastric_") ? "Modelo \xB7 " : "",
         skyCallout
       )
     ) : null,
@@ -76439,34 +76817,24 @@ const BlockyScholarStage = ({
             pointerEvents: "none"
           }
         },
-        /* @__PURE__ */ react.createElement(
-          "svg",
+        /* @__PURE__ */ react.createElement("svg", { width: "28", height: "28", viewBox: "0 0 24 24", fill: "none", style: { flexShrink: 0 } }, iconKind === "clock" ? /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement("circle", { cx: "12", cy: "12", r: "9.5", fill: "#FFFFFF", stroke: "#0F172A", strokeWidth: "2.6" }), /* @__PURE__ */ react.createElement("path", { d: "M12 7V12.2L15.6 14.4", stroke: "#0F172A", strokeWidth: "2.6", strokeLinecap: "round" })) : iconKind === "shield" ? /* @__PURE__ */ react.createElement(
+          "path",
           {
-            width: "28",
-            height: "28",
-            viewBox: "0 0 24 24",
-            fill: "none",
-            style: { flexShrink: 0 }
-          },
-          iconKind === "clock" ? /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement("circle", { cx: "12", cy: "12", r: "9.5", fill: "#FFFFFF", stroke: "#0F172A", strokeWidth: "2.6" }), /* @__PURE__ */ react.createElement("path", { d: "M12 7V12.2L15.6 14.4", stroke: "#0F172A", strokeWidth: "2.6", strokeLinecap: "round" })) : iconKind === "shield" ? /* @__PURE__ */ react.createElement(
-            "path",
-            {
-              d: "M12 2.5L19.5 5.8V11.6C19.5 16.4 16.2 20.3 12 21.6C7.8 20.3 4.5 16.4 4.5 11.6V5.8L12 2.5Z",
-              fill: "#38BDF8",
-              stroke: "#0F172A",
-              strokeWidth: "2.5"
-            }
-          ) : iconKind === "thermo" ? /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement("rect", { x: "9.5", y: "3", width: "5", height: "12", rx: "2.5", fill: "#FFFFFF", stroke: "#0F172A", strokeWidth: "2.4" }), /* @__PURE__ */ react.createElement("circle", { cx: "12", cy: "17.2", r: "4.2", fill: "#EF4444", stroke: "#0F172A", strokeWidth: "2.4" })) : /* @__PURE__ */ react.createElement(
-            "path",
-            {
-              d: "M13.5 2L5.5 13H11.5L10.2 22L18.5 10.8H12.6L13.5 2Z",
-              fill: "#EF233C",
-              stroke: "#0F172A",
-              strokeWidth: "2.2",
-              strokeLinejoin: "round"
-            }
-          )
-        ),
+            d: "M12 2.5L19.5 5.8V11.6C19.5 16.4 16.2 20.3 12 21.6C7.8 20.3 4.5 16.4 4.5 11.6V5.8L12 2.5Z",
+            fill: "#38BDF8",
+            stroke: "#0F172A",
+            strokeWidth: "2.5"
+          }
+        ) : iconKind === "thermo" ? /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement("rect", { x: "9.5", y: "3", width: "5", height: "12", rx: "2.5", fill: "#FFFFFF", stroke: "#0F172A", strokeWidth: "2.4" }), /* @__PURE__ */ react.createElement("circle", { cx: "12", cy: "17.2", r: "4.2", fill: "#EF4444", stroke: "#0F172A", strokeWidth: "2.4" })) : /* @__PURE__ */ react.createElement(
+          "path",
+          {
+            d: "M13.5 2L5.5 13H11.5L10.2 22L18.5 10.8H12.6L13.5 2Z",
+            fill: "#EF233C",
+            stroke: "#0F172A",
+            strokeWidth: "2.2",
+            strokeLinejoin: "round"
+          }
+        )),
         /* @__PURE__ */ react.createElement(
           "span",
           {
@@ -76714,7 +77082,7 @@ const EditorialKineticCaptions = ({
           flexWrap: "wrap",
           justifyContent: "center",
           alignItems: "baseline",
-          columnGap: "28px",
+          columnGap: isBlocky ? "40px" : "30px",
           rowGap: "10px",
           textAlign: "center",
           transform: `scale(${popScale.toFixed(4)})`,
@@ -76725,11 +77093,11 @@ const EditorialKineticCaptions = ({
         }
       },
       activeBurst.words.map((w, idx) => {
-        const isSpeakingNow = currentSec >= w.startSec - 0.03 && currentSec <= w.endSec + 0.06;
+        const isSpeakingNow = currentSec >= w.startSec - 0.025 && currentSec <= w.endSec + 0.035;
         const baseTone = w.tone || "white";
         const isImpactBlocky = isBlocky && (baseTone !== "white" || activeBurst.words.length === 1 && w.text.length >= 5);
         const fillColor = isImpactBlocky ? "#FFB800" : isClean3D && isSpeakingNow ? "#FFE500" : TONE_COLORS[baseTone] || (isSpeakingNow ? "#FFE500" : TONE_COLORS.white);
-        const wordScale = isSpeakingNow ? isBlocky ? 1.1 : isClean3D ? 1.08 : 1.05 : 1;
+        const wordScale = isSpeakingNow ? isBlocky ? 1.11 : isClean3D ? 1.08 : 1.05 : 1;
         return /* @__PURE__ */ react.createElement(
           "span",
           {
@@ -76990,6 +77358,7 @@ const CleanVerifiedBadge = ({
 
 const BeatFadeWrapper = ({
   fadeInFrames,
+  dramaticAccent = false,
   zIndex,
   children
 }) => {
@@ -76998,6 +77367,10 @@ const BeatFadeWrapper = ({
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp"
   }) : 1;
+  const accentFlash = dramaticAccent ? (0,esm.interpolate)(frame, [0, 3], [0.14, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp"
+  }) : 0;
   return /* @__PURE__ */ react.createElement(
     "div",
     {
@@ -77008,7 +77381,19 @@ const BeatFadeWrapper = ({
         zIndex
       }
     },
-    children
+    children,
+    accentFlash > 5e-3 ? /* @__PURE__ */ react.createElement(
+      "div",
+      {
+        style: {
+          position: "absolute",
+          inset: 0,
+          background: "radial-gradient(circle at 50% 44%, rgba(255, 248, 220, 0.95) 0%, rgba(255, 215, 100, 0.25) 65%, rgba(0,0,0,0) 100%)",
+          opacity: accentFlash,
+          pointerEvents: "none"
+        }
+      }
+    ) : null
   );
 };
 function renderBeatContent(beat, defaultAccent, visualStyle) {
@@ -77221,6 +77606,9 @@ const TikTokRadarMaster = ({
         )
       );
       const fadeInFrames = !isClean3D && idx > 0 && beat.transitionIn === "dissolve" ? DISSOLVE_FRAMES : 0;
+      const isClimaxBeat = isBlockyScholar && Boolean(
+        beat.componentProps && beat.componentProps.dramaLevel === "climax"
+      );
       return /* @__PURE__ */ react.createElement(
         esm.Sequence,
         {
@@ -77229,7 +77617,15 @@ const TikTokRadarMaster = ({
           durationInFrames: seqDuration,
           name: `${beat.beatId}_${beat.shotId}`
         },
-        /* @__PURE__ */ react.createElement(BeatFadeWrapper, { fadeInFrames, zIndex: idx + 1 }, renderBeatContent(beat, accentColor, visualStyle))
+        /* @__PURE__ */ react.createElement(
+          BeatFadeWrapper,
+          {
+            fadeInFrames,
+            dramaticAccent: idx > 0 && isClimaxBeat,
+            zIndex: idx + 1
+          },
+          renderBeatContent(beat, accentColor, visualStyle)
+        )
       );
     }),
     sourceBadge && sourceBadge.sourceName && (!isBlockyScholar || hasAnyFlowClip) ? isClean3D ? /* @__PURE__ */ react.createElement(
@@ -119869,7 +120265,7 @@ addSequenceStackTraces(Folder);
 /******/ 	
 /******/ 	/* webpack/runtime/getFullHash */
 /******/ 	(() => {
-/******/ 		__webpack_require__.h = () => ("6a1632c44f7e9066")
+/******/ 		__webpack_require__.h = () => ("3855f276dc9c129e")
 /******/ 	})();
 /******/ 	
 /******/ 	/* webpack/runtime/global */

@@ -1,0 +1,61 @@
+{
+  "file": "NOTICIERO_FINAL_62S.mp4",
+  "video_path": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-06_EDU_CIENCIA_CUERPO_R3/NOTICIERO_FINAL_62S.mp4",
+  "output_dir": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-06_EDU_CIENCIA_CUERPO_R3",
+  "verdict": "PASS",
+  "score": 100,
+  "stream_info": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24.0,
+    "fps_str": "24/1",
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "audio_sample_rate": 48000,
+    "audio_channels": 2,
+    "duration": 61.97,
+    "size_mb": 24.99,
+    "bitrate_kbps": 3383.1
+  },
+  "audio_qc": {
+    "measurement_ok": true,
+    "integrated_lufs": -14.0,
+    "target_lufs_range": [
+      -15.5,
+      -13.5
+    ],
+    "lufs_pass": true,
+    "loudness_range_lra": 2.6,
+    "true_peak_dbfs": -1.0,
+    "true_peak_pass": true,
+    "silence_events": [],
+    "silence_count": 0
+  },
+  "visual_qc": {
+    "freeze_events": [],
+    "freeze_count": 0,
+    "black_events": [],
+    "black_count": 0,
+    "clean_playback": true
+  },
+  "safezone_qc": {
+    "ass_present": true,
+    "capcut_margin_v": 560,
+    "capcut_y_est": 1360,
+    "capcut_safezone_ok": true,
+    "hook_margin_v": null,
+    "hook_safezone_ok": null,
+    "subtitle_events_count": 87,
+    "cover_present": true,
+    "render_engine": "remotion_master_v1",
+    "editorial_issues": [],
+    "missing_flow_shots": []
+  },
+  "warnings": [],
+  "errors": [],
+  "artifacts": {
+    "contact_sheet": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-06_EDU_CIENCIA_CUERPO_R3/CONTACT_SHEET_QC.jpg",
+    "safezone_video": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-06_EDU_CIENCIA_CUERPO_R3/VIDEO_QC_SAFEZONE.mp4",
+    "html_report": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-06_EDU_CIENCIA_CUERPO_R3/REPORTE_INSPECCION.html"
+  }
+}

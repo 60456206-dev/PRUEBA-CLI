@@ -536,11 +536,13 @@ class TestRenderAndSyncUpgrades(unittest.TestCase):
             out_mp4 = Path(tmp) / "SH01.mp4"
 
             def fake_run(cmd, **kwargs):
+                if cmd[0] == "ffmpeg":
+                    return mock.Mock(returncode=0)
                 batch_json = Path(cmd[2])
                 data = json.loads(batch_json.read_text(encoding="utf-8"))
                 self.assertEqual(data["jobs"][0]["crf"], 14)
                 self.assertEqual(data["jobs"][0]["compositionId"], "Editorial25DFactSheet")
-                out_mp4.write_bytes(b"0" * 15_000)
+                Path(data["jobs"][0]["outputLocation"]).write_bytes(b"0" * 15_000)
                 return mock.Mock(returncode=0, stdout="[REMOTION-BATCH] ✅ SH01.mp4")
 
             with mock.patch("subprocess.run", side_effect=fake_run):
@@ -1546,6 +1548,7 @@ class TestBlockyScholarAndFeynmanUpgrade(unittest.TestCase):
             self.assertTrue(bursts)
             self.assertTrue(all(len(b["words"]) <= 2 for b in bursts))
 
+            (shots_dir / f"{aligned[0]['shot_id']}.mp4").write_bytes(b"x" * 30000)
             m_props = ensamblador_final.build_remotion_master_timeline_props(
                 aligned_beats=aligned,
                 shots_by_id=shots_by_id,
@@ -1561,6 +1564,46 @@ class TestBlockyScholarAndFeynmanUpgrade(unittest.TestCase):
             self.assertEqual(m_props["visualStyle"], "blocky_scholar_cinema")
             self.assertTrue(all(b["renderKind"] == "blocky_scholar_stage" for b in m_props["beats"]))
             self.assertTrue(all(b["compositionId"] == "BlockyScholarStage" for b in m_props["beats"]))
+
+    def test_educational_cover_preserves_reviewed_title(self):
+        title = "¿Cómo se protege la pared del estómago durante la digestión?"
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "test"}), mock.patch("urllib.request.urlopen") as request:
+            lines = generador_portada.extract_cover_headline(title, "E1_CIENCIA_CUERPO")
+        self.assertEqual(" ".join(text for text, _ in lines), title.upper())
+        request.assert_not_called()
+
+    def test_journal_badge_preserves_publication(self):
+        from scholar_researcher import _shorten_authority_for_brick
+        paper = {"journal": "Neuroscience Letters", "year": 2020}
+        self.assertTrue(_shorten_authority_for_brick(paper, "Science").startswith("NEUROSCIENCE"))
+        self.assertEqual(_shorten_authority_for_brick({"journal": "Nature Aging"}), "NATURE AGING")
+
+    def test_rejected_render_cannot_reuse_previous_episode(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "master.mp4"
+            out.write_bytes(b"a" * 20000)
+            with mock.patch.object(remotion_renderer, "is_remotion_available", return_value=True), mock.patch(
+                "subprocess.run", return_value=mock.Mock(stdout="", returncode=1)
+            ):
+                result = remotion_renderer.render_remotion_batch([{"outputLocation": str(out), "compositionId": "TikTokRadarMaster"}])
+            self.assertIsNone(result[str(out)])
+            self.assertEqual(out.read_bytes(), b"a" * 20000)
+
+    def test_gastric_scene_and_narration_agree(self):
+        import edutainment_researcher as research
+        import editorial_director as director
+        import scholar_researcher as scholar
+        seed = next(s for s in research.CURATED_VERIFIED_TOPICS if s.get("reviewed_script"))
+        item = research._build_verified_edutainment_item(seed, fetch_remote=False)
+        narration = scholar.generate_feynman_sikelpa_script(item)
+        self.assertNotRegex(narration.lower(), r"metal|acero|tornillo|derretir")
+        beats = director.build_narrative_beat_sheet(narration, [], news=item)
+        self.assertEqual(" ".join(b["text"] for b in beats), narration)
+        scenes = director.build_blocky_scholar_beat_sequence(beats, title=item["title"])
+        self.assertEqual({s["cutawayKind"] for s in scenes}, {"none", "gastric_mixing", "gastric_barrier", "gastric_proteins", "gastric_gradient"})
+        self.assertTrue(all(s["worldKind"] in ("cutaway_toybox", "kitchen_diner") for s in scenes))
+        self.assertTrue(all(s["cutawayKind"] == "gastric_gradient" for b,s in zip(beats,scenes) if "bicarbonato" in b["text"]))
+        self.assertGreater(len({s["costume"] for s in scenes}), 1)
 
     def test_whisper_script_alignment_prosodic_chunks_and_multiworld_choreography(self):
         import editorial_director
@@ -1612,17 +1655,12 @@ class TestBlockyScholarAndFeynmanUpgrade(unittest.TestCase):
         self.assertEqual(len(seq), len(sample_beats))
         self.assertEqual(seq[0]["worldKind"], "university_campus")
         self.assertEqual(seq[2]["worldKind"], "cozy_bedroom")
-        self.assertTrue(seq[2]["hallucinationMode"])
+        self.assertFalse(seq[2]["hallucinationMode"])
         self.assertEqual(seq[3]["worldKind"], "kitchen_diner")
-        # B05 es cutaway, por lo que B06 no puede ser otro cutaway consecutivo idéntico
-        self.assertEqual(seq[4]["worldKind"], "cutaway_toybox")
-        self.assertNotEqual(seq[5]["worldKind"], "cutaway_toybox")
-        for i in range(1, len(seq)):
-            self.assertNotEqual(seq[i]["worldKind"], seq[i - 1]["worldKind"])
-            self.assertNotEqual(seq[i]["cameraMove"], seq[i - 1]["cameraMove"])
-        # Dramatización medida: presente pero nunca abusando de "climax" en todos los beats
-        climax_count = sum(1 for s in seq if s.get("dramaLevel") == "climax")
-        self.assertLessEqual(climax_count, 2)
+        self.assertEqual(seq[4]["cutawayKind"], "brain_bulbs")
+        self.assertEqual(seq[5]["cutawayKind"], "glymphatic_wash")
+        self.assertEqual(seq[4]["worldKind"], seq[5]["worldKind"])
+        self.assertTrue(all(s["dramaLevel"] == "calm" for s in seq))
         self.assertEqual(seq[-1]["dramaLevel"], "calm")
 
 

@@ -317,40 +317,17 @@ def _shorten_authority_for_brick(paper: Dict[str, Any], fallback_authority: str 
     journal = str(paper.get("journal") or "").strip()
     year = paper.get("year")
 
-    prestigious = [
-        ("stanford", "STANFORD"),
-        ("harvard", "HARVARD"),
-        ("massachusetts institute", "MIT"),
-        ("oxford", "OXFORD"),
-        ("cambridge", "CAMBRIDGE"),
-        ("johns hopkins", "J. HOPKINS"),
-        ("mayo clinic", "MAYO CLINIC"),
-        ("nature", "NATURE"),
-        ("science", "SCIENCE"),
-        ("lancet", "THE LANCET"),
-        ("bmj", "BMJ MED"),
-        ("new england", "NEJM"),
-        ("cell", "CELL"),
-        ("pnas", "PNAS"),
-        ("jama", "JAMA"),
-        ("nasa", "NASA"),
-        ("noaa", "NOAA"),
-    ]
-    haystack = f"{inst} {journal} {fallback_authority}".lower()
-    chosen = ""
-    for kw, short_lbl in prestigious:
-        if kw in haystack:
-            chosen = short_lbl
-            break
-    if not chosen:
-        raw_src = journal or inst or fallback_authority
-        raw_src = re.sub(r"\b(journal|of|the|international|american|european|university|annals|archives)\b", " ", raw_src, flags=re.I)
-        words = [w.upper() for w in re.findall(r"[A-Za-zÁÉÍÓÚÑ]{3,}", raw_src)]
-        chosen = " ".join(words[:2])[:13] if words else "CIENCIA REAL"
-
-    if year:
-        return f"{chosen[:14]} · {year}"[:22]
-    return chosen[:22]
+    # Prefer the recorded journal; show the institution when the journal name
+    # begins with its full name. Never infer a publisher from a substring.
+    label = journal or inst or fallback_authority
+    if inst and journal.casefold().startswith(inst.casefold() + " "):
+        label = inst
+    label = " ".join(label.split()).upper()
+    suffix = f" · {year}" if year else ""
+    width = 22 - len(suffix)
+    if len(label) > width:
+        label = label[:width - 1].rstrip() + "…"
+    return label + suffix
 
 
 def fetch_scholar_dossier(
@@ -438,39 +415,27 @@ def generate_feynman_sikelpa_script(item: Dict[str, Any], pillar_key: str = "E1_
       tan simple, visual y entretenida que un niño de 9 años la entienda al 100%.
     - Calibrado a 218–234 palabras en español peruano cercano (`tú`) para 61.5–64.5s monetizables.
     """
+    if item.get("reviewed_script") and item.get("reviewed_sources"):
+        return item["reviewed_script"]
     question = str(item.get("title") or "¿Qué ocurre realmente en este caso documentado?")
     dossier = item.get("scholar_dossier") or {}
-    top_paper = dossier.get("top_paper") or {}
     brick_plaque = str(dossier.get("brick_plaque") or item.get("source_name") or "ESTUDIO CIENTÍFICO")
-    academic_ctx = str(
-        dossier.get("combined_academic_context")
-        or item.get("article_text")
-        or item.get("summary_full")
-        or item.get("summary")
-        or ""
-    )[:2600]
-    extracted_nums = ", ".join(str(x) for x in (item.get("extracted_numbers") or [])[:7]) or "Usa solo proporciones reales del estudio"
+    academic_ctx = "\n".join(
+        f"{paper['title']} ({paper['url']})\n{paper['abstract'][:1700]}"
+        for paper in dossier.get("papers", [])
+        if paper.get("url") and paper.get("title") and paper.get("abstract")
+    )
 
     key = os.getenv("GEMINI_API_KEY", "").strip()
-    if key:
-        prompt = f"""Eres el mejor creador viral de TikTok en español combinando la narrativa atrapante de Sikelpa y Chetito con las explicaciones visuales para niños de Shirusekaii, pero respaldado 100% por estudios científicos reales de Google Scholar.
-
-Tu misión: Escribir el guión hablado para un vídeo animado vertical de 61 a 64 segundos (ESTRICTAMENTE entre 218 y 234 palabras) donde nuestro muñequito estilo Lego/Blocky vive en carne propia este caso o fenómeno real.
-
-PREGUNTA / CASO DEL EPISODIO: {question}
-REFERENCIA CIENTÍFICA DOCUMENTADA: {brick_plaque} ({top_paper.get('title', '')})
-DATOS Y ESTUDIOS ACADÉMICOS EXTRAÍDOS (NO LEER LITERAL, TRADUCIR PARA UN NIÑO):
-{academic_ctx}
-CIFRAS REALES MEDIDAS EN LOS ESTUDIOS: {extracted_nums}
-
-REGLAS OBLIGATORIAS DEL MÉTODO FEYNMAN + ESTILO SIKELPA:
-1. PROHIBIDO SONAR A ARTÍCULO O NOTICIERO: Jamás leas palabras raras o médicas sin cambiarlas por objetos simples de la vida de un niño (focos de una casa, guardias en una puerta, baterías, hamburguesas, globos, carritos chocones, mangueras de agua).
-2. ARRANQUE DIRECTO EN LA SITUACIÓN (0-4s, estilo Sikelpa): La primera oración debe ser cortísima y meter al personaje directo en el problema o experimento real ("En este experimento real nadie aguantó despierto más de once días...", "Si te cayera un rayo encima ahora mismo, pasa algo que nadie espera..."). PROHIBIDO saludar o decir "Según Google Scholar".
-3. HISTORIA ACTUADA PASO A PASO (4-22s): Cuenta qué le va pasando físicamente a nuestro muñequito segundo a segundo o día a día usando las cifras reales documentadas (escritas siempre en palabras habladas naturales, como "treinta mil grados" u "once días").
-4. CAJA ABIERTA PARA NIÑOS (22-44s, estilo Shirusekaii): Abre el cuerpo, el cerebro o la máquina como si fuera un juguete por dentro y explícalo con UNA comparación cotidiana súper fácil y visual que hasta un niño de nueve años entienda a la primera. Menciona de forma natural y sencilla que médicos o científicos reales midieron esto.
-5. EL GIRO MÁS LOCO PERO REAL + CIERRE REDONDO (44-62s): Suelta el dato más inesperado confirmado por el estudio y cierra con una frase corta y memorable. PROHIBIDO pedir likes, comentarios o suscripciones.
-6. VOZ PERUANA CERCANA Y HUMANA: Habla siempre de "tú", ágil, curioso, expresivo y súper claro (sin jergas forzadas como "mano" o "causa", sin signos raros ni abreviaturas como "km/h" o "°C").
-7. LONGITUD EXACTA: Entre 218 y 234 palabras. Devuelve SOLO el texto plano que dirá el narrador, sin títulos ni acotaciones entre corchetes."""
+    if key and academic_ctx:
+        prompt = f"""Escribe una explicación educativa serena en español peruano, en segunda persona.
+Tema: {question}
+Fuentes disponibles: {academic_ctx}
+Usa de 218 a 234 palabras y oraciones fáciles de visualizar, cada una con una sola idea.
+Explica únicamente lo respaldado por esas fuentes. Conserva condiciones, especie y límites del estudio.
+Distingue una comparación de una observación. Evita escenas de peligro inventadas, cifras ornamentales,
+promesas absolutas y atribuciones genéricas. Ante una duda, omite el dato.
+Entrega solo la locución, sin acotaciones."""
 
         def _call_gemini(model_name: str, prompt_txt: str) -> str:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={key}"
@@ -508,7 +473,15 @@ REGLAS OBLIGATORIAS DEL MÉTODO FEYNMAN + ESTILO SIKELPA:
                     cand = _call_gemini(model, e_prompt)
                     if 210 <= len(cand.split()) <= 240:
                         txt, words = cand, cand.split()
-                if len(words) >= 204:
+                if 204 <= len(words) <= 240:
+                    review = _call_gemini(model, f"""Contrasta el título y cada afirmación del guion con el material de referencia.
+Responde exactamente RESPALDADO solo si todas están sustentadas, las analogías se identifican como tales
+y se respetan especie, condiciones, causalidad y alcance. De otro modo responde REVISAR.
+TÍTULO: {question}
+REFERENCIAS: {academic_ctx}
+GUION: {txt}""")
+                    if review.strip().upper() != "RESPALDADO":
+                        continue
                     print(
                         f"[SCHOLAR-FEYNMAN] ✅ Guión infantil respaldado por paper ({brick_plaque}) generado con {model} ({len(words)} palabras)",
                         flush=True,
@@ -518,20 +491,4 @@ REGLAS OBLIGATORIAS DEL MÉTODO FEYNMAN + ESTILO SIKELPA:
                 print(f"[SCHOLAR-FEYNMAN] ⚠️ Aviso en {model}: {e}", flush=True)
                 time.sleep(0.6)
 
-    # Fallback determinista estilo Sikelpa + Feynman (~224 palabras sencillas, cero jerga dura)
-    base_clean = re.sub(r"\[Paper[^\]]*\]", "", str(item.get("summary") or fallback_or_text(item))).strip()
-    base_clean = re.sub(r"\s+", " ", base_clean)[:520]
-    return (
-        f"Si te metieran ahora mismo dentro de esta prueba real, descubrirías en pocos segundos que tu cuerpo esconde trucos que parecen de película. "
-        f"Un equipo de científicos documentó exactamente qué ocurre paso a paso cuando alguien enfrenta este límite de verdad. "
-        f"{base_clean} "
-        f"Para entenderlo súper fácil, imagina que tu cuerpo funciona igualito que una casa llena de cuartos con fusibles e interruptores automáticos. "
-        f"Mientras todo está tranquilo afuera, todas las luces prenden normal y ni te das cuenta del trabajo enorme que ocurre adentro. "
-        f"Pero apenas entra una sobrecarga gigante o falta una pieza clave, el guardia principal cierra puertas de golpe y manda toda la energía solo a los cuartos más importantes para salvarte. "
-        f"Lo más loco que encontraron los investigadores al medir este caso es que muchas de las reacciones raras que sentimos no son fallas, sino escudos de emergencia activándose a toda velocidad. "
-        f"Por eso aunque por fuera parezca que todo pierde el control, por dentro cada parte está peleando milisegundo a milisegundo para mantenerte a salvo."
-    )
-
-
-def fallback_or_text(item: Dict[str, Any]) -> str:
-    return str(item.get("article_text") or item.get("summary_full") or "")
+    raise RuntimeError("Guion educativo pendiente de revisión: se necesita un texto contrastado con fuentes.")

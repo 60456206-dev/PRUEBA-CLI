@@ -11,6 +11,7 @@ TIKTOK RADAR · Generador Automático de Portadas / Miniaturas 9:16 y Hashtags V
    - Actualiza metadata.json con {"hashtags", "hashtags_str", "tiktok_caption", "cover_file"}
 """
 
+import textwrap
 import argparse
 import base64
 import io
@@ -236,6 +237,12 @@ def extract_cover_headline(title: str, genre: str = "G1") -> List[Tuple[str, str
     traduciendo y adaptando la noticia al lenguaje de impacto de TikTok.
     Colores: Línea 1 blanca, Línea 2 Amarillo Neón (#FFE500), Línea 3 blanca.
     """
+    if _is_edutainment_3d_genre(genre):
+        # Keep the reviewed wording, including qualifications and the question mark.
+        lines = textwrap.wrap(" ".join(title.split()).upper(), width=18,
+                              break_long_words=False, break_on_hyphens=False)
+        return [(line, "#FFE500" if i == 1 else "white") for i, line in enumerate(lines)]
+
     key = os.getenv("GEMINI_API_KEY")
     if key:
         prompt = f"""Genera un titular minimalista de CURIOSIDAD (estilo Veritasium / documental investigativo) para portada vertical 9:16 en ESPAÑOL.
@@ -285,7 +292,7 @@ REGLAS ESTRICTAS:
     if any(k in title_low for k in ["espacio", "nasa", "luna", "orbita", "sonda", "space"]):
         return [("MISIÓN ESPACIAL", "white"), ("ALERTA ORBITAL", "#FFE500"), ("EN VIVO", "white")]
 
-    if _is_edutainment_3d_genre(genre) or "?" in (title or ""):
+    if "?" in (title or ""):
         words_clean = [w.upper() for w in re.findall(r"[A-Za-zÁÉÍÓÚÑáéíóúñ0-9°%,.]+", clean_title) if len(w) >= 2]
         if len(words_clean) >= 5:
             l1 = " ".join(words_clean[:2])[:18]

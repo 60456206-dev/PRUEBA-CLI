@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-06T07:01:01.228270+00:00",
+  "updated_at": "2026-12-06T08:07:44.123657+00:00",
   "produced": [
     {
       "topic_id": "e1_rayo_30000_grados_cuerpo",
@@ -24,6 +24,14 @@
       "source_name": "GUT · 1980",
       "link": "https://doi.org/10.1136/gut.21.3.249",
       "produced_at": "2026-12-06T07:01:01.228266+00:00"
+    },
+    {
+      "topic_id": "manual_cómo_se_protege_la_pared_del_estómago_durante_la_digestión",
+      "title": "¿Cómo se protege la pared del estómago durante la digestión?",
+      "pillar": "E1_CIENCIA_CUERPO",
+      "source_name": "PMID 15591243",
+      "link": "https://pubmed.ncbi.nlm.nih.gov/15591243/",
+      "produced_at": "2026-12-06T08:07:44.123652+00:00"
     }
   ]
 }

@@ -113,16 +113,36 @@ CURATED_VERIFIED_TOPICS: List[Dict[str, Any]] = [
     {
         "topic_id": "e1_acido_estomacal_metal",
         "pillar": "E1_CIENCIA_CUERPO",
-        "title": "¿Por qué el ácido de tu propio estómago puede corroer metal pero no te digiere a ti?",
+        "title": "¿Cómo se protege la pared del estómago durante la digestión?",
         "wiki_es": "Jugo_gástrico",
         "wiki_en": "Gastric_acid",
-        "authority": "Gastroenterología · Fisiología Humana",
+        "authority": "Fisiología gástrica",
         "world_kind": "bio_cutaway",
-        "npc_scenario_en": "miniaturized stylized 3D NPC in a protective glass pod floating inside a giant glowing 3D human stomach cavern filled with bubbling golden-green hydrochloric acid and a shimmering mucus shield wall",
+        "npc_scenario_en": "educational cutaway of a stomach mixing food, followed by a close-up of the lining and translucent mucus layer",
         "verified_fallback_facts": (
-            "El jugo gástrico humano contiene ácido clorhídrico con un pH de entre 1,5 y 3,0, una acidez tan intensa que en estudios de laboratorio corroe hojas de afeitar delgadas en pocas horas. "
-            "El estómago evita autodigerirse gracias a una barrera mucosa rica en iones de bicarbonato que neutraliza el ácido justo en la pared celular, "
-            "además de renovar por completo su revestimiento epitelial cada 3 a 5 días produciendo millones de células nuevas."
+            "El estómago mezcla el alimento con jugo gástrico. El ácido facilita la acción de la pepsina sobre las proteínas. "
+            "El moco retiene bicarbonato junto a las células de la pared, donde la acidez es menor que en el contenido del estómago."
+        ),
+        "reviewed_sources": [
+            "https://pubmed.ncbi.nlm.nih.gov/15591243/",
+            "https://www.ncbi.nlm.nih.gov/books/NBK535425/",
+            "https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works",
+        ],
+        "reviewed_script": (
+            "¿Qué pasa en tu estómago cuando terminas de almorzar? "
+            "Imagina que seguimos un bocado desde la mesa hasta el momento en que llega al estómago. "
+            "Los músculos del estómago se contraen y mezclan el alimento con el jugo gástrico. "
+            "En esa mezcla hay ácido y también unas sustancias llamadas enzimas que ayudan a digerir la comida. "
+            "Una de esas enzimas se llama pepsina y trabaja bien en ese ambiente ácido. "
+            "Su tarea es cortar las proteínas de los alimentos en fragmentos más pequeños. "
+            "Ahora acerquémonos a la pared del estómago y veamos qué cambia justo ahí. "
+            "Si pudieras mirar esa superficie de cerca, verías una capa de moco sobre las células que la recubren. "
+            "Ese moco se parece a un gel que se queda pegado a la pared. "
+            "En esa capa hay bicarbonato, una sustancia que ayuda a neutralizar parte del ácido que llega desde el interior. "
+            "Por eso, junto a las células, la acidez es mucho menor que en el líquido que se mezcla con la comida. "
+            "La diferencia importa porque el ambiente ácido ayuda a la digestión y la superficie necesita protección. "
+            "El moco y el bicarbonato forman parte de esa protección y actúan allí mismo, muy cerca de las células. "
+            "Así, dentro de un mismo estómago, el lugar donde miras cambia lo que encuentras."
         ),
     },
     {
@@ -689,10 +709,15 @@ def _build_verified_edutainment_item(
 
     world_kind = str(seed.get("world_kind") or p_meta["world_kind"])
     brick_plaque = str(scholar_dossier.get("brick_plaque") or authority.split("·")[0].strip().upper()[:22])
+    if seed.get("reviewed_script"):
+        brick_plaque = "PMID 15591243"
+        canonical_url = seed["reviewed_sources"][0]
     return {
         "content_mode": "edutainment_3d_npc",
         "visual_style": "blocky_scholar_cinema",
         "topic_id": t_id,
+        "reviewed_script": seed.get("reviewed_script", ""),
+        "reviewed_sources": seed.get("reviewed_sources", []),
         "pillar": pillar,
         "genre": pillar,
         "genre_label": p_meta["label"],
@@ -753,6 +778,8 @@ def research_manual_curiosity(
     if best_seed and best_overlap >= 0.55:
         merged_seed = dict(best_seed)
         merged_seed["title"] = clean_topic if clean_topic.endswith("?") or len(clean_topic) >= 24 else best_seed["title"]
+        if merged_seed["title"] != best_seed["title"]:
+            merged_seed.pop("reviewed_script", None)
         merged_seed["topic_id"] = f"manual_{slugify_topic(clean_topic)}"
         if pillar_hint:
             merged_seed["pillar"] = infer_pillar_for_topic(clean_topic, pillar_hint)

@@ -103,6 +103,10 @@ export type CutawayMechanismKind =
   | "eye_focus_glitch"
   | "neural_sparks"
   | "clock_gears"
+  | "gastric_proteins"
+  | "gastric_gradient"
+  | "gastric_barrier"
+  | "gastric_mixing"
   | "heart_shield"
   | "burger_layers"
   | "pressure_piston";
@@ -873,7 +877,7 @@ const ToyBrickHeroMascot: React.FC<{
     ? "#DC2626"
     : costume === "investigator"
     ? "#C1121F"
-    : "#EF233C";
+    : "#197D78";
 
   const pantsColor = dimmed
     ? "#334155"
@@ -1063,7 +1067,7 @@ const ToyBrickHeroMascot: React.FC<{
           ) : (
             <>
               <mesh position={[0, 0.15, 0.175]} geometry={geoms.pocket}>
-                <ABSPlasticMaterial color="#D90429" />
+                <ABSPlasticMaterial color={hoodieColor} />
               </mesh>
               {[-0.065, 0.065].map((dx, idx) => (
                 <mesh key={idx} position={[dx, 0.46, 0.186]}>
@@ -1137,7 +1141,7 @@ const ToyBrickHeroMascot: React.FC<{
               </group>
             )}
 
-            {!dimmed && costume !== "astronaut" && (
+            {!dimmed && (costume === "investigator" || costume === "explorer") && (
               <group position={[0, 0.23, 0]} rotation={[-0.05, 0, 0]}>
                 <mesh position={[0, 0, 0]} castShadow>
                   <cylinderGeometry args={[0.44, 0.46, 0.032, 36]} />
@@ -1158,6 +1162,17 @@ const ToyBrickHeroMascot: React.FC<{
               </group>
             )}
 
+            {!dimmed && costume === "scientist" && (
+              <group position={[0, 0.21, -0.015]}>
+                <mesh scale={[0.31, 0.16, 0.30]}>
+                  <sphereGeometry args={[1, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.57]} />
+                  <ABSPlasticMaterial color="#503831" />
+                </mesh>
+                <mesh position={[0.11, 0.09, -0.18]}>
+                  <sphereGeometry args={[0.11, 16, 12]} /><ABSPlasticMaterial color="#503831" />
+                </mesh>
+              </group>
+            )}
             {costume === "astronaut" && (
               <mesh position={[0, 0.02, 0]}>
                 <sphereGeometry args={[0.39, 32, 26]} />
@@ -1256,6 +1271,81 @@ const ToyBrickHeroMascot: React.FC<{
 /* ------------------------------------------------------------------ */
 /* 8 Maquetas 3D Abiertas Estilo @shirusekaii (Analogías Feynman)      */
 /* ------------------------------------------------------------------ */
+// Silueta en sección con entrada esofágica y salida pilórica.
+const GastricMixing: React.FC<{ t: number }> = ({ t }) => {
+  const shape = useMemo(() => {
+    const wall = new THREE.Shape();
+    wall.moveTo(-0.24, 0.65);
+    wall.lineTo(-0.10, 0.65);
+    wall.bezierCurveTo(-0.10, 0.26, 0.34, 0.66, 0.47, 0.29);
+    wall.bezierCurveTo(0.72, -0.30, 0.20, -0.62, -0.20, -0.49);
+    wall.bezierCurveTo(-0.40, -0.40, -0.40, -0.24, -0.61, -0.31);
+    wall.lineTo(-0.62, -0.15);
+    wall.bezierCurveTo(-0.38, -0.08, -0.24, -0.32, -0.12, -0.21);
+    wall.bezierCurveTo(0.12, 0.03, -0.25, 0.05, -0.24, 0.65);
+    return wall;
+  }, []);
+  return (
+    <group scale={[1 + 0.035 * Math.sin(t * 2), 1, 1]}>
+      <mesh><shapeGeometry args={[shape]} /><ABSPlasticMaterial color="#D97880" /></mesh>
+      <mesh position={[0.025, -0.045, 0.035]} scale={[0.78, 0.73, 1]}>
+        <shapeGeometry args={[shape]} /><ABSPlasticMaterial color="#F8B56A" />
+      </mesh>
+      {Array.from({ length: 8 }, (_, i) => {
+        const angle = i * Math.PI / 4 + t;
+        return <mesh key={i} position={[0.16 + Math.cos(angle) * 0.18, -0.06 + Math.sin(angle) * 0.16, 0.13]}>
+          <icosahedronGeometry args={[0.030 + 0.008 * (i % 2), 0]} />
+          <ABSPlasticMaterial color={i % 2 ? "#4D784D" : "#A35732"} />
+        </mesh>;
+      })}
+    </group>
+  );
+};
+
+// Dos tramos de una cadena se separan para representar el corte de un enlace.
+const ProteinDigestion: React.FC<{ t: number }> = ({ t }) => {
+  const separation = interpolate(t, [0.7, 1.8], [0, 0.16], {
+    extrapolateLeft: "clamp", extrapolateRight: "clamp",
+  });
+  return <group>
+    {Array.from({ length: 8 }, (_, i) => (
+      <mesh key={i} position={[(i - 3.5) * 0.13 + (i < 4 ? -separation : separation),
+        0.065 * Math.sin(i * 1.8), 0.02]}>
+        <sphereGeometry args={[0.095, 18, 12]} />
+        <ABSPlasticMaterial color={i % 2 ? "#F8AC65" : "#F3D478"} />
+      </mesh>
+    ))}
+    <mesh position={[0, 0.30 - 0.14 * Math.sin(Math.min(t / 1.8, 1) * Math.PI), 0]}>
+      <torusGeometry args={[0.15, 0.055, 12, 24, Math.PI * 1.45]} />
+      <ABSPlasticMaterial color="#58B6B1" />
+    </mesh>
+  </group>;
+};
+
+const GastricBarrier: React.FC<{ t: number; gradient: boolean }> = ({ t, gradient }) => (
+  <group>
+    {Array.from({ length: 8 }, (_, i) => (
+      <group key={i} position={[(i - 3.5) * 0.16, -0.29, 0]}>
+        <mesh scale={[0.084, 0.21, 0.10]}><sphereGeometry args={[1, 18, 16]} /><ABSPlasticMaterial color="#E58C96" /></mesh>
+        <mesh position={[0, -0.045, 0.09]}><sphereGeometry args={[0.039, 16, 10]} /><ABSPlasticMaterial color="#934B75" /></mesh>
+      </group>
+    ))}
+    <mesh position={[0, -0.016, 0]}><boxGeometry args={[1.29, 0.16, 0.25]} /><meshStandardMaterial color="#83DACB" transparent opacity={0.8} /></mesh>
+    {gradient && Array.from({ length: 5 }, (_, i) => {
+      const phase = (t * 0.45 + i / 5) % 1;
+      return <mesh key={i} position={[(i - 2) * 0.21, 0.26 - phase * 0.27, 0.16]}>
+        <sphereGeometry args={[0.035 * (1 - phase), 12, 8]} />
+        <ABSPlasticMaterial color="#F8A24F" />
+      </mesh>;
+    })}
+    {Array.from({ length: 12 }, (_, i) => (
+      <mesh key={i} position={[(i % 6 - 2.5) * 0.20, 0.22 + Math.floor(i / 6) * 0.15 + 0.03 * Math.sin(t + i), 0.04]}>
+        <sphereGeometry args={[0.025, 12, 8]} /><ABSPlasticMaterial color="#F5AA55" />
+      </mesh>
+    ))}
+  </group>
+);
+
 const ShirusekaiCutawayBox: React.FC<{
   kind: CutawayMechanismKind;
   boxAccent?: string;
@@ -1295,6 +1385,10 @@ const ShirusekaiCutawayBox: React.FC<{
         <boxGeometry args={[0.03, 0.24, 0.42]} />
         <meshBasicMaterial color="#F8FAFC" />
       </mesh>
+
+      {kind === "gastric_proteins" && <ProteinDigestion t={t} />}
+      {kind === "gastric_mixing" && <GastricMixing t={t} />}
+      {(kind === "gastric_barrier" || kind === "gastric_gradient") && <GastricBarrier t={t} gradient={kind === "gastric_gradient"} />}
 
       {/* 1. FOCOS DEL CEREBRO APAGÁNDOSE POR ZONAS */}
       {kind === "brain_bulbs" && (
@@ -2897,7 +2991,7 @@ export const BlockyScholarStage: React.FC<BlockyScholarStageProps> = ({
               textShadow: "0 6px 14px rgba(15, 23, 42, 0.42)",
             }}
           >
-            {skyCallout}
+            {cutawayKind.startsWith("gastric_") ? "Modelo · " : ""}{skyCallout}
           </div>
         </div>
       ) : null}

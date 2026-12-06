@@ -2,6 +2,20 @@
 
 Actualizado: 2026-12-06.
 
+## TikTok Radar · revisión educativa del episodio gástrico
+
+- El original R2 en AWS mezclaba digestión con escenas de océano y cerebro y afirmaba que el jugo gástrico derretía tornillos. Se conserva como antecedente. La revisión R3 tiene locución Puck nueva, 217 palabras y 14 escenas alineadas a la voz.
+- Se corrigieron el aislamiento de entregas y renders, la selección de escenarios por frase, el vestuario contextual y la comprobación del guion con fuentes. Para la explicación gástrica se usaron PMID 15591243, StatPearls NBK535425 y NIDDK. Código sincronizado en el repositorio principal, la copia standalone y el servidor AWS.
+- R3 renderizada y revisada. El MP4 local y el de AWS coinciden por SHA-256. Decodificación completa correcta (61,97 s, 1080×1920, 24 fps). La auditoría en AWS dio 100/100. Las 217 marcas de palabra reproducen el texto de las 14 frases.
+- Revisados la portada, un fotograma de cada escena y el cierre. La cocina y los modelos de digestión, pepsina y pared gástrica siguen el guion. Los planos del moco y del bicarbonato comparten un esquema muy parecido. Se recomienda conservar la R3. Aceptación del usuario pendiente.
+- Verificados los 12 archivos modificados de código, pruebas, requisitos e historial en las tres copias (principal, standalone y AWS). Pasaron 53 pruebas locales del pipeline y 9 del bot.
+- La entrega R3 se guarda en `TIKTOK_RADAR/entregas/2026-12-06_EDU_CIENCIA_CUERPO_R3/` en PRUEBA-CLI, con el máster, la portada, los subtítulos y la auditoría. TIKTOK-NEWS versiona el código y el estado. La copia standalone y el servidor AWS conservan también la entrega y los intermedios de render en disco.
+
+## Revisión local del proyecto · 2026-12-06
+
+- Revisados el flujo de TikTok Radar, su copia standalone y las pruebas de los demás módulos. Pasaron 82 pruebas locales (Radar 49, bot 9, Personaje 11, PULSO 6 y puente Firefox 7).
+- Antes del siguiente episodio, quedan identificados para corrección el acceso al agente desde WhatsApp, el envío con auditoría ausente o ilegible, la aceptación de un render anterior tras un fallo y la atribución académica del guion. El instalador tampoco declara Faster Whisper. Hallazgos locales pendientes de implementación. El estado actual de AWS queda sin comprobar en esta revisión.
+
 ## Reparación del Bot WhatsApp AWS + Sincronización Fonética Whisper 1:1 + Motor 3D Multicámara/12 Escenarios (`ubuntu@3.14.13.57`) · 2026-12-06
 
 - **Pacto e Instrucción Directa del Usuario:**

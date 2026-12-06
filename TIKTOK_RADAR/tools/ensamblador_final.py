@@ -30,6 +30,7 @@ import re
 import subprocess
 import sys
 import textwrap
+import tempfile
 from pathlib import Path
 from typing import Dict, Any, List, Tuple, Optional
 
@@ -1850,6 +1851,19 @@ def verify_final_master(mp4_path: Path) -> Dict[str, Any]:
     }
 
 
+def _scene_source_hash() -> str:
+    engine_dir = Path(__file__).resolve().parents[1] / "motion_engine"
+    digest = hashlib.sha256()
+    paths = [engine_dir / "package-lock.json", engine_dir / "render_batch.mjs"]
+    for folder in ("src", "public"):
+        paths.extend(sorted((engine_dir / folder).rglob("*")))
+    for path in paths:
+        if path.is_file():
+            digest.update(path.relative_to(engine_dir).as_posix().encode())
+            digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
 def _compute_build_manifest(
     meta: Dict[str, Any],
     total_dur: float,
@@ -1857,10 +1871,14 @@ def _compute_build_manifest(
     aligned_beats: Optional[List[Dict[str, Any]]] = None,
 ) -> str:
     """Genera un hash estable para validar si el caché modular en _build_nle sigue vigente."""
-    raw_sizes = {
-        p.name: p.stat().st_size
-        for p in sorted(shots_dir.glob("*.mp4"))
-    } if shots_dir.exists() else {}
+    raw_media = {}
+    for path in sorted(shots_dir.glob("*")):
+        if path.is_file() and path.suffix.lower() in (".mp4", ".jpg", ".jpeg", ".png", ".webp"):
+            with path.open("rb") as stream:
+                digest = hashlib.sha256()
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    digest.update(chunk)
+                raw_media[path.name] = digest.hexdigest()
     payload = {
         "version": "veritasium_editorial_v6",
         "title": meta.get("title", ""),
@@ -1890,7 +1908,7 @@ def _compute_build_manifest(
             }
             for b in (aligned_beats or [])
         ],
-        "raw_sizes": raw_sizes,
+        "raw_media": raw_media,
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()[:16]
 
@@ -1981,7 +1999,7 @@ def build_remotion_master_timeline_props(
         if b.get("text"):
             beat_shot["narrative_excerpt"] = b["text"]
 
-        if is_blocky_scholar and not has_valid_raw and still_img is None:
+        if is_blocky_scholar and (is_infographic or (not has_valid_raw and still_img is None)):
             from editorial_director import infer_blocky_scholar_stage_props
             blocky_props = (
                 dict(blocky_sequence_props[idx])
@@ -2375,11 +2393,8 @@ def assemble_final_video(
     rendered_master_via_remotion = False
     master_cached = False
 
+    is_blocky_ep = str(meta.get("visual_style") or story_metrics.get("visualStyle") or "").lower().strip() == "blocky_scholar_cinema"
     if prefer_remotion_master:
-        is_blocky_ep = (
-            str(meta.get("visual_style") or story_metrics.get("visualStyle") or "").lower().strip()
-            == "blocky_scholar_cinema"
-        )
         caption_bursts = build_kinetic_caption_bursts(
             script,
             total_dur,
@@ -2412,6 +2427,7 @@ def assemble_final_video(
             json.dumps(
                 {
                     "engine": "remotion_master_v1",
+                    "scene_sources": _scene_source_hash(),
                     "curr_hash": curr_hash,
                     "audio_hash": audio_hash,
                     "props": master_props,
@@ -2462,9 +2478,11 @@ def assemble_final_video(
                     "-c:v", "copy",
                     "-c:a", "copy",
                     "-movflags", "+faststart",
-                    str(final_mp4),
                 ]
-                subprocess.run(cmd_mux, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                with tempfile.TemporaryDirectory(dir=delivery_dir) as tmp_dir:
+                    muxed = Path(tmp_dir) / final_mp4.name
+                    subprocess.run([*cmd_mux, str(muxed)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    os.replace(muxed, final_mp4)
                 rendered_master_via_remotion = True
                 try:
                     manifest_path.write_text(json.dumps({"hash": curr_hash}, indent=2), encoding="utf-8")
@@ -2476,6 +2494,9 @@ def assemble_final_video(
                     pass
             else:
                 log("⚠️ Aviso: fallo puntual en TikTokRadarMaster; activando motor FFmpeg NLE de respaldo...")
+
+    if is_blocky_ep and not rendered_master_via_remotion and engine_choice != "ffmpeg":
+        raise RuntimeError("No se pudo renderizar la animación 3D del episodio. Reintenta el montaje.")
 
     if not rendered_master_via_remotion:
         # Motor FFmpeg NLE de respaldo (conservado para resiliencia o --render-engine ffmpeg)
