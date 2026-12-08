@@ -756,9 +756,6 @@ def _reconstruct_sentences_from_words(word_entries: List[Dict[str, Any]]) -> Lis
     return sentences
 
 
-_WHISPER_MODEL_CACHE: Dict[str, Any] = {}
-
-
 def _normalize_align_token(word: str) -> str:
     """Normaliza palabra en español quitando tildes y signos para alineación forzada 1:1."""
     raw = (word or "").strip().lower()
@@ -882,10 +879,7 @@ def extract_word_boundaries_whisper(
 
     try:
         model_size = os.getenv("WHISPER_MODEL_SIZE", "base")
-        model = _WHISPER_MODEL_CACHE.get(model_size)
-        if model is None:
-            model = WhisperModel(model_size, device="cpu", compute_type="int8")
-            _WHISPER_MODEL_CACHE[model_size] = model
+        model = WhisperModel(model_size, device="cpu", compute_type="int8")
 
         # Decodificar PCM 16 kHz mono directamente con FFmpeg para evitar incompatibilidades de PyAV (metadata_errors)
         pcm_bytes = subprocess.check_output(

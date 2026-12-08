@@ -1,0 +1,82 @@
+[
+  {
+    "text": "¡Mira esto!",
+    "start": 0.0,
+    "end": 0.566
+  },
+  {
+    "text": "Añadir una carretera puede alargar el viaje de todos.",
+    "start": 1.038,
+    "end": 3.868
+  },
+  {
+    "text": "Me acomodo el chaleco de movilidad y te explico este misterio.",
+    "start": 4.189,
+    "end": 6.925
+  },
+  {
+    "text": "Imagina que manejas por una red de pistas colapsadas.",
+    "start": 7.415,
+    "end": 9.83
+  },
+  {
+    "text": "La predicción lógica indica que construir una vía nueva reducirá el tiempo de viaje.",
+    "start": 10.302,
+    "end": 14.113
+  },
+  {
+    "text": "Pero ocurre una contradicción muy extraña en la práctica.",
+    "start": 14.585,
+    "end": 17.17
+  },
+  {
+    "text": "El supuesto oculto asume que más opciones siempre mejoran la movilidad general.",
+    "start": 18.0,
+    "end": 21.585
+  },
+  {
+    "text": "El matemático alemán Dietrich Braess descubrió algo diferente en mil novecientos sesenta y ocho.",
+    "start": 22.113,
+    "end": 26.17
+  },
+  {
+    "text": "Trabajando en modelos de tráfico en la Universidad del Ruhr en Alemania, notó otro resultado.",
+    "start": 26.66,
+    "end": 30.906
+  },
+  {
+    "text": "Si cada conductor busca egoísta y libremente su ruta más rápida, todos eligen mal.",
+    "start": 31.396,
+    "end": 35.434
+  },
+  {
+    "text": "El atajo nuevo se satura tanto que el tiempo total de viaje empeora para todos.",
+    "start": 35.83,
+    "end": 39.566
+  },
+  {
+    "text": "Un ejemplo claro ocurre cuando se cierran vías principales y el flujo de tráfico realmente mejora.",
+    "start": 40.019,
+    "end": 44.717
+  },
+  {
+    "text": "El fenómeno también se estudia en redes eléctricas y sistemas biológicos.",
+    "start": 45.189,
+    "end": 48.132
+  },
+  {
+    "text": "Incluso hoy, estudios de dos mil veintiuno demuestran que las aplicaciones de información de tráfico tampoco evitan este problema si los conductores toman decisiones basadas en eso.",
+    "start": 48.642,
+    "end": 56.226
+  },
+  {
+    "text": "A veces, la teoría muestra que hasta se puede mejorar una red defectuosa quitando ciertas partes de ella.",
+    "start": 56.83,
+    "end": 61.623
+  },
+  {
+    "text": "La próxima vez que veas una calle cerrada y el tráfico fluya mejor, recuerda este caso y analiza qué rutas usas en tu día a día.",
+    "start": 62.132,
+    "end": 67.736
+  }
+]

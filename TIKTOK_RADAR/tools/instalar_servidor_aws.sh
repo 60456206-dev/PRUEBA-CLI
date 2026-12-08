@@ -8,7 +8,7 @@ set -e
 
 echo "=== [1/6] Actualizando sistema e instalando dependencias base ==="
 sudo apt-get update -y
-sudo apt-get install -y python3 python3-pip python3-venv ffmpeg git curl wget x11-utils xvfb
+sudo apt-get install -y python3 python3-pip python3-venv ffmpeg git curl wget x11-utils xvfb libegl1 libgl1-mesa-dri
 
 echo "=== [2/6] Instalando Google Chrome Oficial (Estable) ==="
 if ! command -v google-chrome &> /dev/null; then

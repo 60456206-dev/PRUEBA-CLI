@@ -223,10 +223,10 @@ function parseGenerateCommand(rawText, options = {}) {
     modeText = 'todos los pilares diarios de Edutainment 3D (4 vídeos)';
   } else if (/\bslot[\s_-]*1\b/.test(lower)) {
     args.push('--genre', 'SLOT_1');
-    modeText = 'Slot 1 (🧬 Ciencia Extrema, Cuerpo Humano & Historia 3D)';
+    modeText = 'Paradoja científica con Miga';
   } else if (/\bslot[\s_-]*2\b/.test(lower)) {
     args.push('--genre', 'SLOT_2');
-    modeText = 'Slot 2 (🪐 Espacio Extremo, Paradojas & Ingeniería 3D)';
+    modeText = 'Ingeniería paso a paso con Miga';
   } else if (/\b(e1|cuerpo|biologia|biología|medicina)\b/.test(lower)) {
     args.push('--genre', 'E1');
     modeText = 'Pilar E1 (🧬 Ciencia Extrema & Cuerpo Humano 3D)';
@@ -235,10 +235,10 @@ function parseGenerateCommand(rawText, options = {}) {
     modeText = 'Pilar E2 (🏛️ Historia Inmersiva & Misterios Reales 3D)';
   } else if (/\b(e3|ingenieria|ingeniería|maquina|máquina|mente|psicologia|psicología)\b/.test(lower)) {
     args.push('--genre', 'E3');
-    modeText = 'Pilar E3 (⚙️ Ingeniería Extrema & Mente Humana 3D)';
+    modeText = 'Ingeniería paso a paso 3D';
   } else if (/\b(e4|paradoja|paradojas|abisal|planeta|universo)\b/.test(lower)) {
     args.push('--genre', 'E4');
-    modeText = 'Pilar E4 (🪐 Espacio Extremo & Océano Abisal 3D)';
+    modeText = 'Paradojas científicas 3D';
   } else if (/\b(g1|aviacion|aviación|vuelo|mayday|aereo|aéreo|catastrofe|catástrofe)\b/.test(lower)) {
     args.push('--genre', 'G1');
     modeText = 'Género 1 (✈️ Aviación Internacional & Seguridad Aérea)';
@@ -430,7 +430,7 @@ async function resolveNaturalIntentWithGemini(rawText, historyContext = '', work
     '  "intent": "generate_auto" | "generate_topic" | "send_video" | "project_condition" | "failure_report" | "server_status" | "stop" | "chat",',
     '  "topic": "Si intent es generate_topic, redacta en español claro la pregunta educativa central a investigar (ej: ¿Dónde quedaba Pompeya en Europa y cómo ocurrió paso a paso su destrucción?). Vacío en otros casos.",',
     '  "editorial_notes": "Si el usuario pidió detalles específicos (ubicación geográfica, continente, más contexto, cómo pasó, enfoque complementario), resúmelos aquí en 1-2 oraciones claras. Vacío si no aplica.",',
-    '  "pillar": "AUTO" | "E1" | "E2" | "E3" | "E4" (E1=cuerpo humano/biología/salud, E2=historia/arqueología/Pompeya/sucesos históricos, E3=ingeniería/máquinas/mente/psicología, E4=espacio/planetas/océano abisal; usa AUTO si dudas),',
+    '  "pillar": "AUTO" | "E1" | "E2" | "E3" | "E4" (E1=cuerpo humano/biología/salud, E2=historia/arqueología/Pompeya/sucesos históricos, E3=ingeniería paso a paso, cómo funciona una máquina, cohetes y aviones; E4=una paradoja científica por episodio; usa AUTO para un nuevo vídeo sin tema y conserva el tema concreto solicitado),',
     '  "direct_reply": "Si intent es chat (saludo, broma, chiste, duda general que NO requiere tocar código del servidor), responde aquí de forma breve, cálida y natural en español peruano. Si requiere inspeccionar código profundo del servidor deja vacío."',
     '}',
     'REGLAS CLAVE:',

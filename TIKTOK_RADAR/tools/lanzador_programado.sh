@@ -4,7 +4,7 @@
 # ==============================================================================
 set -e
 
-GENRE="${1:-G1}"
+GENRE="${1:-AUTO}"
 RANK="${2:-0}"
 LABEL="${3:-PRODUCCION}"
 
@@ -26,6 +26,6 @@ echo "⏰ [$(date -u '+%Y-%m-%d %H:%M:%S UTC')] INICIANDO PRODUCCIÓN AUTOMATIZA
 echo "======================================================================" >> "$LOG_FILE"
 
 cd "$WORKSPACE_DIR"
-python3 tools/ejecutar_todo.py --genre "$GENRE" --rank "$RANK" >> "$LOG_FILE" 2>&1
+python3 -u tools/ejecutar_todo.py --genre "$GENRE" --rank "$RANK" >> "$LOG_FILE" 2>&1
 
 echo "✅ [$(date -u '+%Y-%m-%d %H:%M:%S UTC')] FINALIZADA ENTREGA: $LABEL" >> "$LOG_FILE"

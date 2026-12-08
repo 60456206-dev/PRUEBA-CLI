@@ -1,6 +1,27 @@
 # Dónde nos quedamos
 
-Actualizado: 2026-12-06.
+Actualizado: 2026-12-08.
+
+## TikTok Radar · Retoma al cambiar de cuenta
+
+- Proyecto activo en AWS: ubuntu@3.137.158.128, carpeta ~/TIKTOK-NEWS. Plan, decisiones y operación en [SERIE_EDUCATIVA.md](TIKTOK_RADAR/SERIE_EDUCATIVA.md).
+- Google Scholar vía SerpApi verificado a las 02:20 UTC. Tres artículos con enlaces para Braess y tres para propulsión. La clave es privada y se conserva en AWS. Para verificar desde esa máquina, ejecutar `python3 ~/TIKTOK-NEWS/tools/conectar_scholar.py`.
+- Cron y WhatsApp activos. Los turnos de paradojas e ingeniería arrancan a las 16:30 y 19:00 de Perú. Ventanas propuestas para publicar a las 18:00 y 20:30. Reintento de adjuntos pendientes cada 15 minutos. Rotación aplicada en AWS (2421,8 MiB retirados, 18 huellas preservadas).
+- Miga abre con «¡Mira esto!». Cara, mechón y pasador turquesa constantes; prenda contextual. La demostración y el encuadre se diseñan por frase. Pilotos de Braess y cohete con voz producida. El diseño automático tuvo respuestas 503/429 de Gemini. Los dos montajes en curso usan desgloses preparados para estas locuciones.
+- Antes de generar otra versión comprobar el MP4, QC_AUDIT_REPORT.json y REVISION_VISUAL.json de cada entrega. Braess se renderiza en AWS (~/radar-render-paradoja.log); cohete en TIKTOK_RADAR/entregas/2026-12-08_EDU_INGENIERIA_MENTE_V2 del espacio compartido. La primera voz del cohete quedó descartada por generalizar un límite de eficiencia. A este corte, la R6 sigue siendo el último envío confirmado. Ningún piloto aceptado ni publicado.
+
+## TikTok Radar · Sacudida al dormirse, R6
+
+- Generada y revisada R6 de «El escalón que desaparece al dormir» en `entregas/2026-12-07_EDU_CIENCIA_CUERPO_R6/`. El escalón cae con «desaparece», el rostro abre los ojos en el nuevo corte de 3,33 s y una sola cuerda vibra con «soltarla» a los 21,5 s. Es una demostración en un banco de lutier.
+- Revisados 18 fotogramas de los 12 planos y la portada. Comparados los planos nuevos con los 17 másteres anteriores y con el montaje. 64,0 s, 1080×1920, 24 fps, mezcla idéntica a R5, −14,2 LUFS y QC 100/100. SHA-256 `3b963d471cb1`. Recomendada para conservar. Aceptación y publicación pendientes.
+- Enviada la R6 al WhatsApp del usuario como documento MP4. El bot confirmó el envío del adjunto (HTTP 200). El paquete completo y la huella visual coinciden con AWS.
+
+## TikTok Radar · Sacudida al dormirse, R5
+
+- El usuario señaló la repetición en R4. Seis de sus siete planos usaban el escenario `night_dream`. El acuerdo para todos los episodios es generar planos y estrategias visuales desde cero, compararlos dentro del vídeo y con el historial, y liberar la memoria de trabajo al terminar.
+- Generada y revisada la R5, «El escalón que desaparece al dormir», en `entregas/2026-12-07_EDU_CIENCIA_CUERPO_R5/`. Nuevo guion, nueva voz Puck y once escenas 3D. Se revisaron 33 fotogramas del máster y la portada. El salto, la guitarra, el maniquí y el libro tienen acciones diferenciadas. Los umbrales del sueño y el rompecabezas son metáforas. El guion presenta la causa exacta como desconocida.
+- Comparación contra los 16 másteres anteriores de AWS. Las copias local, standalone y AWS coinciden (SHA-256 `443ffbe7…`). R5 dura 64,0 s, 1080×1920 a 24 fps, −14,2 LUFS, QC 100/100. Se recomienda conservar R5. Aceptación y publicación pendientes del usuario.
+- El ensamblador compara el tratamiento del episodio, las estrategias de los planos, la geometría y muestras del vídeo. Guarda el historial de comparación en `historial_visual/` y descarta los temporales del montaje. La alineación Whisper libera el modelo después de usarlo.
 
 ## TikTok Radar · Episodio sacudida hipnagógica (`R4`) y autonomía WhatsApp
 

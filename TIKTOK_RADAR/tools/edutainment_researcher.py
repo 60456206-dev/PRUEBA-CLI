@@ -658,6 +658,7 @@ def _build_verified_edutainment_item(
     seed: Dict[str, Any],
     fetch_remote: bool = True,
     editorial_notes: Optional[str] = None,
+    dossier: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     pillar = str(seed.get("pillar") or "E1_CIENCIA_CUERPO")
     p_meta = PILLAR_META.get(pillar, PILLAR_META["E1_CIENCIA_CUERPO"])
@@ -681,7 +682,7 @@ def _build_verified_edutainment_item(
                 wiki_chunks.append(res_en["extract"])
                 canonical_url = canonical_url or res_en["url"]
                 fetched_ok = True
-        if clean_notes:
+        if clean_notes and dossier is None:
             sup_q = search_wikipedia_for_query(f"{seed.get('title', '')} {clean_notes[:120]}", lang="es")
             if sup_q and sup_q != seed.get("wiki_es"):
                 sup_res = fetch_wikipedia_verified_extract(sup_q, lang="es", max_chars=1600)
@@ -703,7 +704,7 @@ def _build_verified_edutainment_item(
     t_id = str(seed.get("topic_id") or slugify_topic(title))
 
     # Enriquecimiento académico obligatorio (ecosistema Google Scholar: SerpApi/OpenAlex/PubMed/SemanticScholar)
-    scholar_dossier = fetch_scholar_dossier(
+    scholar_dossier = dossier if dossier is not None else fetch_scholar_dossier(
         topic_title=title,
         topic_id=t_id,
         wiki_en=str(seed.get("wiki_en") or ""),
@@ -873,6 +874,19 @@ def select_verified_curiosity(
     - Si es automático, filtra temas ya producidos para no repetir jamás hasta agotar el banco
       y elige el mejor candidato del pilar o slot horario correspondiente.
     """
+    raw_key = (genre_or_slot or "AUTO").upper().strip()
+    series = {"SLOT_1": "paradoja", "SLOT_2": "ingenieria", "TECH": "ingenieria",
+              "CIENCIA": "paradoja", "E3": "ingenieria", "E3_INGENIERIA_MENTE": "ingenieria",
+              "E4": "paradoja", "E4_ESPACIO_PARADOJAS": "paradoja"}.get(raw_key)
+    if series or raw_key == "AUTO" and (not custom_topic or re.search(
+        r"paradoj|ingenier|cohete|avión|avion|máquina|motor|cómo funciona", custom_topic, re.I)):
+        from serie_educativa import research
+        used = load_used_topics(history_path=history_path, entregas_dir=entregas_dir)
+        if not series:
+            series = ("ingenieria" if custom_topic and not re.search(r"paradoj", custom_topic, re.I)
+                      else "paradoja" if custom_topic else
+                      min(("paradoja", "ingenieria"), key=lambda k: sum(t.startswith(k + "_") for t in used["used_ids"])))
+        return research(series, custom_topic, rank_index, used, fetch_remote, editorial_notes)
     if custom_topic and custom_topic.strip():
         return research_manual_curiosity(
             custom_topic=custom_topic,

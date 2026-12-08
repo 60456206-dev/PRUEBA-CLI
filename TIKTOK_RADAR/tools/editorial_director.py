@@ -1274,17 +1274,19 @@ Devuelve ÚNICAMENTE un JSON válido con esta estructura:
     return None
 
 
-def _call_gemini_json(prompt_text: str, timeout_sec: int = 22) -> Optional[Dict[str, Any]]:
+def _call_gemini_json(prompt_text: str, timeout_sec: int = 22, response_schema=None) -> Optional[Dict[str, Any]]:
     key = os.getenv("GEMINI_API_KEY", "").strip()
     if not key:
         return None
-    for model in ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"]:
+    for model in ["gemini-4-hydrogen", "gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-3.5-flash-lite"]:
         try:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
             body = {
                 "contents": [{"parts": [{"text": prompt_text}]}],
                 "generationConfig": {"responseMimeType": "application/json"},
             }
+            if response_schema:
+                body["generationConfig"]["responseSchema"] = response_schema
             req = urllib.request.Request(
                 url,
                 data=json.dumps(body).encode("utf-8"),

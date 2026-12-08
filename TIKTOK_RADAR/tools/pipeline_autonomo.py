@@ -681,17 +681,17 @@ def run_pipeline(
         last_script_err: Optional[Exception] = None
         for cand_offset in range(max_topic_candidates):
             eff_rank = rank_index + cand_offset
-            top_news = select_verified_curiosity(
-                genre_or_slot=raw_key or "AUTO",
-                rank_index=eff_rank,
-                custom_topic=custom_topic,
-                fetch_remote=True,
-                editorial_notes=editorial_notes,
-            )
-            full_key = top_news.get("pillar") or "E1_CIENCIA_CUERPO"
-            print(f"\n2. Curiosidad verificada seleccionada [{top_news.get('genre_label', full_key)}]:")
-            print(f"   [{top_news['source_name']}] {top_news['title']}")
             try:
+                top_news = select_verified_curiosity(
+                    genre_or_slot=raw_key or "AUTO",
+                    rank_index=eff_rank,
+                    custom_topic=custom_topic,
+                    fetch_remote=True,
+                    editorial_notes=editorial_notes,
+                )
+                full_key = top_news.get("pillar") or "E1_CIENCIA_CUERPO"
+                print(f"\n2. Curiosidad verificada seleccionada [{top_news.get('genre_label', full_key)}]:")
+                print(f"   [{top_news['source_name']}] {top_news['title']}")
                 storyboard = generate_monetizable_storyboard(top_news)
                 last_script_err = None
                 break
@@ -789,6 +789,9 @@ def run_pipeline(
             seq += 1
     (delivery_dir / "shots").mkdir(parents=True, exist_ok=True)
 
+    if top_news.get("serie"):
+        from serie_educativa import research_card
+        (delivery_dir / "INVESTIGACION.md").write_text(research_card(top_news), encoding="utf-8")
     audio_file = delivery_dir / "LOCUCION_NOTICIERO_62S.mp3"
     loc_cfg = load_locucion_config()
     print("\n3. Sintetizando locución peruana coloquial hiperhumana (Gemini Puck)...", flush=True)
@@ -856,6 +859,7 @@ def run_pipeline(
         "reviewed_sources": top_news.get("reviewed_sources", []),
         "editorial_notes": top_news.get("editorial_notes", ""),
         "topic_id": storyboard.get("topic_id", ""),
+        "serie": top_news.get("serie", ""),
         "world_kind": storyboard.get("world_kind", ""),
         "npc_suit": storyboard.get("npc_suit", ""),
         "verification_badge": storyboard.get("verification_badge", ""),

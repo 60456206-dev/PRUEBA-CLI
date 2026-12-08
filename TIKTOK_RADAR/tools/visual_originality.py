@@ -1,0 +1,423 @@
+"""Compare staging decisions and sampled pictures with completed Radar episodes."""
+
+import base64
+import hashlib
+import json
+import re
+import subprocess
+import unicodedata
+
+import numpy as np
+
+MASTER = "NOTICIERO_FINAL_62S.mp4"
+PLAN = "DIRECCION_VISUAL.json"
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def save_json(path, value):
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def normalized(value):
+    return " ".join(
+        re.findall(
+            r"[a-z0-9]+",
+            unicodedata.normalize("NFKD", value.casefold())
+            .encode("ascii", "ignore")
+            .decode(),
+        )
+    )
+
+
+def describe(shot):
+    p = shot.get("remotion_props") or {}
+    if p.get("worldKind"):
+        return " / ".join(
+            str(p[k])
+            for k in ("worldKind", "pompeiiScene", "cutawayKind", "action", "propKind")
+            if p.get(k) not in (None, "", "none")
+        )
+    return str(
+        shot.get("action") or shot.get("scene_variant") or shot.get("type") or ""
+    )
+
+
+def fingerprint_scene(scene):
+    # Identical geometry with another camera, palette or key timing is still the same shot.
+    def structure(n):
+        return {
+            k: ([structure(x) for x in v] if k == "children" else v)
+            for k, v in n.items()
+            if k in ("children", "pos", "rot", "size", "shape")
+        }
+
+    return hashlib.sha256(
+        json.dumps([structure(n) for n in scene["nodes"] if n.get("character") != "Miga"], sort_keys=True).encode()
+    ).hexdigest()
+
+
+def record(video, meta, boundaries, scenes=None):
+    from ensamblador_final import align_beats_to_audio, probe_duration
+
+    dur = probe_duration(video)
+    beats = align_beats_to_audio(
+        meta.get("beats", []), boundaries, [], dur, meta.get("script", "")
+    )
+    if not beats:
+        # Legacy exports without a cut list still contribute their pixels.
+        beats = [{"shot_id": "archivo", "start_sec": 0.0, "end_sec": dur}]
+    samples = subprocess.check_output(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-i",
+            str(video),
+            "-an",
+            "-vf",
+            "fps=3,crop=iw:trunc(ih*0.62/2)*2:0:0,scale=12:16:flags=area,format=gray",
+            "-f",
+            "rawvideo",
+            "-",
+        ]
+    )
+    images = np.frombuffer(samples, np.uint8).reshape(-1, 192)
+    by_id = {s.get("id"): s for s in meta.get("shots", [])}
+    shots = []
+    for i, beat in enumerate(beats):
+        start, end = beat["start_sec"], beat["end_sec"]
+        segment = images[
+            min(len(images) - 1, round(start * 3)) : max(
+                round(start * 3) + 1, round(end * 3)
+            )
+        ]
+        if not len(segment):
+            raise ValueError(f"No se pudo muestrear {beat['shot_id']}")
+        shots.append(
+            {
+                "strategy": scenes[i]["strategy"]
+                if scenes
+                else describe(by_id.get(beat["shot_id"], {})),
+                "geometry": fingerprint_scene(scenes[i]) if scenes else "",
+                "frames": base64.b64encode(segment.tobytes()).decode("ascii"),
+            }
+        )
+    return {
+        "episode": video.parent.name,
+        "title": meta.get("title", ""),
+        "treatment": meta.get("visual_treatment", ""),
+        "sha256": digest(video),
+        "shots": shots,
+    }
+
+
+def load_history(root):
+    directory = root / "historial_visual"
+    directory.mkdir(exist_ok=True)
+    archived = {p.stem: read_json(p) for p in directory.glob("*.json")}
+    for video in sorted((root / "entregas").glob("*/" + MASTER)):
+        sha = digest(video)
+        if sha in archived:
+            continue
+        path = video.parent
+        meta = (
+            read_json(path / "metadata.json")
+            if (path / "metadata.json").exists()
+            else {}
+        )
+        words = (
+            read_json(path / "WORD_BOUNDARIES.json")
+            if (path / "WORD_BOUNDARIES.json").exists()
+            else []
+        )
+        scenes = read_json(path / PLAN) if (path / PLAN).exists() else None
+        entry = record(video, meta, words, scenes)
+        archive(root, entry)
+        archived[sha] = entry
+    return list(archived.values())
+
+
+def archive(root, entry):
+    directory = root / "historial_visual"
+    directory.mkdir(exist_ok=True)
+    path = directory / (entry["sha256"] + ".json")
+    temp = path.with_suffix(".tmp")
+    save_json(temp, entry)
+    temp.replace(path)
+
+
+def check_strategies(scenes, history):
+    words = {normalized(s["strategy"]) for e in history for s in e["shots"]}
+    meshes = {s["geometry"] for e in history for s in e["shots"] if s["geometry"]}
+    for i, scene in enumerate(scenes):
+        name, geometry = normalized(scene["strategy"]), fingerprint_scene(scene)
+        if not name or name in words or geometry in meshes:
+            raise ValueError(
+                f"Plano {i + 1}: estrategia o geometría repetida ({scene['strategy']})"
+            )
+        words.add(name)
+        meshes.add(geometry)
+
+
+def check_pictures(entry, history):
+    def features(s):
+        a = (
+            np.frombuffer(base64.b64decode(s["frames"]), np.uint8)
+            .reshape(-1, 192)
+            .astype("float32")
+        )
+        a -= a.mean(axis=1, keepdims=True)
+        return a / np.maximum(np.linalg.norm(a, axis=1, keepdims=True), 1)
+
+    previous = [(e["episode"], features(s)) for e in history for s in e["shots"]]
+    for i, shot in enumerate(entry["shots"]):
+        images = features(shot)
+        idx = np.rint(
+            (len(images) - 1) * np.array([0.15, 0.35, 0.55, 0.75, 0.90])
+        ).astype(int)
+        for label, other in previous:
+            similarity = (images[idx] @ other.T).max(axis=1)
+            if (similarity > 0.985).sum() >= 3:
+                raise ValueError(
+                    f"Plano {i + 1}: composición visual demasiado próxima a {label}"
+                )
+        previous.append((f"plano {i + 1} de esta entrega", images))
+
+
+def validate_scene(scene):
+    def vector(v):
+        return (
+            isinstance(v, list)
+            and len(v) == 3
+            and all(type(x) in (float, int) and abs(x) <= 3600 for x in v)
+        )
+
+    def pigment(c):
+        return isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c)
+
+    def transforms(node, fields):
+        for k in fields:
+            if k in node and (
+                not vector(node[k]) or (k == "size" and min(node[k]) <= 0)
+            ):
+                raise ValueError(f"Transformación 3D inválida: {k}")
+        last = 0
+        keys = node.get("keys", [])
+        if not isinstance(keys, list) or len(keys) > 32:
+            raise ValueError("Curva de movimiento inválida")
+        for key in keys:
+            if not isinstance(key, dict) or not last < key.get("t", 0) <= 1:
+                raise ValueError("Fotogramas clave fuera de orden")
+            last = key["t"]
+            for k in set(key) - {"t"}:
+                if (
+                    k not in fields
+                    or not vector(key[k])
+                    or (k == "size" and min(key[k]) <= 0)
+                ):
+                    raise ValueError("Valor animado inválido")
+
+    if (
+        not isinstance(scene, dict)
+        or not isinstance(scene.get("strategy"), str)
+        or not scene["strategy"].strip()
+    ):
+        raise ValueError("Falta describir la acción del plano")
+    if len(scene.get("sky", [])) != 2 or not all(map(pigment, scene["sky"])):
+        raise ValueError("Falta paleta de fondo")
+    cam = scene["camera"]
+    if (
+        not vector(cam["pos"])
+        or not vector(cam["at"])
+        or not 15 <= cam.get("fov", 36) <= 80
+    ):
+        raise ValueError("Cámara fuera de rango")
+    transforms(cam, ("pos", "at"))
+    for t in (cam, *cam.get("keys", [])):
+        sight = np.subtract(t.get("pos", cam["pos"]), t.get("at", cam["at"]))
+        if np.linalg.norm(np.cross(sight, [0, 1, 0])) < 0.01:
+            raise ValueError("Cámara sin eje horizontal")
+    count = 0
+    animated = False
+
+    def visit(nodes, depth):
+        nonlocal count, animated
+        if not isinstance(nodes, list) or depth > 8:
+            raise ValueError("Árbol de escena inválido")
+        for n in nodes:
+            count += 1
+            if count > 220:
+                raise ValueError("Demasiados objetos por plano")
+            transforms(n, ("pos", "rot", "size"))
+            animated = animated or bool(n.get("keys"))
+            if "shape" in n and (
+                n["shape"] not in ("box", "sphere", "torus", "cone", "cylinder")
+                or not pigment(n.get("color"))
+            ):
+                raise ValueError("Geometría o material desconocidos")
+            if "shape" not in n and not n.get("children"):
+                raise ValueError("Objeto vacío")
+            visit(n.get("children", []), depth + 1)
+
+    visit(scene["nodes"], 0)
+    if count < 3 or not (animated or cam.get("keys")):
+        raise ValueError("Faltan acción o elementos de escena")
+
+
+def past_treatments(history):
+    # Preserve shot order in older productions that predate a written treatment.
+    return [
+        e.get("treatment")
+        or " → ".join(s["strategy"] for s in e["shots"] if s["strategy"])
+        for e in history
+    ]
+
+
+def strategy_conflicts(names, history, treatment=""):
+    from editorial_director import _call_gemini_json
+
+    past = sorted({s["strategy"] for e in history for s in e["shots"] if s["strategy"]})
+    labels = [normalized(n) for n in names]
+    prior_labels = {normalized(n) for n in past}
+    repeated = [
+        n
+        for idx, n in enumerate(labels)
+        if not n or n in prior_labels or n in labels[:idx]
+    ]
+    if treatment and normalized(treatment) in {
+        normalized(t) for t in past_treatments(history)
+    }:
+        repeated.append(treatment)
+    if repeated:
+        return repeated
+    review_prompt = (
+        "Audita únicamente los planos de propuestas, enumerados desde uno. El archivo es histórico y "
+        "puede tener repeticiones internas. Una coincidencia exige el mismo mecanismo visual, acción y "
+        "posición relativa, aunque se cambien colores o vestuario. Compartir un objeto, personaje, tema "
+        "o técnica no basta. Confronta también los tratamientos de episodio. Por cada repetición "
+        "indica el número del plano NUEVO, el plano con que coincide y el motivo concreto. "
+        "Si ninguno se repite responde approved=true y repeats=[]. "
+        + json.dumps({"propuestas":list(enumerate(names,1)), "archivo":past, "tratamiento":treatment,
+                      "tratamientos_archivados":past_treatments(history)},ensure_ascii=False))
+    schema = {"type":"OBJECT","properties":{"approved":{"type":"BOOLEAN"},"repeats":{
+        "type":"ARRAY","items":{"type":"STRING"}}},"required":["approved","repeats"]}
+    review = _call_gemini_json(review_prompt,timeout_sec=55,response_schema=schema) or {}
+    if review.get("approved") is True and review.get("repeats") == []:
+        return []
+    return review.get("repeats") or ["No se pudo confirmar la originalidad del desglose."]
+
+
+
+def design_scenes(meta, history, checkpoint=None):
+    from editorial_director import _call_gemini_json
+
+    lines = [b["text"] for b in meta["beats"]]
+    past = sorted({s["strategy"] for e in history for s in e["shots"] if s["strategy"]})
+    prompt = (
+        f"Dirige un corto educativo 3D de miniaturas para {meta['title']}. Necesito exactamente {len(lines)} planos. No fusiones frases. Frases en orden: "
+        f'{json.dumps(lines, ensure_ascii=False)}. Devuelve {{"treatment":"concepto y progresión visual del episodio","strategies":["..."]}} con una puesta en escena concreta '
+        "por frase. Cada una tiene que usar una acción, objeto protagonista, composición y recurso narrativo "
+        "distintos dentro del vídeo y frente al archivo. Cambiar colores, palabras, vestuario o cámara "
+        f"no crea una estrategia nueva. Evita expositor frente a maqueta. Elige también un tratamiento global nuevo. Tratamientos anteriores: {json.dumps(past_treatments(history), ensure_ascii=False)}. Archivo: {json.dumps(past, ensure_ascii=False)}."
+    )
+    if meta.get("observaciones_visuales"):
+        prompt += " Rediseña las acciones afectadas según la revisión del montaje anterior: " + json.dumps(meta["observaciones_visuales"], ensure_ascii=False)
+    if meta.get("serie"):
+        prompt += (f" La presentadora Miga viste {meta['npc_suit']}. Integra su acción en la apertura "
+                   "y en el descubrimiento central. El espectador debe ver el mecanismo al oírlo.")
+    signature = hashlib.sha256(json.dumps([lines, meta.get("observaciones_visuales"), sorted(e.get("sha256","") for e in history)],
+                                          ensure_ascii=False).encode()).hexdigest()
+    saved = read_json(checkpoint) if checkpoint and checkpoint.exists() else {}
+    if saved.get("signature") != signature:
+        saved = {}
+    schema = {"type":"OBJECT","properties":{"treatment":{"type":"STRING"},"strategies":{
+        "type":"ARRAY","items":{"type":"STRING"},"minItems":len(lines),"maxItems":len(lines)}},
+        "required":["treatment","strategies"]}
+    for attempt in range(4):
+        result = saved if attempt == 0 and saved else _call_gemini_json(prompt, timeout_sec=75,response_schema=schema) or {}
+        names = result.get("strategies")
+        treatment = result.get("treatment")
+        if (
+            not isinstance(treatment, str)
+            or not treatment.strip()
+            or not isinstance(names, list)
+            or len(names) != len(lines)
+            or not all(isinstance(n, str) and n.strip() for n in names)
+        ):
+            print(f"[ARTE] Desglose incompleto; esperados {len(lines)}, recibidos {len(names) if isinstance(names,list) else 0}.", flush=True)
+            prompt += f" Corrige el esquema. strategies debe ser una lista de {len(lines)} cadenas, sin objetos."
+            continue
+        conflicts = [] if result is saved else strategy_conflicts(names, history, treatment)
+        if not conflicts:
+            meta["visual_treatment"] = treatment
+            if result is not saved:
+                saved = dict(signature=signature, strategies=names, treatment=treatment, scenes=[])
+            break
+        print(f"[ARTE] Ajustando el desglose: {str(conflicts)[:500]}", flush=True)
+        prompt += " Corrige estas colisiones: " + str(conflicts)
+    else:
+        raise RuntimeError(
+            "No se consiguió un desglose original para todas las frases."
+        )
+    def construct(index, previous=None):
+        line, name = lines[index], names[index]
+        if previous is None and index < len(saved.get("scenes", [])):
+            return saved["scenes"][index]
+        spec = f"""Construye una única maqueta 3D editorial con formas artesanales, reconocible y con detalles.
+Tratamiento global: {treatment}. Acción obligatoria: {name}. Voz: {line}. Devuelve SOLO JSON con sky: dos colores #rrggbb, camera:
+{{"pos":[1,1,7],"at":[0,0,0],"fov":38,"keys":[{{"t":1,"pos":[0,1,6]}}]}} y nodes.
+Cada nodo es {{"shape":"box|sphere|torus|cylinder|cone","color":"#rrggbb","pos":[x,y,z],"size":[ancho,alto,fondo],
+"rot":[gradosX,gradosY,gradosZ]}} o un grupo con children. Eje vertical Y, frente +Z, origen en el sujeto.
+El toro tiene el agujero vertical. Sólidos unitarios. Escala positiva. Animación de objeto obligatoria:
+keys es una lista en orden con t de 0.01 a 1, y pos, rot o size absolutas. Escenifica la acción,
+no solo la cámara. 12 a 35 piezas bien colocadas. Encuadre vertical 9:16 de ancho visible aproximado 2.8
+unidades, que mantenga el sujeto dentro. Sin texto, URLs ni medios externos. Color en formato #rrggbb."""
+        needs_host = bool(meta.get("serie")) and (index in (0, len(lines)//2) or meta["npc_suit"].casefold() in line.casefold())
+        if meta.get("serie"):
+            from miga import author_scene
+            spec = (f"Construye una miniatura 3D vertical que ilustre esta voz: {line}. Acción: {name}. "
+                    f"Tratamiento: {treatment}. Eje Y vertical, frente +Z. Usa suficientes piezas diferenciadas para "
+                    "reconocer el sujeto y su acción. La cámara vertical debe mantener la demostración dentro de campo. "
+                    "Si la narración incluye una prenda, Miga ya viene vestida para la acción.")
+        for _ in range(3):
+            scene = author_scene(spec) if meta.get("serie") else _call_gemini_json(spec, timeout_sec=75) or {}
+            scene["strategy"] = name
+            try:
+                if needs_host:
+                    from miga import place_host
+                    place_host(scene, meta["npc_suit"])
+                validate_scene(scene)
+                check_strategies((previous or []) + [scene], history)
+                break
+            except (ValueError, KeyError, TypeError) as exc:
+                print(f"[ARTE] Ajustando plano {index+1}: {exc}", flush=True)
+                spec += " Corrige el diseño completo. Todos los movimientos van en keys del objeto o grupo, jamás en una malla vacía: " + str(exc)
+        else:
+            raise RuntimeError(f"No se pudo generar el plano original: {name}")
+        return scene
+
+    # Las estrategias ya se auditaron en conjunto. Dos solicitudes simultáneas acortan
+    # la espera de red sin cargar dos renders en memoria.
+    from concurrent.futures import ThreadPoolExecutor
+    scenes = []
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        for index, scene in enumerate(pool.map(construct, range(len(lines)))):
+            try:
+                check_strategies(scenes + [scene], history)
+            except ValueError:
+                scene = construct(index, scenes)
+            scenes.append(scene)
+            if checkpoint:
+                tmp = checkpoint.with_suffix(".tmp")
+                save_json(tmp, {**saved, "scenes":scenes})
+                tmp.replace(checkpoint)
+            print(f"[ARTE] Plano original {index+1}/{len(lines)} diseñado.", flush=True)
+    return scenes

@@ -187,10 +187,25 @@ def _http_get_json(url: str, headers: Optional[Dict[str, str]] = None, timeout: 
         return None
 
 
-def search_serpapi_google_scholar(query: str, limit: int = 3) -> List[Dict[str, Any]]:
-    """Conector directo a Google Scholar vía SerpApi oficial si `SERPAPI_API_KEY` está configurada."""
-    api_key = os.getenv("SERPAPI_API_KEY", "").strip()
+SCHOLAR_KEY_PATH = Path.home() / ".config" / "tiktok-radar" / "serpapi.key"
+
+
+def scholar_key():
+    try:
+        saved = SCHOLAR_KEY_PATH.read_text(encoding="utf-8").strip()
+    except FileNotFoundError:
+        saved = ""
+    return saved or os.getenv("SERPAPI_API_KEY", "").strip()
+
+
+def search_serpapi_google_scholar(query: str, limit: int = 3, *, key=None, status=None) -> List[Dict[str, Any]]:
+    """Busca en Google Scholar mediante SerpApi y registra el estado sin exponer la clave."""
+    api_key = scholar_key() if key is None else key.strip()
+    def report(message):
+        if status is not None:
+            status.append(message)
     if not api_key or not query:
+        report("falta la clave de SerpApi" if not api_key else "consulta vacía")
         return []
     params = urllib.parse.urlencode({
         "engine": "google_scholar",
@@ -199,8 +214,19 @@ def search_serpapi_google_scholar(query: str, limit: int = 3) -> List[Dict[str, 
         "num": max(1, min(6, limit)),
         "api_key": api_key,
     })
-    data = _http_get_json(f"https://serpapi.com/search.json?{params}", timeout=10.0)
-    if not isinstance(data, dict):
+    request = urllib.request.Request(f"https://serpapi.com/search.json?{params}",
+                                     headers={"Accept": "application/json", "User-Agent": USER_AGENT})
+    try:
+        with urllib.request.urlopen(request, timeout=12) as response:
+            data = json.load(response)
+    except urllib.error.HTTPError as exc:
+        report(f"SerpApi HTTP {exc.code}")
+        return []
+    except (OSError, ValueError, http.client.HTTPException):
+        report("error de conexión o respuesta ilegible de SerpApi")
+        return []
+    if not isinstance(data, dict) or data.get("error"):
+        report("SerpApi rechazó la consulta")
         return []
     out: List[Dict[str, Any]] = []
     for item in (data.get("organic_results") or [])[:limit]:
@@ -223,6 +249,7 @@ def search_serpapi_google_scholar(query: str, limit: int = 3) -> List[Dict[str, 
                 "doi": str(item.get("link") or ""),
                 "url": str(item.get("link") or ""),
             })
+    report("resultados recuperados" if out else "consulta sin resultados")
     return out
 
 
@@ -408,6 +435,7 @@ def fetch_scholar_dossier(
     fallback_authority: str = "Ciencia Verificada",
     fallback_facts: str = "",
     fetch_remote: bool = True,
+    extra_query: str = "",
 ) -> Dict[str, Any]:
     """
     Construye el expediente académico obligatorio (`scholar_dossier`) combinando:
@@ -417,12 +445,18 @@ def fetch_scholar_dossier(
     query_en = build_english_scholar_query(topic_title, topic_id=topic_id, wiki_en=wiki_en)
     papers: List[Dict[str, Any]] = []
 
+    queries = [wiki_en if extra_query else query_en]
+    if extra_query:
+        queries.append(extra_query)
+    google_status = []
     if fetch_remote:
-        papers.extend(search_serpapi_google_scholar(query_en, limit=3))
-        papers.extend(search_openalex_papers(query_en, limit=4))
-        papers.extend(search_europepmc_papers(query_en, limit=3))
-        if len(papers) < 2:
-            papers.extend(search_semantic_scholar_papers(query_en, limit=3))
+        for query in queries:
+            direct = search_serpapi_google_scholar(query, limit=3, status=google_status)
+            papers.extend(direct)
+            papers.extend(search_openalex_papers(query, limit=4))
+            papers.extend(search_europepmc_papers(query, limit=3))
+            if len(papers) < 2:
+                papers.extend(search_semantic_scholar_papers(query, limit=3))
 
     # Deduplicar por título normalizado y priorizar relevancia temática + abstract sustancioso + citas
     deduped: List[Dict[str, Any]] = []
@@ -470,9 +504,11 @@ def fetch_scholar_dossier(
     combined_context = "\n".join(part for part in combined_evidence_parts if part)[:3200]
 
     return {
-        "scholar_query": query_en,
+        "scholar_query": queries[0],
+        "queries": queries,
+        "google_scholar_status": ", ".join(dict.fromkeys(google_status)) or "sin consulta directa",
         "papers_count": len(deduped),
-        "papers": deduped[:4],
+        "papers": deduped[:12 if extra_query else 4],
         "top_paper": top_paper,
         "brick_plaque": brick_plaque,
         "scholar_badge": f"📚 {brick_plaque}",
@@ -692,10 +728,18 @@ GUION:
 
                     review = _request_script_text(
                         model,
-                        audit_template.format(refs=reference_pack, script=txt),
+                        audit_template.format(refs=reference_pack, script=txt) + (f"\nVerifica también esta estructura didáctica y el vestuario de apertura: {notes}" if item.get("serie") else ""),
                         key,
                     )
                     approved, critique = _parse_audit_verdict(review)
+                    if item.get("serie") and re.search(
+                        r"presento (?:primero )?la función|su consecuencia visible|la función buscada|"
+                        r"el supuesto oculto asume|la predicción lógica indica", txt, re.I
+                    ):
+                        approved, critique = False, "Sustituye las instrucciones editoriales por acciones y palabras cotidianas."
+                    if item.get("serie") and "mira esto" not in txt[:35].casefold():
+                        approved, critique = False, "Empieza con ¡Mira esto! enlazado con el problema."
+
                     if approved:
                         print(
                             f"[SCHOLAR-FEYNMAN] ✅ Guión contrastado ({brick_plaque}) aprobado con {model} "

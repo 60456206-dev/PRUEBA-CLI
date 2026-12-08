@@ -1,0 +1,337 @@
+"""Build and review each production in an isolated directory; retain compact shot history."""
+
+import asyncio
+import fcntl
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+from visual_originality import (
+    MASTER,
+    PLAN,
+    archive,
+    check_pictures,
+    check_strategies,
+    describe,
+    design_scenes,
+    load_history,
+    read_json,
+    record,
+    save_json,
+    strategy_conflicts,
+    validate_scene,
+)
+
+
+class VisualCorrectionRequired(ValueError):
+    pass
+
+
+def make_cover(directory, meta):
+    from generador_portada import FONT_BOLD, generate_tiktok_hashtags
+
+    base = Image.open(directory / "PORTADA_AI_BASE.jpg").convert("RGB")
+    draw = ImageDraw.Draw(base, "RGBA")
+    font = ImageFont.truetype(FONT_BOLD, 74)
+    lines = []
+    current = ""
+    for word in meta["title"].upper().split():
+        combined = (current + " " + word).strip()
+        if current and draw.textlength(combined, font=font) > 880:
+            lines.append(current)
+            current = word
+        else:
+            current = combined
+    lines.append(current)
+    start = 165
+    for i, line in enumerate(lines):
+        x, y = 72, start + i * 89
+        draw.rounded_rectangle(
+            (x - 15, y - 6, x + draw.textlength(line, font=font) + 16, y + 79),
+            radius=10,
+            fill=(21, 34, 52, 236),
+        )
+        draw.text(
+            (x, y),
+            line,
+            font=font,
+            fill="#ffcf79" if i == 0 else "#fff6e5",
+            stroke_width=0,
+        )
+    meta["cover_file"] = "PORTADA_TIKTOK_916.jpg"
+    base.save(directory / meta["cover_file"], quality=94)
+    tags = generate_tiktok_hashtags(
+        meta["genre"], meta["title"], meta.get("source", "")
+    )
+    meta.update({k: tags[k] for k in ("hashtags", "hashtags_str", "tiktok_caption")})
+    (directory / "HASHTAGS_TIKTOK.txt").write_text(
+        tags["tiktok_caption"], encoding="utf-8"
+    )
+
+
+def timed_beats(meta, words, duration):
+    from ensamblador_final import align_beats_to_audio
+
+    if not meta.get("beats"):
+        from editorial_director import build_narrative_beat_sheet
+
+        meta["beats"] = build_narrative_beat_sheet(
+            meta["script"], meta.get("shots", []), news=meta, genre_label=meta["genre"]
+        )
+    return align_beats_to_audio(meta["beats"], words, [], duration, meta["script"])
+
+
+def describe_episode(directory, meta, scenes, beats):
+    meta["beats"] = []
+    meta["shots"] = []
+    for i, (beat, scene) in enumerate(zip(beats, scenes), 1):
+        sid = f"SH{i:02d}"
+        meta["beats"].append(
+            {
+                **beat,
+                "shot_id": sid,
+                "variant": "primary",
+                "transition_in": "cut",
+                "start_trim": 0,
+            }
+        )
+        meta["shots"].append(
+            {
+                "id": sid,
+                "type": "Animación 3D original",
+                "render_mode": "original_3d",
+                "action": scene["strategy"],
+                "dur": beat["duration_sec"],
+                "sec": f"{beat['start_sec']:.2f}–{beat['end_sec']:.2f} s",
+            }
+        )
+    meta.update(
+        render_engine="remotion_serie_miga" if meta.get("serie") else "original_3d_egl", shots_count=len(scenes), beats_count=len(beats)
+    )
+    card = [
+        f"# {meta['title']}",
+        meta["script"],
+        meta.get("visual_treatment", ""),
+        f"Fuente: {meta.get('url') or meta.get('source', '')}",
+        "## Planos",
+    ]
+    card.extend(f"- {s['id']} · {s['sec']} · {s['action']}" for s in meta["shots"])
+    (directory / "PAQUETE_NOTICIERO_LISTO.md").write_text(
+        "\n\n".join(card) + "\n", encoding="utf-8"
+    )
+    save_json(directory / PLAN, scenes)
+    make_cover(directory, meta)
+    save_json(directory / "metadata.json", meta)
+
+
+def certify(directory, destination, meta, words, scenes, history):
+    from video_qc_inspector import VideoQCInspector
+
+    master = directory / MASTER
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-nostdin",
+            "-v",
+            "error",
+            "-xerror",
+            "-i",
+            str(master),
+            "-map",
+            "0:v",
+            "-map",
+            "0:a",
+            "-f",
+            "null",
+            "-",
+        ],
+        check=True,
+    )
+    if meta.get("serie"):
+        from revision_miga import verify
+        if not verify(directory, meta):
+            revision = read_json(directory / "REVISION_VISUAL.json")
+            save_json(destination.parent / (destination.name + "_AJUSTES.json"), revision)
+            raise VisualCorrectionRequired("La revisión visual pide ajustes.")
+    entry = record(master, meta, words, scenes)
+    entry["episode"] = destination.name
+    check_pictures(entry, history)
+    qc = VideoQCInspector(master, output_dir=directory).run_full_qc()
+    if qc["verdict"] == "FAIL":
+        raise ValueError("La revisión técnica rechazó el máster: " + str(qc["errors"]))
+    qc.update(video_path=str(destination / MASTER), output_dir=str(destination))
+    qc["artifacts"] = {
+        k: str(destination / Path(v).name) for k, v in qc["artifacts"].items() if v
+    }
+    qc["visual_originality"] = {
+        "previous_masters": len(history),
+        "shots": len(entry["shots"]),
+        "sample_fps": 3,
+        "sha256": entry["sha256"],
+    }
+    save_json(directory / "QC_AUDIT_REPORT.json", qc)
+    meta.update(
+        qc_verdict=qc["verdict"],
+        qc_score=qc["score"],
+        final_duration=qc["stream_info"]["duration"],
+        integrated_lufs=qc["audio_qc"]["integrated_lufs"],
+    )
+    save_json(directory / "metadata.json", meta)
+    return entry
+
+
+def assemble(delivery, legacy, render_engine):
+    from ensamblador_final import (
+        generate_kinetic_ass,
+        probe_duration,
+        synthesize_broadcast_audio_master,
+    )
+
+    root = Path(__file__).resolve().parents[1]
+    delivery = delivery.resolve()
+    registry = root / "historial_visual"
+    registry.mkdir(exist_ok=True)
+    with (
+        (registry / ".lock").open("a") as lock,
+        tempfile.TemporaryDirectory(prefix=".montaje-", dir=delivery) as temp,
+    ):
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        history = load_history(root)
+        meta = read_json(delivery / "metadata.json")
+        feedback = delivery.parent / (delivery.name + "_AJUSTES.json")
+        if meta.get("serie") and feedback.exists():
+            meta["observaciones_visuales"] = read_json(feedback)
+        work = Path(temp)
+        voice = delivery / meta.get("audio_file", "LOCUCION_NOTICIERO_62S.mp3")
+        if voice.parent != delivery:
+            raise ValueError("La voz debe pertenecer a esta entrega")
+        if (delivery / MASTER).exists():
+            from pipeline_autonomo import synthesize_voiceover
+
+            voice = work / voice.name
+            asyncio.run(synthesize_voiceover(meta["script"], voice))
+        else:
+            for source in [
+                voice,
+                delivery / "WORD_BOUNDARIES.json",
+                delivery / "SENTENCE_BOUNDARIES.json",
+            ]:
+                if source.is_file():
+                    shutil.copy2(source, work / source.name)
+            voice = work / voice.name
+        save_json(work / "metadata.json", meta)
+        if not (work / "WORD_BOUNDARIES.json").exists():
+            from audio_generator import (
+                extract_word_boundaries_acoustic,
+                extract_word_boundaries_whisper,
+            )
+
+            audio = work / voice.name
+            if not extract_word_boundaries_whisper(audio, script=meta["script"]):
+                extract_word_boundaries_acoustic(audio, meta["script"])
+        words = read_json(work / "WORD_BOUNDARIES.json")
+        duration = probe_duration(voice)
+        meta.update(duration_seconds=duration, is_monetizable=duration >= 60.1)
+        beats = timed_beats(meta, words, duration)
+        ids = [b["shot_id"] for b in beats]
+        original = meta.get("visual_style") == "blocky_scholar_cinema" and not any(
+            s.get("render_mode") == "flow" for s in meta.get("shots", [])
+        )
+        scenes = None
+        external = {s.get("id"): s for s in meta.get("shots", [])}
+        if (
+            original
+            or (delivery / MASTER).exists()
+            or len(set(ids)) != len(ids)
+            or strategy_conflicts(
+                [describe(external.get(sid, {})) for sid in ids], history
+            )
+        ):
+            if meta.get("serie"):
+                from miga import render
+            else:
+                from original_scene_renderer import render
+
+            authored = delivery / PLAN
+            if authored.exists() and not feedback.exists() and not (delivery / MASTER).exists():
+                scenes = read_json(authored)
+                conflicts = strategy_conflicts(
+                    [s["strategy"] for s in scenes],
+                    history,
+                    meta.get("visual_treatment", ""),
+                )
+                if conflicts:
+                    raise ValueError(
+                        f"El desglose propuesto repite estrategias: {conflicts}"
+                    )
+            else:
+                scenes = design_scenes(meta, history, delivery / ".diseno_en_curso.json") if meta.get("serie") else design_scenes(meta, history)
+            if not scenes or len(scenes) != len(beats):
+                raise ValueError("Cada corte necesita una escena propia.")
+            for scene in scenes:
+                validate_scene(scene)
+            check_strategies(scenes, history)
+            if meta.get("serie") and not (delivery / MASTER).exists():
+                tmp_plan = delivery / (PLAN + ".tmp")
+                save_json(tmp_plan, scenes)
+                os.replace(tmp_plan, authored)
+                save_json(delivery / "metadata.json", meta)
+            with tempfile.TemporaryDirectory(dir=work) as assets:
+                scratch = Path(assets)
+                captions = scratch / "subtitles.ass"
+                mixed = scratch / "mixed.m4a"
+                generate_kinetic_ass(
+                    meta["script"],
+                    duration,
+                    captions,
+                    meta.get("source", ""),
+                    voice,
+                    work / "SENTENCE_BOUNDARIES.json",
+                    work / "WORD_BOUNDARIES.json",
+                )
+                synthesize_broadcast_audio_master(
+                    voice, duration, [], mixed, genre=meta["genre"]
+                )
+                render(
+                    scenes,
+                    [round(b["start_sec"] * 24) for b in beats],
+                    duration,
+                    mixed,
+                    captions,
+                    work / MASTER,
+                    work / "PORTADA_AI_BASE.jpg",
+                )
+                shutil.copyfile(captions, work / "SUBTITULOS_KINETIC.ass")
+            describe_episode(work, meta, scenes, beats)
+            (delivery / ".diseno_en_curso.json").unlink(missing_ok=True)
+        else:
+            # External shots belong to this package; compare their rendered pictures before delivery.
+            if (delivery / "shots").is_dir():
+                shutil.copytree(delivery / "shots", work / "shots")
+            legacy(
+                work, force_rebuild=True, clean_cache=True, render_engine=render_engine
+            )
+            meta = read_json(work / "metadata.json")
+        destination = delivery
+        if (delivery / MASTER).exists():
+            base = re.sub(r"_R[0-9]+$", "", delivery.name)
+            revision = 2
+            while (delivery.parent / f"{base}_R{revision}").exists():
+                revision += 1
+            destination = delivery.parent / f"{base}_R{revision}"
+        entry = certify(work, destination, meta, words, scenes, history)
+        if destination != delivery:
+            # Directory and master become visible together. The previous version stays playable.
+            work.rename(destination)
+            archive(root, entry)
+            return destination / MASTER
+        for file in work.iterdir():
+            if file.is_file() and file.name != MASTER:
+                os.replace(file, delivery / file.name)
+        os.replace(work / MASTER, delivery / MASTER)
+        archive(root, entry)
+        return delivery / MASTER

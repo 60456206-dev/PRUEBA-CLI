@@ -2184,6 +2184,20 @@ def assemble_final_video(
     clean_cache: bool = False,
     render_engine: str = "auto",
 ) -> Path:
+    from original_episode import assemble, VisualCorrectionRequired
+    try:
+        return assemble(delivery_dir, _assemble_legacy_video, render_engine)
+    except VisualCorrectionRequired:
+        print("[REVISIÓN] Rediseñando el montaje tras la inspección visual.", flush=True)
+    return assemble(delivery_dir, _assemble_legacy_video, render_engine)
+
+
+def _assemble_legacy_video(
+    delivery_dir: Path,
+    force_rebuild: bool,
+    clean_cache: bool,
+    render_engine: str,
+) -> Path:
     meta_file = delivery_dir / "metadata.json"
     if not meta_file.exists():
         raise FileNotFoundError(f"No existe {meta_file}")

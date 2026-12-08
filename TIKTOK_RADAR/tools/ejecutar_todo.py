@@ -145,8 +145,8 @@ def produce_single_genre(
         if shots_list and not any(s.get("render_mode") == "flow" for s in shots_list):
             needs_flow = False
             print(
-                "[FASE 2] Modo 3D WebGL Nativo (BlockyScholarStage): "
-                "0 planos Flow requeridos, pasando directo al render Remotion Master.\n"
+                "[FASE 2] Animación 3D original: "
+                "0 planos Flow requeridos, diseñando cada plano para esta entrega.\n"
             )
 
     if needs_flow:
@@ -169,12 +169,13 @@ def produce_single_genre(
 
     write_production_status({
         "state": "running",
-        "phase": "3/3 Renderizando máster 3D WebGL Remotion + mezcla -14 LUFS + QC",
+        "phase": "3/3 Renderizando planos originales, mezclando audio y verificando la entrega",
         "title": active_title,
         "delivery_dir": str(delivery_dir),
     })
     print("[FASE 3] Ejecutando Ensamblador Algorítmico NLE (Remotion + Vector HUD + Transiciones + Subtítulos Kinetic + Audio -14.0 LUFS)...")
     final_mp4 = assemble_final_video(delivery_dir)
+    delivery_dir = final_mp4.parent
     print(f"✅ VÍDEO COMPLETADO: {final_mp4}\n")
 
     qc_path = delivery_dir / "QC_AUDIT_REPORT.json"
@@ -202,8 +203,18 @@ def produce_single_genre(
     })
 
     # Notificar y enviar a WhatsApp automáticamente (Portada 9:16 + Vídeo + Hashtags) o bloquear si QC falló
+    pending = delivery_dir / "WHATSAPP_PENDIENTE"
+    if send_whatsapp and not qc_summary["failed"]:
+        pending.touch()
     attachment_sent = _dispatch_whatsapp_outcome(delivery_dir, send_whatsapp, qc_summary)
 
+    if attachment_sent:
+        pending.unlink(missing_ok=True)
+        from retencion_entregas import ROOT, rotate
+        if delivery_dir.parent.resolve() == (ROOT / "entregas").resolve():
+            rotate(ROOT, apply=True)
+    if send_whatsapp and not qc_summary["failed"] and not attachment_sent:
+        raise RuntimeError(f"El MP4 queda pendiente de envío en {delivery_dir.name}")
     write_production_status({
         "state": "completed" if not qc_summary["failed"] else "blocked_qc",
         "phase": "Completado" if not qc_summary["failed"] else f"Bloqueado por QC ({qc_summary.get('verdict')})",
