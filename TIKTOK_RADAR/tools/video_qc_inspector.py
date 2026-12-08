@@ -347,7 +347,7 @@ class VideoQCInspector:
             errors.append(f"Duración {dur}s es inferior a 60.1s. NO califica para TikTok Creator Rewards (>60s).")
             score -= 40
         elif dur > 65.0:
-            warnings.append(f"Duración {dur}s excede el rango óptimo de retención (61-63s).")
+            warnings.append(f"Duración {dur}s por encima del objetivo de montaje de 61–65 s.")
             score -= 5
 
         # Validación 4: Audio LUFS (falla si no pudo medirse)

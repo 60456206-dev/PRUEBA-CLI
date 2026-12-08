@@ -1,0 +1,95 @@
+{
+  "planos": [
+    {
+      "id": "SH01",
+      "visible": true,
+      "observacion": "Miga abre la caja articulada y revela la maqueta del cohete de forma clara y centrada."
+    },
+    {
+      "id": "SH02",
+      "visible": true,
+      "observacion": "Miga se ajusta el cierre del overol en su mesa de trabajo con el vestuario e indumentaria adecuados."
+    },
+    {
+      "id": "SH03",
+      "visible": true,
+      "observacion": "Las valvas de la vitrina se abren dejando ver el cohete suspendido libremente en el vacío."
+    },
+    {
+      "id": "SH04",
+      "visible": true,
+      "observacion": "Las tres esferas rebotan y quedan contenidas dentro de la maqueta sin salir de la estructura."
+    },
+    {
+      "id": "SH05",
+      "visible": true,
+      "observacion": "El obturador se abre y el comparador óptico confirma que la nave permanece inmóvil al no expulsar masa."
+    },
+    {
+      "id": "SH06",
+      "visible": true,
+      "observacion": "La liberación de la esfera hace que la cápsula se desplace en dirección opuesta respecto a los postes."
+    },
+    {
+      "id": "SH07",
+      "visible": true,
+      "observacion": "La pelota desciende hacia las manos de Miga sobre la plataforma móvil."
+    },
+    {
+      "id": "SH08",
+      "visible": true,
+      "observacion": "Al lanzar la pelota hacia la derecha, Miga y el carrito retroceden visiblemente sobre la pista."
+    },
+    {
+      "id": "SH09",
+      "visible": true,
+      "observacion": "El plano en detalle mediante la lupa muestra el contacto y la deformación de la pelota al ser empujada."
+    },
+    {
+      "id": "SH10",
+      "visible": true,
+      "observacion": "El fuelle tras el asiento se comprime al salir disparada la pelota, mostrando la fuerza de reacción sobre el lanzador."
+    },
+    {
+      "id": "SH11",
+      "visible": true,
+      "observacion": "La nave avanza en el espacio entre balizas al expulsar partículas por la parte trasera."
+    },
+    {
+      "id": "SH12",
+      "visible": true,
+      "observacion": "Las partículas adquieren movimiento dentro de la cámara en sección y se dirigen a la salida."
+    },
+    {
+      "id": "SH13",
+      "visible": true,
+      "observacion": "Los trazadores muestran el abanico de partículas saliendo de la boquilla de escape."
+    },
+    {
+      "id": "SH14",
+      "visible": true,
+      "observacion": "Los dos vectores de fuerza (acción hacia abajo en el gas, reacción hacia arriba en el cohete) son claramente visibles y explicativos."
+    },
+    {
+      "id": "SH15",
+      "visible": true,
+      "observacion": "El desplazamiento desigual de las masas y la marca del centro de masa ilustran la conservación del momento lineal."
+    },
+    {
+      "id": "SH16",
+      "visible": true,
+      "observacion": "La nave avanza sobre el limbo del planeta en el vacío del espacio."
+    },
+    {
+      "id": "SH17",
+      "visible": true,
+      "observacion": "Miga muestra la maqueta casera armada sobre la mesa lista para replicar el experimento."
+    }
+  ],
+  "portada_legible": true,
+  "repeticiones": [],
+  "recomendacion": "conservar",
+  "modelo": "gemini-3.5-flash",
+  "sha256_master": "d7bf22784acb1b16e6c353894991422a73bd468df416e611cedcefcb16b6a22e",
+  "firma_editorial": "d223900c6c1695808a0080a4a0174f5add320eb002908e93f0b47bd779920ac8"
+}

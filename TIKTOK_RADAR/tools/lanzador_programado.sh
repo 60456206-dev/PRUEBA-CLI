@@ -26,6 +26,10 @@ echo "⏰ [$(date -u '+%Y-%m-%d %H:%M:%S UTC')] INICIANDO PRODUCCIÓN AUTOMATIZA
 echo "======================================================================" >> "$LOG_FILE"
 
 cd "$WORKSPACE_DIR"
-python3 -u tools/ejecutar_todo.py --genre "$GENRE" --rank "$RANK" >> "$LOG_FILE" 2>&1
-
-echo "✅ [$(date -u '+%Y-%m-%d %H:%M:%S UTC')] FINALIZADA ENTREGA: $LABEL" >> "$LOG_FILE"
+if python3 -u tools/ejecutar_todo.py --genre "$GENRE" --rank "$RANK" --wait-for-lock >> "$LOG_FILE" 2>&1; then
+    echo "✅ [$(date -u '+%Y-%m-%d %H:%M:%S UTC')] FINALIZADA ENTREGA: $LABEL" >> "$LOG_FILE"
+else
+    result=$?
+    echo "❌ [$(date -u '+%Y-%m-%d %H:%M:%S UTC')] FALLÓ EL TURNO: $LABEL (código $result)" >> "$LOG_FILE"
+    exit "$result"
+fi

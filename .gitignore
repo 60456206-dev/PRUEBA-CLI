@@ -5,3 +5,5 @@ TIKTOK_RADAR/audio_assets/
 **/node_modules/
 **/_build_nle/
 .remotion/
+**/.remotion_bundle/versions/
+TIKTOK_RADAR/historial_visual/.lock

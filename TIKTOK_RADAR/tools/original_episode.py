@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -29,6 +30,18 @@ from visual_originality import (
 
 class VisualCorrectionRequired(ValueError):
     pass
+
+
+@contextmanager
+def assembly_workspace(delivery, registry):
+    with (registry / ".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        abandoned = [p for p in delivery.glob(".montaje-????????") if p.is_dir() and not p.is_symlink()]
+        with tempfile.TemporaryDirectory(prefix=".montaje-", dir=delivery) as temp:
+            yield Path(temp)
+        # Solo retirar los restos de un montaje interrumpido después de certificar su sustituto.
+        for folder in abandoned:
+            shutil.rmtree(folder)
 
 
 def make_cover(directory, meta):
@@ -195,21 +208,16 @@ def assemble(delivery, legacy, render_engine):
     delivery = delivery.resolve()
     registry = root / "historial_visual"
     registry.mkdir(exist_ok=True)
-    with (
-        (registry / ".lock").open("a") as lock,
-        tempfile.TemporaryDirectory(prefix=".montaje-", dir=delivery) as temp,
-    ):
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    with assembly_workspace(delivery, registry) as work:
         history = load_history(root)
         meta = read_json(delivery / "metadata.json")
         feedback = delivery.parent / (delivery.name + "_AJUSTES.json")
         if meta.get("serie") and feedback.exists():
             meta["observaciones_visuales"] = read_json(feedback)
-        work = Path(temp)
         voice = delivery / meta.get("audio_file", "LOCUCION_NOTICIERO_62S.mp3")
         if voice.parent != delivery:
             raise ValueError("La voz debe pertenecer a esta entrega")
-        if (delivery / MASTER).exists():
+        if (delivery / MASTER).exists() and not (meta.get("serie") and feedback.is_file()):
             from pipeline_autonomo import synthesize_voiceover
 
             voice = work / voice.name
@@ -243,6 +251,7 @@ def assemble(delivery, legacy, render_engine):
         )
         scenes = None
         external = {s.get("id"): s for s in meta.get("shots", [])}
+        render_options = {}
         if (
             original
             or (delivery / MASTER).exists()
@@ -253,6 +262,7 @@ def assemble(delivery, legacy, render_engine):
         ):
             if meta.get("serie"):
                 from miga import render
+                render_options["cache"] = delivery / ".render_miga"
             else:
                 from original_scene_renderer import render
 
@@ -304,6 +314,7 @@ def assemble(delivery, legacy, render_engine):
                     captions,
                     work / MASTER,
                     work / "PORTADA_AI_BASE.jpg",
+                    **render_options,
                 )
                 shutil.copyfile(captions, work / "SUBTITULOS_KINETIC.ass")
             describe_episode(work, meta, scenes, beats)
@@ -325,13 +336,17 @@ def assemble(delivery, legacy, render_engine):
             destination = delivery.parent / f"{base}_R{revision}"
         entry = certify(work, destination, meta, words, scenes, history)
         if destination != delivery:
+            research = delivery / "INVESTIGACION.md"
+            if research.is_file():
+                shutil.copy2(research, work / research.name)
             # Directory and master become visible together. The previous version stays playable.
             work.rename(destination)
-            archive(root, entry)
-            return destination / MASTER
-        for file in work.iterdir():
-            if file.is_file() and file.name != MASTER:
-                os.replace(file, delivery / file.name)
-        os.replace(work / MASTER, delivery / MASTER)
+        else:
+            for file in work.iterdir():
+                if file.is_file() and file.name != MASTER:
+                    os.replace(file, delivery / file.name)
+            os.replace(work / MASTER, delivery / MASTER)
         archive(root, entry)
-        return delivery / MASTER
+        if render_options:
+            shutil.rmtree(render_options["cache"])
+        return destination / MASTER

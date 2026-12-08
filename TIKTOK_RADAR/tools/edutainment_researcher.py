@@ -483,10 +483,21 @@ def load_used_topics(
             pass
 
     if ed.exists() and ed.is_dir():
+        # Tras la rotación, una entrega terminada conserva su huella y sus metadatos.
+        archived = set()
+        for path in (ed.parent / "historial_visual").glob("*.json"):
+            try:
+                entry = json.loads(path.read_text(encoding="utf-8"))
+                if isinstance(entry, dict) and entry.get("sha256") == path.stem and entry.get("shots"):
+                    archived.add(str(entry.get("episode", "")))
+            except (OSError, ValueError):
+                continue
         for child in ed.iterdir():
             meta_p = child / "metadata.json"
             final_mp4 = child / "NOTICIERO_FINAL_62S.mp4"
-            if meta_p.exists() and final_mp4.exists() and final_mp4.stat().st_size > 100_000:
+            if meta_p.exists() and (
+                child.name in archived or (final_mp4.is_file() and final_mp4.stat().st_size > 100_000)
+            ):
                 try:
                     m = json.loads(meta_p.read_text(encoding="utf-8"))
                     if m.get("topic_id"):

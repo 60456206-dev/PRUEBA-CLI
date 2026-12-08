@@ -88,8 +88,10 @@ class TestScriptRetries(unittest.TestCase):
             argv = ["ejecutar_todo.py"] + ([] if notify else ["--no-whatsapp"])
             with mock.patch.object(sys, "argv", argv), \
                  mock.patch.object(ejecutar_todo, "_run_production", side_effect=error), \
+                 mock.patch.object(ejecutar_todo, "write_production_status") as status, \
                  mock.patch.object(whatsapp_monitor, "send_whatsapp") as send, self.assertRaises(type(error)):
                 ejecutar_todo.main()
+            self.assertEqual(status.call_args.args[0]["state"], "failed")
             self.assertEqual(send.call_count, int(notify))
             if notify:
                 self.assertIn("Guion pendiente", send.call_args.args[0])
@@ -402,6 +404,31 @@ class TestVideoQCAndCover(unittest.TestCase):
 
 
 class TestEjecutarTodoQCGuard(unittest.TestCase):
+    def test_scheduled_turn_exits_with_qc_block_and_a_single_alert(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "QC_AUDIT_REPORT.json").write_text(json.dumps({
+                "verdict": "FAIL", "score": 55, "errors": ["audio_clipping"],
+            }))
+            master = folder / "NOTICIERO_FINAL_62S.mp4"
+            for notify in (True, False):
+                args = ["radar", "--genre", "SLOT_1", "--wait-for-lock", "--skip-flow"]
+                if not notify:
+                    args.append("--no-whatsapp")
+                with self.subTest(notify=notify), mock.patch.object(sys, "argv", args), \
+                     mock.patch.object(ejecutar_todo, "acquire_production_lock"), \
+                     mock.patch.object(ejecutar_todo, "run_pipeline", return_value=folder), \
+                     mock.patch.object(ejecutar_todo, "assemble_final_video", return_value=master), \
+                     mock.patch.object(ejecutar_todo, "write_production_status") as status, \
+                     mock.patch.object(whatsapp_monitor, "send_whatsapp") as alert, \
+                     mock.patch.object(whatsapp_monitor, "send_whatsapp_delivery") as send:
+                    with self.assertRaisesRegex(ejecutar_todo.QualityControlError, "audio_clipping"):
+                        ejecutar_todo.main()
+                    self.assertEqual(status.call_args.args[0]["state"], "blocked_qc")
+                    self.assertEqual(alert.call_count, int(notify))
+                    send.assert_not_called()
+                    self.assertFalse((folder / "WHATSAPP_PENDIENTE").exists())
+
     def test_qc_schema_and_fail_blocks_delivery(self):
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp)
@@ -1889,6 +1916,8 @@ class TestAutonomousResilienceAndSelfHealing(unittest.TestCase):
             self.assertEqual(meta["topic_id"], "cand_1")
 
     def test_send_whatsapp_delivery_retries_and_distinguishes_attachment_from_text_fallback(self):
+        from visual_originality import MASTER, digest
+
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp)
             (d / "PORTADA_TIKTOK_916.jpg").write_bytes(b"jpg")
@@ -1898,10 +1927,21 @@ class TestAutonomousResilienceAndSelfHealing(unittest.TestCase):
                 encoding="utf-8",
             )
 
+            receipt = {"success": True, "deliveryDir": str(d.resolve()), "messageId": "mp4-prueba",
+                       "ack": 1, "sha256_master": digest(d / MASTER)}
+
             class OkResp:
                 status = 200
+                def __init__(self, payload=receipt): self.payload = payload
+                def read(self): return json.dumps(self.payload).encode()
                 def __enter__(self): return self
                 def __exit__(self, *a): return False
+
+            for changes in ({"ack": 0}, {"ack": True}, {"sha256_master": "otro"},
+                            {"messageId": ""}, {"deliveryDir": "/otro"}, {"success": False}):
+                with self.subTest(changes=changes), mock.patch("urllib.request.urlopen", return_value=OkResp({**receipt, **changes})):
+                    self.assertFalse(whatsapp_monitor.send_whatsapp_delivery(d, max_retries=1, send_text_fallback=False))
+                    self.assertFalse((d / "WHATSAPP_RECIBO.json").exists())
 
             # 1) Falla transitoria en intento 1, éxito en intento 2 -> True sin fallback de texto
             with mock.patch("urllib.request.urlopen", side_effect=[urllib.error.URLError("detached"), OkResp()]) as m_open, \
@@ -1910,7 +1950,26 @@ class TestAutonomousResilienceAndSelfHealing(unittest.TestCase):
             self.assertTrue(ok)
             self.assertEqual(m_open.call_count, 2)
             m_txt.assert_not_called()
+            saved = json.loads((d / "WHATSAPP_RECIBO.json").read_text())
+            self.assertEqual(saved["messageId"], receipt["messageId"])
+            self.assertEqual(saved["sha256_master"], receipt["sha256_master"])
+            self.assertNotIn("target", saved)
 
+            # Una caída entre guardar el recibo y retirar el pendiente no duplica el documento.
+            with mock.patch("urllib.request.urlopen") as http:
+                self.assertTrue(whatsapp_monitor.send_whatsapp_delivery(d))
+                http.assert_not_called()
+
+            receipt_path = d / "WHATSAPP_RECIBO.json"
+            for invalid in ("{", "null", json.dumps({**saved, "ack": True}),
+                            json.dumps({**saved, "messageId": " "}),
+                            json.dumps({**saved, "sha256_master": "otro-video"})):
+                receipt_path.write_text(invalid)
+                with self.subTest(invalid=invalid), mock.patch("urllib.request.urlopen", return_value=OkResp()) as http:
+                    self.assertTrue(whatsapp_monitor.send_whatsapp_delivery(d, max_retries=1))
+                    http.assert_called_once()
+
+            receipt_path.unlink()
             # 2) Fallo total en /send-delivery -> envía aviso honesto pero retorna False y monitor reintenta luego
             state = {"active_dir": None, "reported_shots": set(), "reported_final": False}
             with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("down")), \
@@ -1939,6 +1998,25 @@ class TestAutonomousResilienceAndSelfHealing(unittest.TestCase):
                 with self.assertRaises(ejecutar_todo.ProductionBusyError):
                     with ejecutar_todo.acquire_production_lock(lock_path=lock_p, enabled=True):
                         pass
+
+    def test_scheduled_turn_waits_for_an_active_operation(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+
+        with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(max_workers=1) as pool:
+            lock = Path(tmp) / "produccion.lock"
+            waiting = Event()
+
+            def scheduled_turn():
+                with ejecutar_todo.acquire_production_lock(lock, wait=True):
+                    return "iniciado"
+
+            with mock.patch("builtins.print", side_effect=lambda *args, **kwargs: waiting.set()):
+                with ejecutar_todo.acquire_production_lock(lock):
+                    turn = pool.submit(scheduled_turn)
+                    self.assertTrue(waiting.wait(timeout=5))
+                    self.assertFalse(turn.done())
+                self.assertEqual(turn.result(timeout=5), "iniciado")
 
 
 if __name__ == "__main__":

@@ -82,18 +82,26 @@ async function ensureCachedBundle() {
     }
   }
 
-  fs.rmSync(BUNDLE_OUT, { recursive: true, force: true });
-  fs.mkdirSync(BUNDLE_ROOT, { recursive: true });
-  const serveUrl = await bundle({
-    entryPoint: path.join(SRC_DIR, "index.ts"),
-    outDir: BUNDLE_OUT,
-    publicDir: fs.existsSync(PUBLIC_DIR) ? PUBLIC_DIR : undefined,
-  });
-  fs.writeFileSync(
-    MANIFEST_PATH,
-    JSON.stringify({ hash: sourceHash, updatedAt: new Date().toISOString() }, null, 2)
-  );
-  return { serveUrl, reused: false };
+  // El reproductor de cada trabajo conserva la misma URL durante todos sus planos.
+  const versions = path.join(BUNDLE_ROOT, "versions");
+  const release = path.join(versions, sourceHash);
+  if (fs.existsSync(path.join(release, "index.html"))) return {serveUrl:release, reused:true};
+  fs.mkdirSync(versions, {recursive:true});
+  const staging = fs.mkdtempSync(path.join(versions,".build-"));
+  try {
+    await bundle({
+      entryPoint: path.join(SRC_DIR,"index.ts"), outDir:staging,
+      publicDir: fs.existsSync(PUBLIC_DIR) ? PUBLIC_DIR : undefined,
+    });
+    try {
+      fs.renameSync(staging,release);
+    } catch (err) {
+      if (!["EEXIST","ENOTEMPTY"].includes(err.code) || !fs.existsSync(path.join(release,"index.html"))) throw err;
+    }
+    return {serveUrl:release, reused:false};
+  } finally {
+    fs.rmSync(staging,{recursive:true,force:true});
+  }
 }
 
 /**
@@ -249,9 +257,17 @@ async function main() {
         mediaBaseUrl
       );
       const isStill = job.kind === "still";
+      const renderTimeout = compId === "SerieMiga" ? {timeoutInMilliseconds:180000} : {};
+      let shaderError;
+      const onBrowserLog = ({text}) => {
+        if (compId === "SerieMiga" && /THREE.WebGLProgram: Shader Error|VALIDATE_STATUS false|WebGL: CONTEXT_LOST/i.test(text)) {
+          shaderError = text;
+        }
+      };
 
       fs.mkdirSync(path.dirname(outPath), { recursive: true });
       const composition = await selectComposition({
+        ...renderTimeout,
         serveUrl,
         id: compId,
         inputProps,
@@ -269,6 +285,7 @@ async function main() {
           Math.min((composition.durationInFrames || 1) - 1, Number(job.frame ?? 0))
         );
         await renderStill({
+          ...renderTimeout,
           composition,
           serveUrl,
           output: outPath,
@@ -278,6 +295,7 @@ async function main() {
           chromiumOptions,
           imageFormat,
           ...(imageFormat === "jpeg" ? { jpegQuality } : {}),
+          onBrowserLog,
           overwrite: true,
           logLevel: "error",
         });
@@ -292,6 +310,7 @@ async function main() {
         const jpegQuality = Number(job.jpegQuality ?? 92);
 
         await renderMedia({
+          ...renderTimeout,
           composition,
           serveUrl,
           codec,
@@ -306,11 +325,13 @@ async function main() {
             ? { pixelFormat: "yuva420p" }
             : { pixelFormat: "yuv420p" }),
           ...(crf !== undefined ? { crf } : {}),
+          onBrowserLog,
           overwrite: true,
           logLevel: "error",
         });
       }
 
+      if (shaderError) throw new Error(shaderError);
       const kb = (fs.statSync(outPath).size / 1024).toFixed(1);
       console.log(
         `[REMOTION-BATCH] ✅ ${path.basename(outPath)} (${compId}${isStill ? " STILL" : ""}, ${kb} KB)`

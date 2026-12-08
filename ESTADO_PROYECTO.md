@@ -2,13 +2,36 @@
 
 Actualizado: 2026-12-08.
 
+## TikTok Radar · Cohete V4 entregado y turnos verificados en AWS
+
+- V4 generada y revisada en `entregas/2026-12-08_EDU_INGENIERIA_MENTE_V4/`. Los 25 archivos del paquete coinciden en las dos copias locales y AWS. WhatsApp confirmó el documento a las 04:29 UTC del 8 de diciembre (acuse 1, SHA-256 `533c71dd2e4c…`). Pendientes la aceptación del usuario y la publicación.
+- Revisadas la portada, tres muestras de cada uno de los 17 planos y cuatro pares V3/V4. La pelota naranja se distingue durante el retroceso y las flechas caben completas. La luz lateral marca más la sombra sobre la cara de Miga. V4 conserva el montaje, el audio y los subtítulos de V3. El máster decodifica completo a 1080×1920 y 24 fps, con −14,1 LUFS. QC 95/100 por sus 66,58 s. Comparado con los otros 20 másteres. Recomendación editorial de conservar V4. Se retiraron los temporales del montaje.
+- Un bloqueo de calidad detiene el turno con código de error, queda visible en `!fallas` y el lanzador registra el turno fallido. El reintento automático comprueba el recibo guardado contra el MP4 antes de contactar al bot. En las tres copias pasaron 82 pruebas de Python y 13 del bot. En AWS se comprobó el recibo real de V4 por esta ruta, la sesión del bot y la consulta a Scholar.
+- Cron está activo y coincide con la configuración del repositorio. El primer envío de cada nuevo turno sigue pendiente de observación. Próximos arranques el 8 de diciembre a las 16:30 (paradojas) y 19:00 (ingeniería), hora de Perú.
+
+**Al cambiar de cuenta**, el proyecto de producción es el repositorio GitHub `TIKTOK-NEWS`, rama `main`. En el servidor la raíz es `~/TIKTOK-NEWS`; en el repositorio de varios proyectos es `TIKTOK_RADAR/`. Leer primero este apartado y después `SERIE_EDUCATIVA.md` en la raíz de TikTok News.
+
+Para comprobar un turno en AWS, consultar `~/produccion_radar.log` y cotejar el SHA-256 del MP4 con `WHATSAPP_RECIBO.json` en su carpeta. V4 ya dispone de recibo.
+
+Las entregas audiovisuales están en [PRUEBA-CLI · entregas](https://github.com/60456206-dev/PRUEBA-CLI/tree/main/TIKTOK_RADAR/entregas). El archivo incluye las fuentes históricas recuperadas de AWS y cinco másteres recuperados de Git y cotejados con sus huellas. El motor, el calendario, el estado y el historial visual se versionan también en [TIKTOK-NEWS](https://github.com/60456206-dev/TIKTOK-NEWS).
+
+## TikTok News · Retoma de producción del 8 de diciembre
+
+- En AWS están activos cron, el bot autenticado y la consulta de Google Scholar. Los turnos de paradojas (16:30 Perú) e ingeniería (19:00 Perú) ahora esperan si un montaje o un reintento ocupa el cerrojo. El monitor verifica la huella y el acuse del adjunto y guarda `WHATSAPP_RECIBO.json` antes de retirar el pendiente. Se probaron los cambios en la copia principal, standalone y AWS (81 pruebas Python y 13 del bot por copia).
+- Cohete V3 generado y revisado en `TIKTOK_RADAR/entregas/2026-12-08_EDU_INGENIERIA_MENTE_V3/`. Máster idéntico en las tres copias (SHA-256 `d7bf22784acb…`, 66,58 s, 1080×1920, 24 fps, −14,1 LUFS). Voz y subtítulos de V2 conservados. Los 17 planos pasaron el control local y la revisión editorial. Se revisaron 51 muestras y la portada. Comparación con 20 másteres previos sin coincidencias detectadas. QC 95/100 por exceder los 65 s.
+- WhatsApp confirmó el documento el 8 de diciembre a las 03:48 UTC (acuse 1 y SHA-256 verificado). La pelota y las ruedas se ven juntas durante el retroceso y las dos flechas caben completas sobre cuerpos distintos. Recomendación editorial de conservar V3. Aceptación del usuario, publicación y primera ejecución de los nuevos turnos diarios pendientes.
+- El desglose, el generador de la maqueta, la voz, las marcas y la huella se conservan con el episodio y en el historial. Se mantiene la dirección visual de Miga, con prioridad a la claridad del experimento y al acabado de los materiales.
+
+- Braess fue entregado como documento a las 02:53 UTC del 8 de diciembre. Verificados contenido, tamaño (10 296 269 bytes) y acuse de lectura de WhatsApp (3) para el MP4. El error del bot ocurrió después del envío. Se recuperó el recibo sin duplicar el mensaje. La lectura no implica aceptación editorial.
+
 ## TikTok Radar · Retoma al cambiar de cuenta
 
 - Proyecto activo en AWS: ubuntu@3.137.158.128, carpeta ~/TIKTOK-NEWS. Plan, decisiones y operación en [SERIE_EDUCATIVA.md](TIKTOK_RADAR/SERIE_EDUCATIVA.md).
 - Google Scholar vía SerpApi verificado a las 02:20 UTC. Tres artículos con enlaces para Braess y tres para propulsión. La clave es privada y se conserva en AWS. Para verificar desde esa máquina, ejecutar `python3 ~/TIKTOK-NEWS/tools/conectar_scholar.py`.
 - Cron y WhatsApp activos. Los turnos de paradojas e ingeniería arrancan a las 16:30 y 19:00 de Perú. Ventanas propuestas para publicar a las 18:00 y 20:30. Reintento de adjuntos pendientes cada 15 minutos. Rotación aplicada en AWS (2421,8 MiB retirados, 18 huellas preservadas).
-- Miga abre con «¡Mira esto!». Cara, mechón y pasador turquesa constantes; prenda contextual. La demostración y el encuadre se diseñan por frase. Pilotos de Braess y cohete con voz producida. El diseño automático tuvo respuestas 503/429 de Gemini. Los dos montajes en curso usan desgloses preparados para estas locuciones.
-- Antes de generar otra versión comprobar el MP4, QC_AUDIT_REPORT.json y REVISION_VISUAL.json de cada entrega. Braess se renderiza en AWS (~/radar-render-paradoja.log); cohete en TIKTOK_RADAR/entregas/2026-12-08_EDU_INGENIERIA_MENTE_V2 del espacio compartido. La primera voz del cohete quedó descartada por generalizar un límite de eficiencia. A este corte, la R6 sigue siendo el último envío confirmado. Ningún piloto aceptado ni publicado.
+- Verificado el 7 de diciembre a las 21:44 de Perú en AWS. Cron instalado, bot conectado y cero adjuntos pendientes. Se corrigió una prueba que había escrito una incidencia simulada en el estado de producción. Verificada en el servidor sin alterar ese estado. El primer envío de los nuevos turnos diarios sigue pendiente de comprobación.
+- Ambos pilotos están generados y revisados. Braess, en `2026-12-08_EDU_ESPACIO_PARADOJAS`, dura 68,19 s (SHA-256 `788b1934944b…`). Se recomienda conservar la secuencia de rutas y atasco. El encuadre del chaleco corta el pelo de Miga. Cohete, en `2026-12-08_EDU_INGENIERIA_MENTE_V2`, dura 66,58 s (`4ca0494337f3…`). Se recomienda ajustar el lanzamiento del carrito y las flechas de acción y reacción antes de publicar. Ambos obtuvieron 95/100 por superar los 65 s. El documento de Braess se confirmó después de este corte. Los pilotos esperan aceptación del usuario.
+- El render de Miga reanuda por plano y retira los temporales al certificar la entrega. El selector recuerda los temas ya rotados. La revisión que compara encuadre y acción detectó las flechas cortadas del cohete y pidió ajustar SH14. La ficha añade SH08. El bot comprueba la revisión antes de entregar. Una corrección visual reutiliza la locución, sus marcas y la investigación. Las tres copias pasaron 77 pruebas Python y 12 del bot. El código, las fuentes y los másteres coinciden con AWS.
 
 ## TikTok Radar · Sacudida al dormirse, R6
 

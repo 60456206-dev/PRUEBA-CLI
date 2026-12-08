@@ -240,6 +240,9 @@ def validate_scene(scene):
         or not 15 <= cam.get("fov", 36) <= 80
     ):
         raise ValueError("Cámara fuera de rango")
+    from miga import CAMERA_MOVES, MATERIALS
+    if cam.get("move", "locked") not in CAMERA_MOVES:
+        raise ValueError("Movimiento de cámara desconocido")
     transforms(cam, ("pos", "at"))
     for t in (cam, *cam.get("keys", [])):
         sight = np.subtract(t.get("pos", cam["pos"]), t.get("at", cam["at"]))
@@ -253,6 +256,15 @@ def validate_scene(scene):
         if not isinstance(nodes, list) or depth > 8:
             raise ValueError("Árbol de escena inválido")
         for n in nodes:
+            if n.get("material", "paint") not in MATERIALS or not isinstance(n.get("focus", False), bool):
+                raise ValueError("Material o sujeto de encuadre inválido")
+            if "proof" in n and (not isinstance(n["proof"],str) or not n["proof"].strip()):
+                raise ValueError("La evidencia del plano necesita un nombre")
+            if "visibleDuring" in n:
+                times = n["visibleDuring"]
+                if (not isinstance(times,list) or len(times)!=2 or any(type(t) not in (int,float) for t in times)
+                        or not 0 <= times[0] < times[1] <= 1):
+                    raise ValueError("Intervalo de visibilidad inválido")
             count += 1
             if count > 220:
                 raise ValueError("Demasiados objetos por plano")
@@ -391,6 +403,8 @@ unidades, que mantenga el sujeto dentro. Sin texto, URLs ni medios externos. Col
             scene = author_scene(spec) if meta.get("serie") else _call_gemini_json(spec, timeout_sec=75) or {}
             scene["strategy"] = name
             try:
+                if meta.get("serie") and not any(n.get("focus") or n.get("proof") for n in scene.get("nodes",[])):
+                    raise ValueError("Marca con focus=true el objeto que explica la frase o nombra en proof su parte indispensable.")
                 if needs_host:
                     from miga import place_host
                     place_host(scene, meta["npc_suit"])

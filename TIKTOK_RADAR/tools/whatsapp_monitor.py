@@ -15,6 +15,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -115,6 +116,15 @@ def read_qc_summary(qc_path: Path) -> dict:
     }
 
 
+def _confirms_document(receipt: object, master_hash: str) -> bool:
+    return (
+        isinstance(receipt, dict)
+        and receipt.get("sha256_master") == master_hash
+        and isinstance(receipt.get("messageId"), str) and bool(receipt["messageId"].strip())
+        and type(receipt.get("ack")) is int and receipt["ack"] >= 1
+    )
+
+
 def send_whatsapp_delivery(
     delivery_dir: Path,
     max_retries: int = 3,
@@ -129,6 +139,20 @@ def send_whatsapp_delivery(
     """
     if read_qc_summary(delivery_dir / "QC_AUDIT_REPORT.json")["failed"]:
         return False
+    from visual_originality import MASTER, digest
+
+    master = delivery_dir / MASTER
+    if not master.is_file():
+        return False
+    master_hash = digest(master)
+    receipt_path = delivery_dir / "WHATSAPP_RECIBO.json"
+    try:
+        saved = json.loads(receipt_path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        saved = None
+    if _confirms_document(saved, master_hash):
+        return True
+
     # 1. Asegurar que portada y hashtags existen
     cover_jpg = delivery_dir / "PORTADA_TIKTOK_916.jpg"
     if not cover_jpg.exists():
@@ -139,7 +163,7 @@ def send_whatsapp_delivery(
             print(f"[MONITOR] Error generando portada: {e}")
 
     # 2. Intentar envío automático por el bot propio (puerto 5050) con reintentos ante fallos transitorios
-    payload = {"deliveryDir": str(Path(delivery_dir).resolve())}
+    payload = {"deliveryDir": str(delivery_dir.resolve())}
     data = json.dumps(payload).encode("utf-8")
     attempts = max(1, int(max_retries))
     for attempt in range(1, attempts + 1):
@@ -151,9 +175,25 @@ def send_whatsapp_delivery(
             )
             with urllib.request.urlopen(req, timeout=300) as resp:
                 status_code = getattr(resp, "status", 200)
-                if status_code == 200:
-                    print(f"[MONITOR] ✅ Paquete de entrega enviado a WhatsApp: {delivery_dir.name}")
-                    return True
+                receipt = json.load(resp)
+                if (status_code != 200 or not _confirms_document(receipt, master_hash)
+                        or receipt.get("success") is not True
+                        or receipt.get("deliveryDir") != payload["deliveryDir"]):
+                    raise ValueError("El bot aún no confirma este documento MP4.")
+                # El recibo acompaña al vídeo incluso después de que cron retire el pendiente.
+                record = {key: receipt[key] for key in ("sha256_master", "messageId", "ack")}
+                record["comprobado_utc"] = datetime.now(timezone.utc).isoformat()
+                out = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=delivery_dir, delete=False)
+                receipt_tmp = Path(out.name)
+                try:
+                    with out:
+                        json.dump(record, out, indent=2)
+                        out.write("\n")
+                    receipt_tmp.replace(receipt_path)
+                finally:
+                    receipt_tmp.unlink(missing_ok=True)
+                print(f"[MONITOR] ✅ Documento MP4 confirmado por WhatsApp: {delivery_dir.name}")
+                return True
         except urllib.error.HTTPError as exc:
             print(f"[MONITOR] Aviso HTTP {exc.code} en /send-delivery (intento {attempt}/{attempts}): {exc}")
             if exc.code in (400, 404):

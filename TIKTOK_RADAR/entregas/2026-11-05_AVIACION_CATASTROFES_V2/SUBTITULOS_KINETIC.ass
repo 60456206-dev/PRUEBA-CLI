@@ -1,0 +1,60 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: CapCutBouncing,DejaVu Sans,74,&H00FFFFFF,&H0000EAFF,&H00000000,&H90000000,-1,0,0,0,100,100,1.2,0,1,5.5,2.5,2,80,80,440,1
+Style: HookPill,DejaVu Sans,30,&H00FFFFFF,&H00FFFFFF,&H001818D8,&H00000000,-1,0,0,0,100,100,1.8,0,3,7.0,0.0,8,60,60,150,1
+Style: HookSource,DejaVu Sans,26,&H0000EAFF,&H0000EAFF,&H00000000,&HA0000000,-1,0,0,0,100,100,1.2,0,1,3.5,1.5,8,60,60,225,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 2,0:00:00.00,0:00:03.00,HookPill,,0,0,0,,{\fad(120,300)}🔴 ÚLTIMA HORA
+Dialogue: 2,0:00:00.00,0:00:03.00,HookSource,,0,0,0,,{\fad(120,300)}REPORTE OFICIAL · AEROTIME GLOBAL AVIATION
+Dialogue: 1,0:00:00.10,0:00:01.38,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}EL {\c&H0000EAFF&}ESPACIO{\c&H00FFFFFF&} AÉREO
+Dialogue: 1,0:00:01.38,0:00:02.51,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}EUROPEO{\c&H00FFFFFF&} ES UNA
+Dialogue: 1,0:00:02.51,0:00:03.47,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}DE LAS {\c&H0000EAFF&}REDES{\c&H00FFFFFF&}
+Dialogue: 1,0:00:03.47,0:00:04.67,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}MÁS {\c&H0000EAFF&}VIGILADAS{\c&H00FFFFFF&} Y
+Dialogue: 1,0:00:04.67,0:00:06.28,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}SEGURAS{\c&H00FFFFFF&} DEL PLANETA,
+Dialogue: 1,0:00:06.28,0:00:08.04,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}UN SISTEMA {\c&H0000EAFF&}MILIMÉTRICO{\c&H00FFFFFF&}
+Dialogue: 1,0:00:08.04,0:00:09.49,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}DONDE CADA {\c&H0000EAFF&}SEGUNDO{\c&H00FFFFFF&}
+Dialogue: 1,0:00:09.49,0:00:10.29,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}EN EL AIRE
+Dialogue: 1,0:00:10.29,0:00:11.74,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}CUENTA Y {\c&H0000EAFF&}CUALQUIER{\c&H00FFFFFF&}
+Dialogue: 1,0:00:11.74,0:00:12.94,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}MÍNIMO{\c&H00FFFFFF&} ERROR SE
+Dialogue: 1,0:00:12.94,0:00:14.14,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}PAGA CON {\c&H0000EAFF&}VIDAS.{\c&H00FFFFFF&}
+Dialogue: 1,0:00:14.14,0:00:15.43,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}PERO ESE {\c&H0000EAFF&}SISTEMA{\c&H00FFFFFF&}
+Dialogue: 1,0:00:15.43,0:00:16.79,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}COLAPSÓ{\c&H00FFFFFF&} DE GOLPE.
+Dialogue: 1,0:00:16.79,0:00:19.04,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}DIECISÉIS VUELOS {\c&H0000EAFF&}COMERCIALES{\c&H00FFFFFF&}
+Dialogue: 1,0:00:19.04,0:00:20.32,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}QUE {\c&H0000EAFF&}SURCABAN{\c&H00FFFFFF&} LOS
+Dialogue: 1,0:00:20.32,0:00:21.61,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}CIELOS DE {\c&H00FFFF00&}EUROPA{\c&H00FFFFFF&}
+Dialogue: 1,0:00:21.61,0:00:24.42,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}RECIBIERON {\c&H0000EAFF&}SIMULTÁNEAMENTE{\c&H00FFFFFF&} AMENAZAS
+Dialogue: 1,0:00:24.42,0:00:25.62,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}DE BOMBA {\c&H0000EAFF&}REALES{\c&H00FFFFFF&}
+Dialogue: 1,0:00:25.62,0:00:26.82,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}Y {\c&H0000EAFF&}COORDINADAS.{\c&H00FFFFFF&}
+Dialogue: 1,0:00:26.82,0:00:28.43,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}LA {\c&H0000EAFF&}RESPUESTA{\c&H00FFFFFF&} MILITAR
+Dialogue: 1,0:00:28.43,0:00:29.63,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}FUE {\c&H0000EAFF&}INMEDIATA{\c&H00FFFFFF&} Y
+Dialogue: 1,0:00:29.63,0:00:31.56,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}ATERRADORA.{\c&H00FFFFFF&} VARIOS CAZAS
+Dialogue: 1,0:00:31.56,0:00:33.24,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}DE COMBATE {\c&H0000EAFF&}DESPEGARON{\c&H00FFFFFF&}
+Dialogue: 1,0:00:33.24,0:00:34.29,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}DE {\c&H0000EAFF&}URGENCIA{\c&H00FFFFFF&} A
+Dialogue: 1,0:00:34.29,0:00:36.37,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}VELOCIDAD {\c&H0000EAFF&}SUPERSÓNICA{\c&H00FFFFFF&} PARA
+Dialogue: 1,0:00:36.37,0:00:37.74,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}INTERCEPTAR{\c&H00FFFFFF&} A LOS
+Dialogue: 1,0:00:37.74,0:00:39.34,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}AVIONES {\c&H0000EAFF&}AMENAZADOS{\c&H00FFFFFF&} Y
+Dialogue: 1,0:00:39.34,0:00:41.35,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}ESCOLTARLOS DE {\c&H0000EAFF&}EMERGENCIA{\c&H00FFFFFF&}
+Dialogue: 1,0:00:41.35,0:00:42.47,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}HASTA {\c&H0000EAFF&}TIERRA.{\c&H00FFFFFF&}
+Dialogue: 1,0:00:42.47,0:00:43.43,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}EL {\c&H0000EAFF&}PÁNICO{\c&H00FFFFFF&} SE
+Dialogue: 1,0:00:43.43,0:00:44.56,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}APODERÓ{\c&H00FFFFFF&} DE LOS
+Dialogue: 1,0:00:44.56,0:00:46.24,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}PASAJEROS{\c&H00FFFFFF&} MIENTRAS EL
+Dialogue: 1,0:00:46.24,0:00:48.25,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}CONTINENTE{\c&H00FFFFFF&} ENTERO QUEDABA
+Dialogue: 1,0:00:48.25,0:00:49.61,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}EN {\c&H0000EAFF&}MÁXIMA{\c&H00FFFFFF&} ALERTA.
+Dialogue: 1,0:00:49.61,0:00:50.90,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}¿ESTAMOS{\c&H00FFFFFF&} ANTE EL
+Dialogue: 1,0:00:50.90,0:00:52.10,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}PRELUDIO{\c&H00FFFFFF&} DE UNA
+Dialogue: 1,0:00:52.10,0:00:53.63,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}NUEVA Y {\c&H0000EAFF&}SOFISTICADA{\c&H00FFFFFF&}
+Dialogue: 1,0:00:53.63,0:00:55.31,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}AMENAZA{\c&H00FFFFFF&} GLOBAL CONTRA
+Dialogue: 1,0:00:55.31,0:00:56.76,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}LA {\c&H00FFFF00&}AVIACIÓN{\c&H00FFFFFF&} CIVIL,
+Dialogue: 1,0:00:56.76,0:00:57.48,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}O FUE UNA
+Dialogue: 1,0:00:57.48,0:00:58.92,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}PRUEBA{\c&H00FFFFFF&} MASIVA PARA
+Dialogue: 1,0:00:58.92,0:01:01.01,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}VULNERAR{\c&H00FFFFFF&} NUESTRAS DEFENSAS
+Dialogue: 1,0:01:01.01,0:01:01.73,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}AÉREAS?{\c&H00FFFFFF&}

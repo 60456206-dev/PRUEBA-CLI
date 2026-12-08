@@ -35,8 +35,12 @@ class ProductionBusyError(RuntimeError):
     """Ya existe un proceso maestro de producción en ejecución."""
 
 
+class QualityControlError(RuntimeError):
+    """El máster quedó bloqueado por la auditoría de calidad."""
+
+
 @contextmanager
-def acquire_production_lock(lock_path: Path = LOCK_FILE, enabled: bool = True) -> Iterator[None]:
+def acquire_production_lock(lock_path: Path = LOCK_FILE, enabled: bool = True, *, wait: bool = False) -> Iterator[None]:
     """Garantiza exclusión mutua real entre ejecuciones concurrentes de CLI/WhatsApp/Cron."""
     if not enabled:
         yield
@@ -47,7 +51,10 @@ def acquire_production_lock(lock_path: Path = LOCK_FILE, enabled: bool = True) -
         try:
             fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as exc:
-            raise ProductionBusyError("Ya hay una producción activa ejecutándose en este servidor.") from exc
+            if not wait:
+                raise ProductionBusyError("Ya hay una producción activa ejecutándose en este servidor.") from exc
+            print("[CRON] Turno en espera hasta que termine la operación activa.", flush=True)
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
         fh.seek(0)
         fh.truncate()
         fh.write(f"{os.getpid()} {datetime.now(timezone.utc).isoformat()}\n")
@@ -181,17 +188,27 @@ def produce_single_genre(
     qc_path = delivery_dir / "QC_AUDIT_REPORT.json"
     qc_summary = _read_qc_summary(qc_path)
     if qc_summary["failed"]:
-        print(f"⚠️ [QC] Entrega bloqueada: {qc_summary['verdict']}. Revisa {qc_path}.")
-    else:
-        print(f"✅ [QC] Auditoría final: {qc_summary['verdict']} (Score: {qc_summary['score']}/100)")
-        if not custom_dir and meta_obj.get("content_mode") == "edutainment_3d_npc":
-            register_used_topic({
-                "topic_id": meta_obj.get("topic_id") or "",
-                "title": active_title,
-                "pillar": meta_obj.get("genre") or genre_key or "E1_CIENCIA_CUERPO",
-                "source_name": meta_obj.get("source") or "",
-                "link": meta_obj.get("url") or "",
-            })
+        reason = "; ".join(str(e) for e in qc_summary["errors"][:3]) or f"Revisa {qc_path.name}"
+        write_production_status({
+            "state": "blocked_qc", "phase": "Entrega bloqueada por control de calidad",
+            "title": active_title, "delivery_dir": str(delivery_dir), "final_mp4": str(final_mp4),
+            "qc_verdict": qc_summary["verdict"], "qc_score": qc_summary["score"],
+            "whatsapp_attachment_sent": False, "last_error": reason,
+            "elapsed_sec": round(time.time() - started_ts, 1),
+            "failed_at": datetime.now(timezone.utc).isoformat(),
+        })
+        _dispatch_whatsapp_outcome(delivery_dir, send_whatsapp, qc_summary)
+        raise QualityControlError(f"{delivery_dir.name} · QC {qc_summary['verdict']} · {reason}")
+
+    print(f"✅ [QC] Auditoría final: {qc_summary['verdict']} (Score: {qc_summary['score']}/100)")
+    if not custom_dir and meta_obj.get("content_mode") == "edutainment_3d_npc":
+        register_used_topic({
+            "topic_id": meta_obj.get("topic_id") or "",
+            "title": active_title,
+            "pillar": meta_obj.get("genre") or genre_key or "E1_CIENCIA_CUERPO",
+            "source_name": meta_obj.get("source") or "",
+            "link": meta_obj.get("url") or "",
+        })
 
     write_production_status({
         "state": "running",
@@ -204,7 +221,7 @@ def produce_single_genre(
 
     # Notificar y enviar a WhatsApp automáticamente (Portada 9:16 + Vídeo + Hashtags) o bloquear si QC falló
     pending = delivery_dir / "WHATSAPP_PENDIENTE"
-    if send_whatsapp and not qc_summary["failed"]:
+    if send_whatsapp:
         pending.touch()
     attachment_sent = _dispatch_whatsapp_outcome(delivery_dir, send_whatsapp, qc_summary)
 
@@ -213,11 +230,11 @@ def produce_single_genre(
         from retencion_entregas import ROOT, rotate
         if delivery_dir.parent.resolve() == (ROOT / "entregas").resolve():
             rotate(ROOT, apply=True)
-    if send_whatsapp and not qc_summary["failed"] and not attachment_sent:
+    if send_whatsapp and not attachment_sent:
         raise RuntimeError(f"El MP4 queda pendiente de envío en {delivery_dir.name}")
     write_production_status({
-        "state": "completed" if not qc_summary["failed"] else "blocked_qc",
-        "phase": "Completado" if not qc_summary["failed"] else f"Bloqueado por QC ({qc_summary.get('verdict')})",
+        "state": "completed",
+        "phase": "Completado",
         "title": active_title,
         "delivery_dir": str(delivery_dir),
         "final_mp4": str(final_mp4),
@@ -226,7 +243,7 @@ def produce_single_genre(
         "whatsapp_attachment_sent": bool(attachment_sent),
         "elapsed_sec": round(time.time() - started_ts, 1),
         "completed_at": datetime.now(timezone.utc).isoformat(),
-        "last_error": "; ".join(str(e) for e in (qc_summary.get("errors") or [])[:3]) if qc_summary["failed"] else "",
+        "last_error": "",
     })
 
     return final_mp4
@@ -239,7 +256,9 @@ def main():
     parser.add_argument("--dir", type=str, default=None, help="Usar carpeta de entrega existente en vez de crear nueva")
     parser.add_argument("--topic", type=str, default=None, help="Tema o pregunta educativa manual (ej: '¿Qué pasa si caes en Júpiter?')")
     parser.add_argument("--editorial-notes", type=str, default=None, help="Instrucciones adicionales del usuario para el enfoque del guion")
-    parser.add_argument("--no-lock", action="store_true", help="Omitir cerrojo exclusivo de instancia única")
+    lock_mode = parser.add_mutually_exclusive_group()
+    lock_mode.add_argument("--no-lock", action="store_true", help="Omitir cerrojo exclusivo de instancia única")
+    lock_mode.add_argument("--wait-for-lock", action="store_true", help="Esperar el turno si la fábrica está ocupada")
     parser.add_argument("--mode", type=str, default="auto", choices=["auto", "edutainment_3d", "news_25d"], help="Modo de contenido")
     parser.add_argument("--genre", type=str, default=None, choices=[
         "E1_CIENCIA_CUERPO", "E2_HISTORIA_SUPERVIVENCIA",
@@ -258,6 +277,9 @@ def main():
 
     try:
         _run_production(args)
+    except QualityControlError:
+        # El bloqueo ya quedó registrado y se gestionó su aviso dentro del cerrojo.
+        raise
     except Exception as error:
         if not isinstance(error, ProductionBusyError):
             write_production_status({
@@ -283,7 +305,7 @@ def main():
 
 
 def _run_production(args):
-    with acquire_production_lock(enabled=not getattr(args, "no_lock", False)):
+    with acquire_production_lock(enabled=not getattr(args, "no_lock", False), wait=getattr(args, "wait_for_lock", False)):
         _run_production_unlocked(args)
 
 

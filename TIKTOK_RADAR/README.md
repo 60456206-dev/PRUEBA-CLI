@@ -1,5 +1,10 @@
 # TikTok Radar · Noticiero 3D de Alto Impacto
 
+## Retomar TikTok News
+
+Para continuar con otra cuenta, abre el último apartado de producción al principio de [ESTADO_PROYECTO.md](../ESTADO_PROYECTO.md) en el repositorio independiente `TIKTOK-NEWS`. En `PRUEBA-CLI`, ese archivo está un nivel por encima de esta carpeta. El estado indica la versión en curso, los controles terminados y el último envío confirmado. [SERIE_EDUCATIVA.md](SERIE_EDUCATIVA.md) recoge el funcionamiento de Miga, los horarios de Perú y el proceso de revisión.
+
+
 Sistema de producción ágil de micro-noticieros animados en formato vertical (9:16, **61–65 segundos monetizables**), combinando investigación de actualidad en fuentes oficiales y medios de referencia (como Xataka, BBC Mundo, Reuters) con recreaciones en **animación 3D estilizada** (sin hiperrealismo) y locución periodística profesional.
 
 > [!IMPORTANT]

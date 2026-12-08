@@ -1,0 +1,66 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: CapCutBouncing,DejaVu Sans,74,&H00FFFFFF,&H0000EAFF,&H00000000,&H90000000,-1,0,0,0,100,100,1.2,0,1,5.5,2.5,2,80,80,440,1
+Style: HookPill,DejaVu Sans,30,&H00FFFFFF,&H00FFFFFF,&H001818D8,&H00000000,-1,0,0,0,100,100,1.8,0,3,7.0,0.0,8,60,60,150,1
+Style: HookSource,DejaVu Sans,26,&H0000EAFF,&H0000EAFF,&H00000000,&HA0000000,-1,0,0,0,100,100,1.2,0,1,3.5,1.5,8,60,60,225,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 2,0:00:00.00,0:00:03.00,HookPill,,0,0,0,,{\fad(120,300)}🔴 ÚLTIMA HORA
+Dialogue: 2,0:00:00.00,0:00:03.00,HookSource,,0,0,0,,{\fad(120,300)}REPORTE OFICIAL · TOM'S HARDWARE
+Dialogue: 1,0:00:00.10,0:00:01.05,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}LA {\c&H0000EAFF&}BATALLA{\c&H00FFFFFF&} POR
+Dialogue: 1,0:00:01.05,0:00:02.07,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}EL {\c&H0000EAFF&}LIDERAZGO{\c&H00FFFFFF&} EN
+Dialogue: 1,0:00:02.07,0:00:03.77,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}INTELIGENCIA{\c&H00FFFFFF&} ARTIFICIAL Y
+Dialogue: 1,0:00:03.77,0:00:04.99,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}LA {\c&H0000EAFF&}ARQUITECTURA{\c&H00FFFFFF&} DE
+Dialogue: 1,0:00:04.99,0:00:06.28,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}SUPERCHIPS{\c&H00FFFFFF&} ACABA DE
+Dialogue: 1,0:00:06.28,0:00:07.09,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}DAR UN {\c&H0000EAFF&}SALTO{\c&H00FFFFFF&}
+Dialogue: 1,0:00:07.09,0:00:09.47,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}DETERMINANTE.{\c&H00FFFFFF&} REPORTES TECNOLÓGICOS
+Dialogue: 1,0:00:09.47,0:00:10.42,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}DE {\c&H0000EAFF&}ÚLTIMA{\c&H00FFFFFF&} HORA
+Dialogue: 1,0:00:10.42,0:00:11.91,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}CONTRASTADOS{\c&H00FFFFFF&} POR TOM'S
+Dialogue: 1,0:00:11.91,0:00:13.54,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}HARDWARE{\c&H00FFFFFF&} SEÑALAN AVANCES
+Dialogue: 1,0:00:13.54,0:00:14.83,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}CLAVE EN {\c&H0000EAFF&}LITOGRAFÍA{\c&H00FFFFFF&}
+Dialogue: 1,0:00:14.83,0:00:15.91,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}Y NUEVOS {\c&H0000EAFF&}MODELOS{\c&H00FFFFFF&}
+Dialogue: 1,0:00:15.91,0:00:16.93,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}DE {\c&H0000EAFF&}FRONTERA{\c&H00FFFFFF&} QUE
+Dialogue: 1,0:00:16.93,0:00:18.09,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}BUSCAN{\c&H00FFFFFF&} ROMPER LAS
+Dialogue: 1,0:00:18.09,0:00:19.44,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}BARRERAS{\c&H00FFFFFF&} ACTUALES DE
+Dialogue: 1,0:00:19.44,0:00:21.00,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}EFICIENCIA{\c&H00FFFFFF&} ENERGÉTICA Y
+Dialogue: 1,0:00:21.00,0:00:22.36,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}POTENCIA{\c&H00FFFFFF&} DE CÁLCULO.
+Dialogue: 1,0:00:22.36,0:00:23.65,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}EN LOS {\c&H0000EAFF&}LABORATORIOS{\c&H00FFFFFF&}
+Dialogue: 1,0:00:23.65,0:00:24.67,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}DE {\c&H0000EAFF&}INNOVACIÓN,{\c&H00FFFFFF&}
+Dialogue: 1,0:00:24.67,0:00:26.23,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}LOS {\c&H0000EAFF&}INGENIEROS{\c&H00FFFFFF&} ACELERAN
+Dialogue: 1,0:00:26.23,0:00:27.32,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}EL {\c&H0000EAFF&}DESPLIEGUE{\c&H00FFFFFF&} DE
+Dialogue: 1,0:00:27.32,0:00:28.47,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}SILICIO{\c&H00FFFFFF&} DE ÚLTIMA
+Dialogue: 1,0:00:28.47,0:00:29.76,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}GENERACIÓN{\c&H00FFFFFF&} CAPAZ DE
+Dialogue: 1,0:00:29.76,0:00:30.98,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}PROCESAR{\c&H00FFFFFF&} FLUJOS DE
+Dialogue: 1,0:00:30.98,0:00:32.14,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}DATOS {\c&H0000EAFF&}MASIVOS{\c&H00FFFFFF&} SIN
+Dialogue: 1,0:00:32.14,0:00:33.90,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}SATURAR LA {\c&H0000EAFF&}INFRAESTRUCTURA{\c&H00FFFFFF&}
+Dialogue: 1,0:00:33.90,0:00:34.85,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}DE LOS {\c&H0000EAFF&}CENTROS{\c&H00FFFFFF&}
+Dialogue: 1,0:00:34.85,0:00:35.67,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}DE {\c&H0000EAFF&}CÓMPUTO.{\c&H00FFFFFF&}
+Dialogue: 1,0:00:35.67,0:00:36.68,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}ANALISTAS{\c&H00FFFFFF&} DE LA
+Dialogue: 1,0:00:36.68,0:00:38.18,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}INDUSTRIA{\c&H00FFFFFF&} COINCIDEN EN
+Dialogue: 1,0:00:38.18,0:00:39.13,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}QUE ESTE {\c&H0000EAFF&}SALTO{\c&H00FFFFFF&}
+Dialogue: 1,0:00:39.13,0:00:40.82,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}MARCARÁ LA {\c&H0000EAFF&}COMPETITIVIDAD{\c&H00FFFFFF&}
+Dialogue: 1,0:00:40.82,0:00:41.64,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}DIGITAL{\c&H00FFFFFF&} Y LA
+Dialogue: 1,0:00:41.64,0:00:43.27,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}SOBERANÍA {\c&H0000EAFF&}TECNOLÓGICA{\c&H00FFFFFF&} DE
+Dialogue: 1,0:00:43.27,0:00:44.69,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}LAS {\c&H0000EAFF&}PRÓXIMAS{\c&H00FFFFFF&} DÉCADAS.
+Dialogue: 1,0:00:44.69,0:00:45.71,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}LA {\c&H0000EAFF&}EVOLUCIÓN{\c&H00FFFFFF&} DE
+Dialogue: 1,0:00:45.71,0:00:47.48,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}LA {\c&H0000EAFF&}INTELIGENCIA{\c&H00FFFFFF&} ARTIFICIAL
+Dialogue: 1,0:00:47.48,0:00:48.36,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}CONTINÚA{\c&H00FFFFFF&} A UN
+Dialogue: 1,0:00:48.36,0:00:49.65,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}RITMO {\c&H0000EAFF&}IMPARABLE{\c&H00FFFFFF&} QUE
+Dialogue: 1,0:00:49.65,0:00:51.62,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}TRANSFORMA{\c&H00FFFFFF&} INDUSTRIAS ENTERAS
+Dialogue: 1,0:00:51.62,0:00:52.29,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}DÍA A DÍA.
+Dialogue: 1,0:00:52.29,0:00:53.38,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}¿CREES{\c&H00FFFFFF&} QUE ESTOS
+Dialogue: 1,0:00:53.38,0:00:54.60,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}SALTOS EN {\c&H0000EAFF&}HARDWARE{\c&H00FFFFFF&}
+Dialogue: 1,0:00:54.60,0:00:55.48,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}NOS {\c&H0000EAFF&}ACERCAN{\c&H00FFFFFF&} A
+Dialogue: 1,0:00:55.48,0:00:57.32,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}UNA {\c&H0000EAFF&}INTELIGENCIA{\c&H00FFFFFF&} ARTIFICIAL
+Dialogue: 1,0:00:57.32,0:00:58.40,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}{\c&H0000EAFF&}GENERAL{\c&H00FFFFFF&} ANTES DE
+Dialogue: 1,0:00:58.40,0:00:59.29,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}LO {\c&H0000EAFF&}ESPERADO?{\c&H00FFFFFF&}
+Dialogue: 1,0:00:59.29,0:01:00.44,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}DÉJAME TU {\c&H0000EAFF&}OPINIÓN{\c&H00FFFFFF&}
+Dialogue: 1,0:01:00.44,0:01:01.73,CapCutBouncing,,0,0,0,,{\fscx82\fscy82\t(0,75,\fscx112\fscy112)\t(75,150,\fscx100\fscy100)}EN LOS {\c&H0000EAFF&}COMENTARIOS.{\c&H00FFFFFF&}

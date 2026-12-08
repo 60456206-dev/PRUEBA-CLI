@@ -1,7 +1,39 @@
 const fs = require('fs');
+const { createHash } = require('node:crypto');
 const path = require('path');
 const os = require('os');
 const { loadGeminiApiKey } = require('./audio_transcriber');
+
+function findSentDocument(messages, fileHash, since = 0) {
+  return messages.find(message => message?.fromMe && message.type === 'document' &&
+    message.id?.id && Number.isInteger(message.ack) && message.ack >= 1 && message.timestamp >= since &&
+    message.rawData?.filehash === fileHash);
+}
+
+function hasApprovedVisualReview(deliveryDir) {
+  const metadata = path.join(deliveryDir, 'metadata.json');
+  try {
+    if (!fs.existsSync(metadata)) return true; // Entrega anterior a las series.
+    const meta = JSON.parse(fs.readFileSync(metadata, 'utf8'));
+    if (!meta.serie) return true;
+    const review = JSON.parse(fs.readFileSync(path.join(deliveryDir, 'REVISION_VISUAL.json'), 'utf8'));
+    if (review.firma_editorial) {
+      const local = JSON.parse(fs.readFileSync(path.join(deliveryDir,'REVISION_LOCAL.json'),'utf8'));
+      if (local.estado !== 'conservar' || !local.sha256_master || local.sha256_master !== review.sha256_master) return false;
+    }
+    if (review.sha256_master) {
+      const master = fs.readFileSync(path.join(deliveryDir, 'NOTICIERO_FINAL_62S.mp4'));
+      if (createHash('sha256').update(master).digest('hex') !== review.sha256_master) return false;
+    }
+    return review.recomendacion === 'conservar' && review.portada_legible === true &&
+      Array.isArray(review.repeticiones) && review.repeticiones.length === 0 &&
+      Array.isArray(meta.beats) && meta.beats.length > 0 &&
+      Array.isArray(review.planos) && review.planos.length === meta.beats.length &&
+      review.planos.every((row, index) => row.visible === true && row.id === meta.beats[index].shot_id);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Conjunto acotado FIFO para evitar fugas de memoria al deduplicar IDs de mensajes.
@@ -547,6 +579,8 @@ function buildAgyWhatsAppPrompt(cleanBody, historyContext = '') {
 }
 
 module.exports = {
+  findSentDocument,
+  hasApprovedVisualReview,
   BoundedIdSet,
   RecentConversationBuffer,
   DEFAULT_NLU_MODELS,

@@ -4,7 +4,7 @@ import fcntl
 import re
 from pathlib import Path
 
-from visual_originality import MASTER, digest, load_history, read_json
+from visual_originality import MASTER, digest, load_history
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -34,8 +34,6 @@ def rotate(root, apply=False):
             build = folder/"_build_nle"
             if build.is_dir() and not build.is_symlink():
                 outputs.extend(build.glob("*.mp4"))
-            # El máster al final permite reanudar si la limpieza se interrumpe.
-            outputs.append(master)
             candidates.extend(p for p in outputs if p.is_file() and not p.is_symlink())
         size = sum(p.stat().st_size for p in candidates)
         print(f"{len(candidates)} archivos, {size/1024**2:.1f} MiB. Recientes: " +

@@ -1,0 +1,176 @@
+{
+  "file": "NOTICIERO_FINAL_62S.mp4",
+  "video_path": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-08_EDU_INGENIERIA_MENTE_V3/NOTICIERO_FINAL_62S.mp4",
+  "output_dir": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-08_EDU_INGENIERIA_MENTE_V3",
+  "verdict": "WARN",
+  "score": 95,
+  "stream_info": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24.0,
+    "fps_str": "24/1",
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "audio_sample_rate": 48000,
+    "audio_channels": 2,
+    "duration": 66.58,
+    "size_mb": 11.74,
+    "bitrate_kbps": 1479.5
+  },
+  "audio_qc": {
+    "measurement_ok": true,
+    "integrated_lufs": -14.1,
+    "target_lufs_range": [
+      -15.5,
+      -13.5
+    ],
+    "lufs_pass": true,
+    "loudness_range_lra": 2.6,
+    "true_peak_dbfs": -1.3,
+    "true_peak_pass": true,
+    "silence_events": [],
+    "silence_count": 0
+  },
+  "visual_qc": {
+    "solid_scene_events": [],
+    "solid_check_error": false,
+    "freeze_events": [],
+    "freeze_count": 0,
+    "black_events": [],
+    "black_count": 0,
+    "clean_playback": true
+  },
+  "safezone_qc": {
+    "ass_present": true,
+    "capcut_margin_v": 560,
+    "capcut_y_est": 1360,
+    "capcut_safezone_ok": true,
+    "hook_margin_v": null,
+    "hook_safezone_ok": null,
+    "subtitle_events_count": 92,
+    "cover_present": true,
+    "render_engine": "remotion_serie_miga",
+    "editorial_issues": [],
+    "missing_flow_shots": []
+  },
+  "warnings": [
+    "Duración 66.58s por encima del objetivo de montaje de 61–65 s."
+  ],
+  "errors": [],
+  "artifacts": {
+    "contact_sheet": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-08_EDU_INGENIERIA_MENTE_V3/CONTACT_SHEET_QC.jpg",
+    "safezone_video": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-08_EDU_INGENIERIA_MENTE_V3/VIDEO_QC_SAFEZONE.mp4",
+    "html_report": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-08_EDU_INGENIERIA_MENTE_V3/REPORTE_INSPECCION.html",
+    "json_report": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-08_EDU_INGENIERIA_MENTE_V3/QC_AUDIT_REPORT.json"
+  },
+  "narration_cues": [
+    {
+      "shot": "SH01",
+      "text": "¡Mira esto!",
+      "start": 0.0,
+      "end": 0.321
+    },
+    {
+      "shot": "SH02",
+      "text": "Me ajusto bien el cierre de mi overol de ingeniera espacial porque vamos a armar una maqueta virtual en mi mesa de trabajo.",
+      "start": 0.642,
+      "end": 5.585
+    },
+    {
+      "shot": "SH03",
+      "text": "El gran problema es entender cómo avanza un cohete en el vacío total.",
+      "start": 6.019,
+      "end": 8.943
+    },
+    {
+      "shot": "SH04",
+      "text": "Primero, armo una maqueta flotante que retiene toda su masa por dentro.",
+      "start": 9.472,
+      "end": 12.547
+    },
+    {
+      "shot": "SH05",
+      "text": "Al no salir nada, el sistema completo se queda completamente quieto en su lugar.",
+      "start": 13.113,
+      "end": 16.509
+    },
+    {
+      "shot": "SH06",
+      "text": "Ahora cambio una sola variable: permito que esa misma maqueta expulse su masa en forma de escape.",
+      "start": 17.358,
+      "end": 22.208
+    },
+    {
+      "shot": "SH07",
+      "text": "Imagina que te subes a un carrito con ruedas y tienes una pelota pesada en las manos.",
+      "start": 23.094,
+      "end": 26.17
+    },
+    {
+      "shot": "SH08",
+      "text": "Si empujas la pelota hacia adelante con fuerza, tú y el carrito retroceden de inmediato.",
+      "start": 26.17,
+      "end": 30.509
+    },
+    {
+      "shot": "SH09",
+      "text": "El carrito ejerce una fuerza sobre la pelota al lanzarla.",
+      "start": 31.0,
+      "end": 33.547
+    },
+    {
+      "shot": "SH10",
+      "text": "La pelota sale disparada y ejerce una fuerza igual pero opuesta sobre ti.",
+      "start": 34.019,
+      "end": 37.34
+    },
+    {
+      "shot": "SH11",
+      "text": "Eso genera el empuje necesario para movernos sin necesidad de presionar contra el aire externo.",
+      "start": 37.925,
+      "end": 41.736
+    },
+    {
+      "shot": "SH12",
+      "text": "La mayoría de cohetes convierten la energía almacenada en su masa propulsora en energía mecánica.",
+      "start": 42.415,
+      "end": 46.245
+    },
+    {
+      "shot": "SH13",
+      "text": "Esa energía sirve para expulsar los gases o masa como escape hacia atrás.",
+      "start": 46.792,
+      "end": 49.811
+    },
+    {
+      "shot": "SH14",
+      "text": "El cohete empuja el gas expulsado y el gas ejerce una fuerza de reacción sobre él, logrando el empuje directo.",
+      "start": 50.415,
+      "end": 55.679
+    },
+    {
+      "shot": "SH15",
+      "text": "El sistema total conserva su momento lineal constante aunque no existan fuerzas externas netas.",
+      "start": 55.774,
+      "end": 59.925
+    },
+    {
+      "shot": "SH16",
+      "text": "Así es como un cohete logra avanzar en medio del vacío.",
+      "start": 60.547,
+      "end": 62.34
+    },
+    {
+      "shot": "SH17",
+      "text": "Ahora puedes aplicar esto en casa construyendo tu propia maqueta con objetos sencillos.",
+      "start": 63.038,
+      "end": 66.113
+    }
+  ],
+  "visual_originality": {
+    "previous_masters": 20,
+    "shots": 17,
+    "sample_fps": 3,
+    "sha256": "d7bf22784acb1b16e6c353894991422a73bd468df416e611cedcefcb16b6a22e"
+  }
+}

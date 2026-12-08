@@ -13,3 +13,7 @@ Cuando el usuario diga «oficializar», «es oficial» o «me quedo con esa vers
 ## Recomendación al evaluar vídeos
 
 Terminar cada evaluación de vídeo con una recomendación clara: conservar/oficializar, ajustar o volver a generar, indicando brevemente el motivo y las concesiones relevantes. Dar una opción preferida, no solo alternativas condicionales. La recomendación no sustituye la aceptación del usuario ni autoriza por sí sola oficializar o borrar archivos.
+
+## Originalidad de los vídeos de TikTok Radar
+
+Diseñar cada plano desde cero para su frase. Comparar la acción, el encuadre y la estrategia visual con los demás planos del vídeo y con el historial de entregas. Un cambio de ángulo, color o vestuario sobre la misma escena cuenta como repetición. Rediseñar cualquier coincidencia antes de entregar. Al terminar, liberar la memoria de trabajo y retirar los temporales de esa ejecución. Conservar los másteres, sus fuentes y las huellas necesarias para detectar repeticiones futuras.

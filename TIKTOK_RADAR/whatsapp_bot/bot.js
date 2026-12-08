@@ -15,14 +15,17 @@
  */
 
 const express = require('express');
-const { Client, LocalAuth, MessageMedia } = require('whatsapp-web.js');
+const { Chat, Client, LocalAuth, MessageMedia } = require('whatsapp-web.js');
 const qrcode = require('qrcode-terminal');
 const fs = require('fs');
+const { createHash } = require('node:crypto');
 const path = require('path');
 const os = require('os');
 const { exec, spawn, execSync } = require('child_process');
 
 const {
+  findSentDocument,
+  hasApprovedVisualReview,
   BoundedIdSet,
   RecentConversationBuffer,
   buildAgyWhatsAppPrompt,
@@ -116,7 +119,7 @@ function findLatestVideo() {
     return b.mtime - a.mtime;
   });
 
-  return candidates[0];
+  return candidates.find(video => hasApprovedVisualReview(path.dirname(video.path))) || null;
 }
 
 function readProductionStatus() {
@@ -184,10 +187,24 @@ async function trackAndSend(targetWid, content, options = undefined) {
   }
 }
 
-async function sendDeliveryPackage(targetWid, deliveryDir) {
+const activeDeliveries = new Map();
+
+function sendDeliveryPackage(targetWid, deliveryDir, reuseSent = false) {
+  const key = JSON.stringify([targetWid, path.resolve(deliveryDir)]);
+  if (!activeDeliveries.has(key)) {
+    activeDeliveries.set(key, deliverPackage(targetWid, deliveryDir, reuseSent)
+      .finally(() => activeDeliveries.delete(key)));
+  }
+  return activeDeliveries.get(key);
+}
+
+async function deliverPackage(targetWid, deliveryDir, reuseSent) {
   const vidPath = path.join(deliveryDir, 'NOTICIERO_FINAL_62S.mp4');
   if (!fs.existsSync(vidPath)) {
     throw new Error(`No existe el vídeo final en ${deliveryDir}`);
+  }
+  if (!hasApprovedVisualReview(deliveryDir)) {
+    throw new Error('La revisión visual del episodio está pendiente o pide ajustes.');
   }
 
   const qcPath = path.join(deliveryDir, 'QC_AUDIT_REPORT.json');
@@ -235,6 +252,21 @@ async function sendDeliveryPackage(targetWid, deliveryDir) {
   const stat = fs.statSync(vidPath);
   const sizeMb = (stat.size / (1024 * 1024)).toFixed(1);
 
+  const fileHash = createHash('sha256').update(fs.readFileSync(vidPath)).digest('base64');
+  const chat = new Chat(client, { id: { _serialized: targetWid } });
+  const recentDocument = async (since = 0) => findSentDocument(
+    await chat.fetchMessages({ limit: 24, fromMe: true }), fileHash, since
+  );
+  const receiptFor = message => ({
+    messageId: message.id.id,
+    ack: message.ack,
+    sha256_master: Buffer.from(fileHash, 'base64').toString('hex'),
+  });
+  if (reuseSent) {
+    const existing = await recentDocument();
+    if (existing) return receiptFor(existing);
+  }
+
   // 3. Enviar portada 9:16 primero como imagen
   if (fs.existsSync(coverPath)) {
     const coverMedia = MessageMedia.fromFilePath(coverPath);
@@ -270,11 +302,32 @@ async function sendDeliveryPackage(targetWid, deliveryDir) {
   const videoMedia = MessageMedia.fromFilePath(vidPath);
   // Enviar siempre el MP4 como documento para evitar la recompresión de WhatsApp y preservar calidad nativa 1080x1920
   const sendAsDoc = true;
-  await trackAndSend(targetWid, videoMedia, {
-    caption: videoCaption,
-    sendMediaAsDocument: sendAsDoc,
-  });
-  console.log(`[WA-BOT] 🎬 Vídeo enviado con éxito (${sizeMb} MB, doc=${sendAsDoc}) a ${targetWid}`);
+  const since = Math.floor(Date.now() / 1000) - 2;
+  let document;
+  let sendError;
+  try {
+    document = await client.sendMessage(targetWid, videoMedia, {
+      caption: videoCaption,
+      sendMediaAsDocument: sendAsDoc,
+      waitUntilMsgSent: true,
+    });
+  } catch (err) {
+    sendError = err;
+    if (isDetachedFrameError(err)) await recoverWhatsAppClient(err.message);
+  }
+  // WhatsApp puede guardar el documento aunque sendMessage no devuelva su modelo.
+  for (const delay of [0, 1000, 2500, 5000]) {
+    if (findSentDocument([document], fileHash, since)) break;
+    if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+    document = await recentDocument(since);
+  }
+  if (!findSentDocument([document], fileHash, since)) {
+    throw sendError || new Error('WhatsApp aún no confirma el documento con la huella del MP4.');
+  }
+  sentMessageIds.add(document.id._serialized);
+  const receipt = receiptFor(document);
+  console.log(`[WA-BOT] ${new Date().toISOString()} MP4 ${path.basename(deliveryDir)} (${sizeMb} MB) id=${receipt.messageId} ack=${receipt.ack}`);
+  return receipt;
 }
 
 async function getProjectCondition() {
@@ -383,10 +436,10 @@ async function getProjectCondition() {
 
   return (
     `📊 *CONDICIÓN DEL PROYECTO (TIKTOK RADAR 3D)*\n\n` +
-    `• *Última Entrega Lista:* \`${dateFolder}\`\n` +
+    `• *Carpeta de producción:* \`${dateFolder}\`\n` +
     `• *Último Máster:* _${newsTitle}_\n` +
     `• *Arquitectura:* ${archLine}.\n` +
-    `• *Vídeo Final:* ${hasFinalVideo ? `✅ ENSAMBLADO Y LISTO (${finalVideoSize})` : '⏳ Pendiente de ensamblaje'}\n` +
+    `• *Vídeo Final:* ${hasFinalVideo ? `Ensamblado (${finalVideoSize})` : '⏳ Pendiente de ensamblaje'}\n` +
     `• *Motor Autónomo:* ${isRunning ? '🚀 PRODUCIENDO AHORA MISMO' : '💤 Libre (100% autónomo)'}\n` +
     liveBlock +
     queueLine +
@@ -409,14 +462,15 @@ function getFailureReport() {
     }
   }
 
+  const failed = ['failed', 'blocked_qc'].includes(liveStatus.state);
   const lastStatusNote =
-    liveStatus.state === 'failed' && liveStatus.last_error
+    failed && liveStatus.last_error
       ? `\n• *Última incidencia registrada:* \`${String(liveStatus.last_error).slice(0, 140)}\` (${liveStatus.failed_at || ''})\n`
       : liveStatus.state === 'completed'
       ? `\n• *Última ejecución:* ✅ Completada (${liveStatus.qc_verdict || 'PASS'} ${liveStatus.qc_score || 100}/100)\n`
       : '';
 
-  if (issues.length === 0 && liveStatus.state !== 'failed') {
+  if (issues.length === 0 && !failed) {
     return (
       `🛡️ *REPORTE DE ESTABILIDAD Y FALLAS:*\n\n` +
       `✅ *ESTADO: 100% OPERATIVO Y SIN FALLAS RECIENTES*` +
@@ -533,6 +587,12 @@ client.on('qr', (qr) => {
 client.on('authenticated', () => {
   console.log('[WA-BOT] ✅ Sesión autenticada correctamente.');
   currentQR = null;
+});
+
+client.on('message_ack', (message, ack) => {
+  if (message.fromMe && message.type === 'document' && sentMessageIds.has(message.id._serialized)) {
+    console.log(`[WA-BOT] ${new Date().toISOString()} Acuse MP4 id=${message.id.id} ack=${ack}`);
+  }
 });
 
 client.on('auth_failure', (msg) => {
@@ -1056,8 +1116,8 @@ app.post('/send-delivery', async (req, res) => {
     if (!dir || !fs.existsSync(dir)) {
       return res.status(404).json({ error: 'Carpeta de entrega no encontrada.' });
     }
-    await sendDeliveryPackage(targetWid, dir);
-    return res.json({ success: true, target: targetWid, deliveryDir: dir });
+    const receipt = await sendDeliveryPackage(targetWid, dir, true);
+    return res.json({ success: true, target: targetWid, deliveryDir: dir, ...receipt });
   } catch (err) {
     console.error('[WA-BOT] Error en /send-delivery:', err);
     return res.status(500).json({ error: err.message });

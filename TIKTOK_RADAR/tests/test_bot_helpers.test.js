@@ -1,8 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const fs = require('node:fs');
+const os = require('node:os');
 
 const {
+  findSentDocument,
+  hasApprovedVisualReview,
   BoundedIdSet,
   RecentConversationBuffer,
   buildAgyWhatsAppPrompt,
@@ -21,6 +25,35 @@ const {
   normalizeAudioMimeType,
   transcribeAudioBase64,
 } = require('../whatsapp_bot/audio_transcriber');
+
+test('la entrega de Miga requiere la revisión favorable de sus propios planos', t => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'radar-revision-'));
+  t.after(() => fs.rmSync(folder, {recursive: true, force: true}));
+  const write = (name, data) => fs.writeFileSync(path.join(folder, name), JSON.stringify(data));
+  assert.equal(hasApprovedVisualReview(folder), true);
+  write('metadata.json', {serie: 'ingenieria', beats: [{shot_id: 'SH01'}]});
+  assert.equal(hasApprovedVisualReview(folder), false);
+  const review = {recomendacion: 'conservar', portada_legible: true, repeticiones: [], planos: [{id: 'SH01', visible: true}]};
+  write('REVISION_VISUAL.json', review);
+  assert.equal(hasApprovedVisualReview(folder), true);
+  const bytes = Buffer.from('fotogramas revisados');
+  fs.writeFileSync(path.join(folder,'NOTICIERO_FINAL_62S.mp4'), bytes);
+  write('REVISION_VISUAL.json', {...review, sha256_master: require('node:crypto').createHash('sha256').update(bytes).digest('hex')});
+  assert.equal(hasApprovedVisualReview(folder), true);
+  const signed = {...review, firma_editorial:'auditoria',sha256_master:require('node:crypto').createHash('sha256').update(bytes).digest('hex')};
+  write('REVISION_VISUAL.json', signed);
+  assert.equal(hasApprovedVisualReview(folder), false);
+  write('REVISION_LOCAL.json', {estado:'ajustar', sha256_master:signed.sha256_master});
+  assert.equal(hasApprovedVisualReview(folder), false);
+  write('REVISION_LOCAL.json', {estado:'conservar', sha256_master:signed.sha256_master});
+  assert.equal(hasApprovedVisualReview(folder), true);
+  fs.writeFileSync(path.join(folder,'NOTICIERO_FINAL_62S.mp4'), 'otro montaje');
+  assert.equal(hasApprovedVisualReview(folder), false);
+  write('REVISION_VISUAL.json', {...review, recomendacion: 'ajustar'});
+  assert.equal(hasApprovedVisualReview(folder), false);
+  write('REVISION_VISUAL.json', {...review, planos: [{id: 'SH02', visible: true}]});
+  assert.equal(hasApprovedVisualReview(folder), false);
+});
 
 test('BoundedIdSet evicts oldest IDs beyond maxSize and promotes duplicates', () => {
   const s = new BoundedIdSet(3);
@@ -326,4 +359,12 @@ test('resolveNaturalIntentWithGemini extracts complementary topic and editorial 
     '--editorial-notes',
     'Explicar en qué continente y país (Italia, Europa) quedaba Pompeya, dar contexto previo y explicar paso a paso cómo ocurrió.',
   ]);
+});
+
+test('recupera el documento saliente por su huella y acuse en el chat consultado', () => {
+  const sent = {fromMe: true, type: 'document', id: {id: 'abc'}, rawData: {filehash: 'hash'}, timestamp: 20, ack: 3};
+  const rejected = [undefined, {...sent, type: 'image'}, {...sent, ack: 0}, {...sent, ack: -1},
+    {...sent, fromMe: false}, {...sent, timestamp: 10}, {...sent, rawData: {filehash: 'otra'}}];
+  assert.equal(findSentDocument(rejected, 'hash', 20), undefined);
+  assert.equal(findSentDocument([...rejected, sent], 'hash', 20), sent);
 });
