@@ -12,6 +12,12 @@ from visual_originality import MASTER, digest, save_json
 ENGINE = Path(__file__).resolve().parents[1] / "motion_engine"
 
 
+class LayoutCorrectionRequired(ValueError):
+    def __init__(self, rows):
+        self.review = {"recomendacion": "ajustar", "control": "encuadre", "planos": rows}
+        super().__init__("La maqueta oculta o corta un objeto principal: " + json.dumps(rows, ensure_ascii=False))
+
+
 def inspect_layout(jobs, inspector=None):
     if not jobs:
         return []
@@ -68,9 +74,10 @@ def prepare_layout(scenes, starts, total, feedback=None):
                 break
     failures = [row for row in report if row["incidencias"]]
     if failures:
+        error = LayoutCorrectionRequired(failures)
         if feedback:
-            save_json(feedback, {"recomendacion":"ajustar","planos":failures})
-        raise ValueError("La maqueta oculta o corta un objeto principal: "+json.dumps(failures,ensure_ascii=False))
+            save_json(feedback, error.review)
+        raise error
     return report
 
 

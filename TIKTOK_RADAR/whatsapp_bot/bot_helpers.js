@@ -1,5 +1,5 @@
 const fs = require('fs');
-const { createHash } = require('node:crypto');
+const { createHash, randomUUID } = require('node:crypto');
 const path = require('path');
 const os = require('os');
 const { loadGeminiApiKey } = require('./audio_transcriber');
@@ -10,39 +10,140 @@ function findSentDocument(messages, fileHash, since = 0) {
     message.rawData?.filehash === fileHash);
 }
 
-function hasApprovedVisualReview(deliveryDir) {
-  const metadata = path.join(deliveryDir, 'metadata.json');
-  try {
-    const visualPath = path.join(deliveryDir, 'REVISION_VISUAL.json');
-    const localPath = path.join(deliveryDir, 'REVISION_LOCAL.json');
-    // Las entregas anteriores a las series podían carecer de ficha y de ambos informes.
-    if (!fs.existsSync(metadata)) return !fs.existsSync(visualPath) && !fs.existsSync(localPath);
-    const meta = JSON.parse(fs.readFileSync(metadata, 'utf8'));
-    if (!meta.serie) return !fs.existsSync(visualPath) && !fs.existsSync(localPath);
-    const review = JSON.parse(fs.readFileSync(visualPath, 'utf8'));
-    if (meta.setting && review.escenario_reconocible !== true) return false;
-    if (meta.presenter === 'Karlo') {
-      if (!meta.setting?.trim() || !review.firma_editorial || review.apertura_con_accion !== true ||
-          !Array.isArray(meta.shots) || !meta.shots.length || meta.shots.length !== meta.beats?.length) return false;
-      if (!meta.shots.every((shot, i) => shot.id === meta.beats[i].shot_id && shot.location?.trim() &&
-          (shot.reactionAt == null || review.planos?.[i]?.reaccion_posterior === true))) return false;
-    }
-    if (review.firma_editorial) {
-      const local = JSON.parse(fs.readFileSync(localPath,'utf8'));
-      if (local.estado !== 'conservar' || !local.sha256_master || local.sha256_master !== review.sha256_master) return false;
-    }
-    if (review.sha256_master) {
-      const master = fs.readFileSync(path.join(deliveryDir, 'NOTICIERO_FINAL_62S.mp4'));
-      if (createHash('sha256').update(master).digest('hex') !== review.sha256_master) return false;
-    }
-    return review.recomendacion === 'conservar' && review.portada_legible === true &&
-      Array.isArray(review.repeticiones) && review.repeticiones.length === 0 &&
-      Array.isArray(meta.beats) && meta.beats.length > 0 &&
-      Array.isArray(review.planos) && review.planos.length === meta.beats.length &&
-      review.planos.every((row, index) => row.visible === true && row.id === meta.beats[index].shot_id);
-  } catch {
-    return false;
+function serializedMessageId(id) {
+  if (typeof id?._serialized === 'string' && id._serialized) return id._serialized;
+  const remote = typeof id?.remote === 'string' ? id.remote : id?.remote?._serialized;
+  if (typeof remote !== 'string' || !remote || typeof id.fromMe !== 'boolean' ||
+      typeof id.id !== 'string' || !id.id) return null;
+  const key = [id.fromMe, remote, id.id];
+  if (id.participant != null) {
+    const participant = typeof id.participant === 'string' ? id.participant : id.participant._serialized;
+    if (typeof participant !== 'string' || !participant) return null;
+    key.push(participant);
   }
+  return key.join('_');
+}
+
+function seriesReviewApproved(meta, review, deliveryDir) {
+  if (meta.setting && review.escenario_reconocible !== true) return false;
+  if (meta.presenter === 'Karlo') {
+    if (!meta.setting?.trim() || !review.firma_editorial || review.apertura_con_accion !== true ||
+        !Array.isArray(meta.shots) || !meta.shots.length || meta.shots.length !== meta.beats?.length) return false;
+    if (!meta.shots.every((shot, i) => shot.id === meta.beats[i].shot_id && shot.location?.trim() &&
+        (shot.reactionAt == null || review.planos?.[i]?.reaccion_posterior === true))) return false;
+  }
+  if (review.firma_editorial) {
+    const local = JSON.parse(fs.readFileSync(path.join(deliveryDir, 'REVISION_LOCAL.json'), 'utf8'));
+    if (local.estado !== 'conservar' || local.sha256_master !== review.sha256_master) return false;
+  }
+  return review.recomendacion === 'conservar' && review.portada_legible === true &&
+    (!('apertura_con_accion' in review) || review.apertura_con_accion === true) &&
+    (!('escenario_reconocible' in review) || review.escenario_reconocible === true) &&
+    Array.isArray(review.repeticiones) && review.repeticiones.length === 0 &&
+    Array.isArray(meta.beats) && meta.beats.length > 0 &&
+    Array.isArray(review.planos) && review.planos.length === meta.beats.length &&
+    review.planos.every((row, index) => row.visible === true && row.id === meta.beats[index].shot_id &&
+      (!('reaccion_posterior' in row) || row.reaccion_posterior === true));
+}
+
+function readApprovedDelivery(deliveryDir) {
+  try {
+    const qc = JSON.parse(fs.readFileSync(path.join(deliveryDir, 'QC_AUDIT_REPORT.json'), 'utf8'));
+    if (!['PASS', 'WARN'].includes(qc.verdict) || qc.errors?.length || qc.critical_failures > 0) return null;
+    const metadata = path.join(deliveryDir, 'metadata.json');
+    const meta = fs.existsSync(metadata) ? JSON.parse(fs.readFileSync(metadata, 'utf8')) : {};
+    const visualPath = path.join(deliveryDir, 'REVISION_VISUAL.json');
+    let report = qc;
+    if (meta.serie) {
+      report = JSON.parse(fs.readFileSync(visualPath, 'utf8'));
+      if (!seriesReviewApproved(meta, report, deliveryDir)) return null;
+    } else if (fs.existsSync(visualPath) || fs.existsSync(path.join(deliveryDir, 'REVISION_LOCAL.json'))) {
+      return null;
+    }
+    // Conservar los mismos bytes hasta el envío, aunque otro proceso sustituya el archivo.
+    const cover = fs.readFileSync(path.join(deliveryDir, 'PORTADA_TIKTOK_916.jpg'));
+    const coverHash = createHash('sha256').update(cover).digest('hex');
+    if (!cover.length || coverHash !== report.sha256_portada) return null;
+    const master = fs.readFileSync(path.join(deliveryDir, 'NOTICIERO_FINAL_62S.mp4'));
+    const masterHash = createHash('sha256').update(master).digest('hex');
+    if (!master.length || masterHash !== report.sha256_master) return null;
+    if ((qc.sha256_master ?? qc.visual_originality?.sha256) !== masterHash ||
+        (qc.sha256_portada != null && qc.sha256_portada !== coverHash)) return null;
+    return {meta, qc, master, cover, masterHash, coverHash};
+  } catch {
+    return null;
+  }
+}
+
+function hasApprovedVisualReview(deliveryDir) {
+  return Boolean(readApprovedDelivery(deliveryDir));
+}
+
+function readReceipt(filename) {
+  try {
+    return JSON.parse(fs.readFileSync(filename, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function confirmsMessage(id, ack) {
+  return typeof id === 'string' && Boolean(id.trim()) && Number.isInteger(ack) && ack >= 1;
+}
+
+function writeReceipt(filename, record) {
+  const tmp = filename + '.' + randomUUID() + '.tmp';
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(record) + '\n', {flag:'wx', mode:0o600});
+    fs.renameSync(tmp, filename);
+  } finally {
+    fs.rmSync(tmp, {force:true});
+  }
+}
+
+async function deliverReviewedCover({deliveryDir, targetWid, masterHash, coverHash, reuseSent, sendCover, lookup}) {
+  const filename = path.join(deliveryDir, 'WHATSAPP_PORTADA_RECIBO.json');
+  const recipientHash = createHash('sha256').update(targetWid).digest('hex');
+  const record = {sha256_master:masterHash, sha256_portada:coverHash, destinatario_sha256:recipientHash};
+  function persist() {
+    if (reuseSent) writeReceipt(filename, record);
+  }
+  let message;
+  const saved = reuseSent && readReceipt(filename);
+  if (saved?.sha256_master === masterHash && saved.sha256_portada === coverHash &&
+      saved.destinatario_sha256 === recipientHash) {
+    if (confirmsMessage(saved.portada_messageId, saved.portada_ack)) return saved;
+    if (saved.portada_id_serializado && saved.portada_ack !== -1) {
+      Object.assign(record, saved);
+      message = await lookup(record.portada_id_serializado);
+    }
+  }
+  if (!record.portada_id_serializado || message?.ack === -1) {
+    message = await sendCover();
+    const key = serializedMessageId(message?.id);
+    if (!message?.fromMe || message.type !== 'image' || !message.id?.id || !key) {
+      throw new Error('WhatsApp no devolvió el identificador de la portada enviada.');
+    }
+    record.portada_messageId = message.id.id;
+    record.portada_id_serializado = key;
+    record.portada_ack = message.ack ?? 0;
+    persist();
+  }
+  function isConfirmed() {
+    return message?.fromMe && message.type === 'image' && message.id?.id === record.portada_messageId &&
+      confirmsMessage(message.id.id, message.ack);
+  }
+  for (const delay of [0, 1000, 2500, 5000]) {
+    if (isConfirmed()) break;
+    if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+    message = await lookup(record.portada_id_serializado);
+  }
+  if (!isConfirmed()) throw new Error('WhatsApp aún no confirma la portada enviada.');
+  if (record.portada_ack !== message.ack) {
+    record.portada_ack = message.ack;
+    persist();
+  }
+  return record;
 }
 
 /**
@@ -590,7 +691,13 @@ function buildAgyWhatsAppPrompt(cleanBody, historyContext = '') {
 
 module.exports = {
   findSentDocument,
+  serializedMessageId,
   hasApprovedVisualReview,
+  readApprovedDelivery,
+  deliverReviewedCover,
+  readReceipt,
+  writeReceipt,
+  confirmsMessage,
   BoundedIdSet,
   RecentConversationBuffer,
   DEFAULT_NLU_MODELS,

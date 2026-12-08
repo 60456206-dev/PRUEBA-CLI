@@ -315,6 +315,7 @@ async function main() {
           serveUrl,
           codec,
           outputLocation: outPath,
+          ...(job.frameRange ? {frameRange: job.frameRange} : {}),
           inputProps,
           puppeteerInstance: browser,
           chromiumOptions,

@@ -84,5 +84,7 @@
   "portada_legible": true,
   "repeticiones": [],
   "recomendacion": "conservar",
-  "modelo": "gemini-flash-lite-latest"
+  "modelo": "gemini-flash-lite-latest",
+  "sha256_master": "788b1934944b7be93dfc0719407ca6e0c4e14779cb7f064a5c72420dff7999d8",
+  "sha256_portada": "4322caeb0793b43f0caed10514950ea35aa6eb4c835c82c122e477a171dac503"
 }

@@ -12,8 +12,8 @@ Cómo poner a funcionar TikTok Radar en tu servidor AWS para que **genere vídeo
    ```
 2. Clona este repositorio:
    ```bash
-   git clone https://github.com/60456206-dev/PRUEBA-CLI.git
-   cd PRUEBA-CLI
+   git clone https://github.com/60456206-dev/TIKTOK-NEWS.git ~/TIKTOK-NEWS
+   cd ~/TIKTOK-NEWS
    ```
    *(Si el repositorio es privado, introduce tu usuario de GitHub y como contraseña tu **Personal Access Token (PAT)** de GitHub, o agrega una clave SSH Deploy Key).*
 
@@ -23,7 +23,7 @@ Cómo poner a funcionar TikTok Radar en tu servidor AWS para que **genere vídeo
 
 Dentro de la carpeta del proyecto en tu servidor, ejecuta nuestro script de instalación:
 ```bash
-bash TIKTOK_RADAR/tools/instalar_servidor_aws.sh
+bash tools/instalar_servidor_aws.sh
 ```
 Este script instala automáticamente:
 * Python 3, pip, Edge-TTS, Playwright y FFmpeg.
@@ -33,7 +33,13 @@ Este script instala automáticamente:
 
 ---
 
-## 3. Inicio de Sesión Único en Google Flow
+Para la serie de Karlo, configura el bot según su [guía de vinculación](WHATSAPP_BOT_SUPERVISOR.md). Instala también el motor de animación desde la raíz del proyecto.
+
+```bash
+npm ci --prefix motion_engine
+```
+
+## 3. Inicio de sesión para los planos que usan Google Flow
 
 1. En tu computadora personal, abre la terminal y haz el túnel seguro:
    ```bash
@@ -56,20 +62,12 @@ Este script instala automáticamente:
 Para que el servidor trabaje solo en segundo plano, tienes dos opciones:
 
 ### Opción A: Programación Diaria por Cron (Recomendada)
-Para que el servidor genere automáticamente el noticiero todos los días (por ejemplo, a las 8:00 AM y a las 6:00 PM):
-1. En la terminal de AWS ejecuta:
-   ```bash
-   crontab -e
-   ```
-2. Agrega esta línea al final del archivo:
-   ```bash
-   0 8,18 * * * /usr/bin/python3 /home/ubuntu/PRUEBA-CLI/TIKTOK_RADAR/tools/pipeline_autonomo.py >> /home/ubuntu/tiktok_radar.log 2>&1
-   ```
-3. ¡Listo! El servidor se despertará a esas horas, buscará la mejor noticia en Xataka/BBC, generará el audio de 62 segundos y los prompts sin que tú toques nada.
+Con el servidor en UTC, la paradoja comienza a las 16:30 de Perú y el episodio de ingeniería a las 19:00. El calendario incluye el reintento de adjuntos cada 15 minutos. Con `crontab -e` para el usuario `ubuntu`, integra las entradas de [crontab_2videos_peru.tab](tools/crontab_2videos_peru.tab) una sola vez, conservando los demás trabajos. Comprueba las entradas instaladas con `crontab -l`. Los turnos escriben en `~/produccion_radar.log`.
 
 ### Opción B: Ejecución Manual Rápida desde tu Celular o SSH
 Cuando quieras un vídeo en cualquier momento sin entrar a este chat:
 ```bash
-python3 /home/ubuntu/PRUEBA-CLI/TIKTOK_RADAR/tools/pipeline_autonomo.py
+cd ~/TIKTOK-NEWS
+python3 tools/ejecutar_todo.py --genre SLOT_1
 ```
-El vídeo y los prompts quedarán inmediatamente en `TIKTOK_RADAR/entregas/`.
+El orquestador investiga, monta y revisa el episodio. Guarda el paquete en `~/TIKTOK-NEWS/entregas/` y, si supera los controles, lo envía al WhatsApp configurado. Para una revisión local se puede añadir `--no-whatsapp`.

@@ -18,14 +18,19 @@ const express = require('express');
 const { Chat, Client, LocalAuth, MessageMedia } = require('whatsapp-web.js');
 const qrcode = require('qrcode-terminal');
 const fs = require('fs');
-const { createHash } = require('node:crypto');
 const path = require('path');
 const os = require('os');
-const { exec, spawn, execSync } = require('child_process');
+const { exec, spawn } = require('child_process');
 
 const {
   findSentDocument,
+  serializedMessageId,
   hasApprovedVisualReview,
+  readApprovedDelivery,
+  deliverReviewedCover,
+  readReceipt,
+  writeReceipt,
+  confirmsMessage,
   BoundedIdSet,
   RecentConversationBuffer,
   buildAgyWhatsAppPrompt,
@@ -63,12 +68,7 @@ let agyRunning = false;
 
 // Cargar número de dueño si ya estaba guardado
 function loadOwner() {
-  if (fs.existsSync(OWNER_FILE)) {
-    try {
-      const data = JSON.parse(fs.readFileSync(OWNER_FILE, 'utf8'));
-      ownerWid = data.ownerWid || null;
-    } catch (e) {}
-  }
+  ownerWid = readReceipt(OWNER_FILE)?.ownerWid || null;
 }
 loadOwner();
 
@@ -168,18 +168,14 @@ async function recoverWhatsAppClient(reason = 'sesión desconectada') {
 async function trackAndSend(targetWid, content, options = undefined) {
   try {
     const sent = await client.sendMessage(targetWid, content, options);
-    if (sent && sent.id && sent.id._serialized) {
-      sentMessageIds.add(sent.id._serialized);
-    }
+    sentMessageIds.add(serializedMessageId(sent?.id));
     return sent;
   } catch (err) {
     if (isDetachedFrameError(err)) {
       const recovered = await recoverWhatsAppClient(err.message);
       if (recovered) {
         const retrySent = await client.sendMessage(targetWid, content, options);
-        if (retrySent && retrySent.id && retrySent.id._serialized) {
-          sentMessageIds.add(retrySent.id._serialized);
-        }
+        sentMessageIds.add(serializedMessageId(retrySent?.id));
         return retrySent;
       }
     }
@@ -199,81 +195,65 @@ function sendDeliveryPackage(targetWid, deliveryDir, reuseSent = false) {
 }
 
 async function deliverPackage(targetWid, deliveryDir, reuseSent) {
-  const vidPath = path.join(deliveryDir, 'NOTICIERO_FINAL_62S.mp4');
-  if (!fs.existsSync(vidPath)) {
-    throw new Error(`No existe el vídeo final en ${deliveryDir}`);
+  const approved = readApprovedDelivery(deliveryDir);
+  if (!approved) {
+    throw new Error('Entrega bloqueada. Comprueba el QC, la revisión visual y las huellas del MP4 y la portada.');
   }
-  if (!hasApprovedVisualReview(deliveryDir)) {
-    throw new Error('La revisión visual del episodio está pendiente o pide ajustes.');
-  }
-
-  const qcPath = path.join(deliveryDir, 'QC_AUDIT_REPORT.json');
-  let qc;
-  try {
-    qc = JSON.parse(fs.readFileSync(qcPath, 'utf8'));
-  } catch (e) {
-    throw new Error('Entrega bloqueada: auditoría QC ausente o ilegible.');
-  }
-  if (!qc || typeof qc !== 'object' || !['PASS', 'WARN'].includes(qc.verdict) || qc.errors?.length || qc.critical_failures > 0) {
-    throw new Error('Entrega bloqueada por la auditoría del máster.');
-  }
-
-  // 1. Asegurar portada 9:16 oficial
-  const coverPath = path.join(deliveryDir, 'PORTADA_TIKTOK_916.jpg');
-  if (!fs.existsSync(coverPath)) {
-    try {
-      execSync(`python3 tools/generador_portada.py --dir "${deliveryDir}"`, { cwd: WORKSPACE_DIR, timeout: 25000 });
-    } catch (e) {
-      console.warn('[WA-BOT] Aviso generando portada:', e.message);
-    }
-  }
-
-  // 2. Extraer metadatos y hashtags
-  let newsTitle = path.basename(deliveryDir);
-  let tiktokCaption = '';
-  let hashtags = '#tiktoknoticias #parati #fyp #ultimahora #noticiashoy';
-  let durationSec = null;
-  const metaPath = path.join(deliveryDir, 'metadata.json');
-  if (fs.existsSync(metaPath)) {
-    try {
-      const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
-      newsTitle = meta.title || meta.noticia?.titulo || newsTitle;
-      tiktokCaption = meta.tiktok_caption || '';
-      hashtags = meta.hashtags_str || hashtags;
-      if (typeof meta.duration_seconds === 'number') durationSec = meta.duration_seconds;
-      else if (typeof meta.audio_duration === 'number') durationSec = meta.audio_duration;
-    } catch (e) {}
-  }
+  const {master, cover, masterHash, coverHash, meta, qc} = approved;
+  const newsTitle = meta.title || meta.noticia?.titulo || path.basename(deliveryDir);
+  let tiktokCaption = meta.tiktok_caption || '';
+  const hashtags = meta.hashtags_str || '#tiktoknoticias #parati #fyp #ultimahora #noticiashoy';
+  let durationSec = typeof meta.duration_seconds === 'number' ? meta.duration_seconds : meta.audio_duration;
+  if (typeof durationSec !== 'number') durationSec = null;
   const hashtagsPath = path.join(deliveryDir, 'HASHTAGS_TIKTOK.txt');
   if (!tiktokCaption && fs.existsSync(hashtagsPath)) {
     tiktokCaption = fs.readFileSync(hashtagsPath, 'utf8');
   }
 
-  const stat = fs.statSync(vidPath);
-  const sizeMb = (stat.size / (1024 * 1024)).toFixed(1);
-
-  const fileHash = createHash('sha256').update(fs.readFileSync(vidPath)).digest('base64');
+  const sizeMb = (master.length / (1024 * 1024)).toFixed(1);
+  const fileHash = Buffer.from(masterHash, 'hex').toString('base64');
   const chat = new Chat(client, { id: { _serialized: targetWid } });
   const recentDocument = async (since = 0) => findSentDocument(
     await chat.fetchMessages({ limit: 24, fromMe: true }), fileHash, since
   );
-  const receiptFor = message => ({
-    messageId: message.id.id,
-    ack: message.ack,
-    sha256_master: Buffer.from(fileHash, 'base64').toString('hex'),
+  const coverReceipt = await deliverReviewedCover({
+    deliveryDir, targetWid, masterHash, coverHash, reuseSent,
+    sendCover: () => trackAndSend(targetWid, new MessageMedia('image/jpeg', cover.toString('base64'), 'PORTADA_TIKTOK_916.jpg'), {
+      caption: `🖼️ *PORTADA OFICIAL 9:16 (MINIATURA TIKTOK)*\n📌 *Titular:* ${newsTitle}\n📐 *Formato:* 1080x1920 (Safe Zone 3:4 centrado)\n💡 _Usa esta portada al subir tu vídeo a TikTok para maximizar clics._`,
+      waitUntilMsgSent: true,
+    }),
+    lookup: id => client.getMessageById(id),
   });
-  if (reuseSent) {
-    const existing = await recentDocument();
-    if (existing) return receiptFor(existing);
+  const ownerReceiptPath = reuseSent && targetWid === ownerWid
+    ? path.join(deliveryDir, 'WHATSAPP_RECIBO.json') : null;
+  function receiptFor(messageId, ack, serializedId) {
+    const record = {messageId, ack, sha256_master: masterHash, sha256_portada: coverHash,
+      portada_messageId: coverReceipt.portada_messageId, portada_ack: coverReceipt.portada_ack,
+      destinatario_sha256: coverReceipt.destinatario_sha256};
+    if (serializedId) record.documento_id_serializado = serializedId;
+    if (ownerReceiptPath) {
+      writeReceipt(ownerReceiptPath, {...record, comprobado_utc: new Date().toISOString()});
+    }
+    return record;
   }
-
-  // 3. Enviar portada 9:16 primero como imagen
-  if (fs.existsSync(coverPath)) {
-    const coverMedia = MessageMedia.fromFilePath(coverPath);
-    await trackAndSend(targetWid, coverMedia, {
-      caption: `🖼️ *PORTADA OFICIAL 9:16 (MINIATURA TIKTOK)*\n📌 *Titular:* ${newsTitle}\n📐 *Formato:* 1080x1920 (Safe Zone 3:4 centrado)\n💡 _Usa esta portada al subir tu vídeo a TikTok para maximizar clics._`
-    });
-    console.log(`[WA-BOT] 🖼️ Portada 9:16 enviada con éxito a ${targetWid}`);
+  if (reuseSent) {
+    // El recibo histórico del monitor acredita el MP4 del dueño aunque el chat ya no lo liste.
+    const saved = ownerReceiptPath && readReceipt(ownerReceiptPath);
+    if (saved?.sha256_master === masterHash && (!saved.destinatario_sha256 ||
+        saved.destinatario_sha256 === coverReceipt.destinatario_sha256)) {
+      if (confirmsMessage(saved.messageId, saved.ack)) return receiptFor(saved.messageId, saved.ack);
+      if (saved.documento_id_serializado) {
+        const pending = await client.getMessageById(saved.documento_id_serializado);
+        if (findSentDocument([pending], fileHash)) return receiptFor(pending.id.id, pending.ack);
+        if (pending?.ack !== -1) {
+          const confirmed = await recentDocument();
+          if (confirmed) return receiptFor(confirmed.id.id, confirmed.ack);
+          throw new Error('El documento anterior sigue pendiente de confirmación.');
+        }
+      }
+    }
+    const existing = await recentDocument();
+    if (existing) return receiptFor(existing.id.id, existing.ack);
   }
 
   // 4. Enviar vídeo final MP4 con descripción y hashtags listos para copiar
@@ -299,7 +279,7 @@ async function deliverPackage(targetWid, deliveryDir, reuseSent) {
     `━━━━━━━━━━━━━━━━━━━━\n\n` +
     `_Generado de forma autónoma por TikTok Radar._`;
 
-  const videoMedia = MessageMedia.fromFilePath(vidPath);
+  const videoMedia = new MessageMedia('video/mp4', master.toString('base64'), 'NOTICIERO_FINAL_62S.mp4');
   // Enviar siempre el MP4 como documento para evitar la recompresión de WhatsApp y preservar calidad nativa 1080x1920
   const sendAsDoc = true;
   const since = Math.floor(Date.now() / 1000) - 2;
@@ -315,6 +295,11 @@ async function deliverPackage(targetWid, deliveryDir, reuseSent) {
     sendError = err;
     if (isDetachedFrameError(err)) await recoverWhatsAppClient(err.message);
   }
+  const documentKey = serializedMessageId(document?.id);
+  if (ownerReceiptPath && document?.fromMe && document.type === 'document' && document.id?.id &&
+      documentKey && document.ack !== -1 && !findSentDocument([document], fileHash, since)) {
+    receiptFor(document.id.id, 0, documentKey);
+  }
   // WhatsApp puede guardar el documento aunque sendMessage no devuelva su modelo.
   for (const delay of [0, 1000, 2500, 5000]) {
     if (findSentDocument([document], fileHash, since)) break;
@@ -324,8 +309,8 @@ async function deliverPackage(targetWid, deliveryDir, reuseSent) {
   if (!findSentDocument([document], fileHash, since)) {
     throw sendError || new Error('WhatsApp aún no confirma el documento con la huella del MP4.');
   }
-  sentMessageIds.add(document.id._serialized);
-  const receipt = receiptFor(document);
+  sentMessageIds.add(serializedMessageId(document.id));
+  const receipt = receiptFor(document.id.id, document.ack);
   console.log(`[WA-BOT] ${new Date().toISOString()} MP4 ${path.basename(deliveryDir)} (${sizeMb} MB) id=${receipt.messageId} ack=${receipt.ack}`);
   return receipt;
 }
@@ -463,11 +448,14 @@ function getFailureReport() {
   }
 
   const failed = ['failed', 'blocked_qc'].includes(liveStatus.state);
+  if (liveStatus.maintenance_warning) {
+    issues.push(`Mantenimiento: ${liveStatus.maintenance_warning}`);
+  }
   const lastStatusNote =
     failed && liveStatus.last_error
       ? `\n• *Última incidencia registrada:* \`${String(liveStatus.last_error).slice(0, 140)}\` (${liveStatus.failed_at || ''})\n`
       : liveStatus.state === 'completed'
-      ? `\n• *Última ejecución:* ✅ Completada (${liveStatus.qc_verdict || 'PASS'} ${liveStatus.qc_score || 100}/100)\n`
+      ? `\n• *Última ejecución:* ✅ Completada (${liveStatus.qc_verdict || 'QC sin registrar'} · ${liveStatus.qc_score ?? 'N/D'}/100)\n`
       : '';
 
   if (issues.length === 0 && !failed) {
@@ -522,9 +510,7 @@ cleanStaleChromeLocks(AUTH_DIR);
 async function safeReply(msg, text, targetChat) {
   try {
     const sent = await msg.reply(text);
-    if (sent && sent.id && sent.id._serialized) {
-      sentMessageIds.add(sent.id._serialized);
-    }
+    sentMessageIds.add(serializedMessageId(sent?.id));
     return sent;
   } catch (err1) {
     try {
@@ -590,7 +576,7 @@ client.on('authenticated', () => {
 });
 
 client.on('message_ack', (message, ack) => {
-  if (message.fromMe && message.type === 'document' && sentMessageIds.has(message.id._serialized)) {
+  if (message.fromMe && message.type === 'document' && sentMessageIds.has(serializedMessageId(message.id))) {
     console.log(`[WA-BOT] ${new Date().toISOString()} Acuse MP4 id=${message.id.id} ack=${ack}`);
   }
 });
@@ -627,7 +613,7 @@ client.on('ready', async () => {
           console.log(`[WA-BOT] 📬 Recuperando ${chat.unreadCount} mensaje(s) pendiente(s) en ${chat.name || chat.id.user}...`);
           const unreadMsgs = await chat.fetchMessages({ limit: Math.min(5, chat.unreadCount) });
           for (const umsg of unreadMsgs) {
-            const uid = umsg.id && umsg.id._serialized;
+            const uid = serializedMessageId(umsg.id);
             const isVoice = Boolean(umsg.hasMedia && (umsg.type === 'ptt' || umsg.type === 'audio'));
             if (
               !umsg.fromMe &&
@@ -840,7 +826,7 @@ function runNextAgyTask() {
 // -----------------------------------------------------------------------------
 client.on('message_create', async (msg) => {
   try {
-    const msgId = msg.id && msg.id._serialized;
+    const msgId = serializedMessageId(msg.id);
     if (sentMessageIds.has(msgId) || processedMsgIds.has(msgId)) return;
 
     // Ignorar mensajes que el propio bot envía para evitar loops infinitos
@@ -1076,8 +1062,19 @@ app.post('/send', async (req, res) => {
   }
 
   try {
-    if (mediaPath && fs.existsSync(mediaPath)) {
-      const media = MessageMedia.fromFilePath(mediaPath);
+    if (mediaPath) {
+      if (!fs.existsSync(mediaPath)) return res.status(400).json({ error: 'El adjunto solicitado no existe.' });
+      const name = path.basename(mediaPath);
+      let media;
+      if (['PORTADA_TIKTOK_916.jpg', 'NOTICIERO_FINAL_62S.mp4'].includes(name)) {
+        const approved = readApprovedDelivery(path.dirname(mediaPath));
+        if (!approved) return res.status(400).json({error:'El MP4 o la portada carecen de revisión válida.'});
+        const isCover = name === 'PORTADA_TIKTOK_916.jpg';
+        const bytes = isCover ? approved.cover : approved.master;
+        media = new MessageMedia(isCover ? 'image/jpeg' : 'video/mp4', bytes.toString('base64'), name);
+      } else {
+        media = MessageMedia.fromFilePath(mediaPath);
+      }
       const cap = caption || message || '';
       const isVideoFile = /\.(mp4|mov|mkv|webm)$/i.test(mediaPath);
       const sendAsDoc = typeof asDocument === 'boolean' ? asDocument : isVideoFile;

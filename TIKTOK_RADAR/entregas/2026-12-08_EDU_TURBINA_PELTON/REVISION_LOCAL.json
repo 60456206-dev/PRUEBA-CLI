@@ -1,0 +1,350 @@
+{
+  "sha256_master": "b7c6b37f20c399f0274a24ec37811b6bf70b2343489ea19340971b7bdcce1023",
+  "fotogramas": 1807,
+  "planos": [
+    {
+      "id": "SH01",
+      "fotogramas": 203,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "23",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 508
+        },
+        {
+          "sujeto": "Karlo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 338
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 51,
+      "fraccion_en_movimiento_maxima": 0.03134
+    },
+    {
+      "id": "SH02",
+      "fotogramas": 190,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "6",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 854
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 48,
+      "fraccion_en_movimiento_maxima": 0.01469
+    },
+    {
+      "id": "SH03",
+      "fotogramas": 210,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "8",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 384
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 52,
+      "fraccion_en_movimiento_maxima": 0.0027
+    },
+    {
+      "id": "SH04",
+      "fotogramas": 176,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "8",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 776
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 44,
+      "fraccion_en_movimiento_maxima": 0.19001
+    },
+    {
+      "id": "SH05",
+      "fotogramas": 220,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "1",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 237
+        },
+        {
+          "sujeto": "Rama izquierda",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 467
+        },
+        {
+          "sujeto": "Rama derecha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 472
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 55,
+      "fraccion_en_movimiento_maxima": 0.03032
+    },
+    {
+      "id": "SH06",
+      "fotogramas": 207,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "11",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 29
+        },
+        {
+          "sujeto": "12",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 454
+        },
+        {
+          "sujeto": "13",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 118
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 52,
+      "fraccion_en_movimiento_maxima": 0.02279
+    },
+    {
+      "id": "SH07",
+      "fotogramas": 157,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "8",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 342
+        },
+        {
+          "sujeto": "9",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 505
+        },
+        {
+          "sujeto": "12",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 376
+        },
+        {
+          "sujeto": "Canal de salida",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 309
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 39,
+      "fraccion_en_movimiento_maxima": 0.05162
+    },
+    {
+      "id": "SH08",
+      "fotogramas": 242,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "3",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 527
+        },
+        {
+          "sujeto": "4",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 381
+        },
+        {
+          "sujeto": "5",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 383
+        },
+        {
+          "sujeto": "8",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 235
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 61,
+      "fraccion_en_movimiento_maxima": 0.04399
+    },
+    {
+      "id": "SH09",
+      "fotogramas": 202,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "14",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 158
+        },
+        {
+          "sujeto": "Bombilla del circuito",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 188
+        },
+        {
+          "sujeto": "20",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 144
+        },
+        {
+          "sujeto": "Karlo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 449
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 50,
+      "fraccion_en_movimiento_maxima": 0.02465
+    }
+  ],
+  "estado": "conservar"
+}

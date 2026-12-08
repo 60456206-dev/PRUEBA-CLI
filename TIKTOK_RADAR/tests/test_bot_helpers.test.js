@@ -3,10 +3,14 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
+const {createHash} = require('node:crypto');
 
 const {
   findSentDocument,
+  serializedMessageId,
   hasApprovedVisualReview,
+  readApprovedDelivery,
+  deliverReviewedCover,
   BoundedIdSet,
   RecentConversationBuffer,
   buildAgyWhatsAppPrompt,
@@ -30,17 +34,31 @@ test('la entrega de Miga requiere la revisión favorable de sus propios planos',
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'radar-revision-'));
   t.after(() => fs.rmSync(folder, {recursive: true, force: true}));
   const write = (name, data) => fs.writeFileSync(path.join(folder, name), JSON.stringify(data));
+  const bytes = Buffer.from('fotogramas revisados');
+  const cover = Buffer.from('portada revisada');
+  const coverPath = path.join(folder, 'PORTADA_TIKTOK_916.jpg');
+  const masterPath = path.join(folder, 'NOTICIERO_FINAL_62S.mp4');
+  fs.writeFileSync(coverPath, cover);
+  fs.writeFileSync(masterPath, bytes);
+  const hashes = {sha256_master:createHash('sha256').update(bytes).digest('hex'),
+    sha256_portada:createHash('sha256').update(cover).digest('hex')};
+  const qc = {verdict:'PASS', errors:[]};
+  write('QC_AUDIT_REPORT.json', qc);
+  assert.equal(hasApprovedVisualReview(folder), false);
+  write('QC_AUDIT_REPORT.json', {...qc,...hashes});
   assert.equal(hasApprovedVisualReview(folder), true);
   write('metadata.json', {serie: 'ingenieria', beats: [{shot_id: 'SH01'}]});
   assert.equal(hasApprovedVisualReview(folder), false);
   const review = {recomendacion: 'conservar', portada_legible: true, repeticiones: [], planos: [{id: 'SH01', visible: true}]};
   write('REVISION_VISUAL.json', review);
+  assert.equal(hasApprovedVisualReview(folder), false);
+  write('REVISION_VISUAL.json', {...review, ...hashes});
   assert.equal(hasApprovedVisualReview(folder), true);
-  const bytes = Buffer.from('fotogramas revisados');
-  fs.writeFileSync(path.join(folder,'NOTICIERO_FINAL_62S.mp4'), bytes);
-  write('REVISION_VISUAL.json', {...review, sha256_master: require('node:crypto').createHash('sha256').update(bytes).digest('hex')});
+  write('QC_AUDIT_REPORT.json', {...qc, visual_originality:{sha256:'otro-montaje'}});
+  assert.equal(hasApprovedVisualReview(folder), false);
+  write('QC_AUDIT_REPORT.json', {...qc, visual_originality:{sha256:hashes.sha256_master}});
   assert.equal(hasApprovedVisualReview(folder), true);
-  const signed = {...review, firma_editorial:'auditoria',sha256_master:require('node:crypto').createHash('sha256').update(bytes).digest('hex')};
+  const signed = {...review, ...hashes, firma_editorial:'auditoria'};
   write('REVISION_VISUAL.json', signed);
   assert.equal(hasApprovedVisualReview(folder), false);
   write('REVISION_LOCAL.json', {estado:'ajustar', sha256_master:signed.sha256_master});
@@ -63,6 +81,13 @@ test('la entrega de Miga requiere la revisión favorable de sus propios planos',
   assert.equal(hasApprovedVisualReview(folder), false);
   write('REVISION_VISUAL.json', {...signed,...checked});
   assert.equal(hasApprovedVisualReview(folder), true);
+  const approved = readApprovedDelivery(folder);
+  fs.writeFileSync(coverPath, 'portada de otro episodio');
+  assert.equal(hasApprovedVisualReview(folder), false);
+  fs.unlinkSync(coverPath);
+  assert.equal(hasApprovedVisualReview(folder), false);
+  assert.deepEqual(approved.cover, cover);
+  fs.writeFileSync(coverPath, cover);
   fs.unlinkSync(path.join(folder,'metadata.json'));
   assert.equal(hasApprovedVisualReview(folder), false);
   write('metadata.json', {...actual,setting:''});
@@ -74,6 +99,39 @@ test('la entrega de Miga requiere la revisión favorable de sus propios planos',
   assert.equal(hasApprovedVisualReview(folder), false);
   write('REVISION_VISUAL.json', {...review, planos: [{id: 'SH02', visible: true}]});
   assert.equal(hasApprovedVisualReview(folder), false);
+});
+
+test('un reintento recupera el acuse de la portada exacta antes de enviar o recuperar el documento', async t => {
+  const deliveryDir = fs.mkdtempSync(path.join(os.tmpdir(),'radar-envio-'));
+  t.after(() => fs.rmSync(deliveryDir, {recursive:true,force:true}));
+  const message = {fromMe:true, type:'image', id:{id:'imagen-1',_serialized:'identificador'}, ack:1};
+  let sends = 0;
+  const args = {deliveryDir, targetWid:'persona', masterHash:'video', coverHash:'portada', reuseSent:true,
+    sendCover:async () => { sends++; return {...message,ack:0}; },
+    lookup:async id => { assert.equal(id,'identificador'); return message; }};
+  const confirmed = await deliverReviewedCover(args);
+  assert.equal(confirmed.portada_messageId,'imagen-1');
+  assert.equal(confirmed.portada_ack,1);
+  assert.deepEqual(await deliverReviewedCover(args),confirmed);
+  assert.equal(sends,1);
+  await deliverReviewedCover({...args, coverHash:'otra-portada'});
+  await deliverReviewedCover({...args, targetWid:'otro-destino'});
+  assert.equal(sends,3);
+  await assert.rejects(deliverReviewedCover({...args, lookup:async () => { throw new Error('sesión interrumpida'); }}));
+  assert.equal(sends,4);
+  assert.equal((await deliverReviewedCover(args)).portada_ack,1);
+  assert.equal(sends,4);
+  await assert.rejects(deliverReviewedCover({...args, reuseSent:false, sendCover:async () => undefined}));
+});
+
+test('reconstruye la clave de WhatsApp cuando el mensaje solo trae sus componentes', () => {
+  assert.equal(serializedMessageId({_serialized:'clave-original'}), 'clave-original');
+  const direct = Object.freeze({fromMe:true, remote:'persona@lid', id:'ABC', $1:0});
+  assert.equal(serializedMessageId(direct), 'true_persona@lid_ABC');
+  assert.equal(serializedMessageId({fromMe:false, remote:{_serialized:'grupo@g.us'}, id:'DEF',
+    participant:{_serialized:'persona@lid'}}), 'false_grupo@g.us_DEF_persona@lid');
+  assert.equal(serializedMessageId({id:'sin-chat'}), null);
+  assert.equal(serializedMessageId(undefined), null);
 });
 
 test('BoundedIdSet evicts oldest IDs beyond maxSize and promotes duplicates', () => {
@@ -388,4 +446,110 @@ test('recupera el documento saliente por su huella y acuse en el chat consultado
     {...sent, fromMe: false}, {...sent, timestamp: 10}, {...sent, rawData: {filehash: 'otra'}}];
   assert.equal(findSentDocument(rejected, 'hash', 20), undefined);
   assert.equal(findSentDocument([...rejected, sent], 'hash', 20), sent);
+});
+
+test('POST /send-delivery envía los bytes revisados y reanuda los dos adjuntos tras perder la respuesta HTTP', async t => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'radar-bot-http-'));
+  t.after(() => fs.rmSync(home, {recursive:true, force:true}));
+  const masterPath = path.join(home,'NOTICIERO_FINAL_62S.mp4');
+  const coverPath = path.join(home,'PORTADA_TIKTOK_916.jpg');
+  const master = Buffer.from('vídeo aprobado');
+  const cover = Buffer.from('miniatura aprobada');
+  const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+  fs.writeFileSync(masterPath,master);
+  fs.writeFileSync(coverPath,cover);
+  fs.writeFileSync(path.join(home,'QC_AUDIT_REPORT.json'),JSON.stringify({
+    verdict:'PASS',score:100,sha256_master:sha(master),sha256_portada:sha(cover),
+  }));
+  fs.writeFileSync(path.join(home,'.whatsapp_owner.json'),JSON.stringify({ownerWid:'propietario'}));
+
+  const routes = new Map();
+  const sent = [];
+  let pendingDocument = false;
+  let ready;
+  class Client {
+    info = {wid:{user:'bot',_serialized:'bot'}};
+    on(event, callback) { if (event === 'ready') ready = callback; }
+    async sendMessage(target, media) {
+      const bytes = Buffer.from(media.data,'base64');
+      const image = media.mimetype === 'image/jpeg';
+      assert.deepEqual(bytes, image ? cover : master);
+      if (image) {
+        // El envío del MP4 comienza después de este cambio del archivo en disco.
+        fs.writeFileSync(masterPath,'sustituido');
+      }
+      const id = String(sent.length + 1);
+      const message = {fromMe:true, type:image ? 'image' : 'document', ack:image || pendingDocument ? 0 : 1, timestamp:Date.now()/1000,
+        id:Object.freeze({fromMe:true,remote:target,id,$1:0}), rawData:{filehash:createHash('sha256').update(bytes).digest('base64')}};
+      sent.push(message);
+      return message;
+    }
+    async getMessageById(id) {
+      const message = sent.find(m => id === `true_${m.id.remote}_${m.id.id}`);
+      if (message?.type === 'image') message.ack = 1;
+      return message;
+    }
+  }
+  class MessageMedia {
+    constructor(mimetype, data) { this.mimetype = mimetype; this.data = data; }
+  }
+  const app = {get(){},post(route,handler){routes.set(route,handler);},use(){},listen(){}};
+  const express = Object.assign(() => app, {json(){}});
+  const source = require.resolve('../whatsapp_bot/bot.js');
+  const localRequire = require('node:module').createRequire(source);
+  const overrides = {express, 'whatsapp-web.js':{Client, MessageMedia, LocalAuth:class {},
+    Chat:class {async fetchMessages(){return sent;}}}, os:{...os,homedir:() => home}, 'qrcode-terminal':{}};
+  require('node:vm').runInNewContext(fs.readFileSync(source,'utf8'),{
+    require: id => overrides[id] || localRequire(id), __dirname:path.dirname(source), Buffer,
+    process:{env:{},on(){}}, console:{log(){},warn(){},error(){}}, setInterval(){}, setTimeout(callback){callback();},
+  });
+  ready();
+  async function request() {
+    let result;
+    await routes.get('/send-delivery')({body:{deliveryDir:home}},
+      {status(){return this;}, json(value){result=value;}});
+    return result;
+  }
+  const first = await request();
+  assert.equal(first.success,true);
+  assert.equal(first.sha256_portada,sha(cover));
+  assert.equal(first.sha256_master,sha(master));
+  assert.deepEqual(sent.map(m => m.type), ['image','document']);
+  assert.ok((await request()).error);
+  fs.writeFileSync(masterPath,master);
+  // Simular que se perdió la respuesta del bot y los mensajes ya salieron del historial reciente.
+  sent.length = 0;
+  assert.equal((await request()).messageId,first.messageId);
+  assert.equal(sent.length,0);
+  fs.unlinkSync(coverPath);
+  assert.ok((await request()).error);
+  let missing;
+  await routes.get('/send')({body:{mediaPath:coverPath, message:'portada'}},
+    {status(){return this;},json(value){missing=value;}});
+  assert.ok(missing.error);
+  fs.writeFileSync(coverPath,'otra portada');
+  assert.ok((await request()).error);
+  assert.equal(sent.length,0);
+  // Un recibo antiguo acredita el MP4 aunque el chat ya no lo devuelva.
+  fs.writeFileSync(coverPath,cover);
+  sent.length = 0;
+  fs.unlinkSync(path.join(home,'WHATSAPP_PORTADA_RECIBO.json'));
+  fs.writeFileSync(path.join(home,'WHATSAPP_RECIBO.json'),JSON.stringify({
+    sha256_master:sha(master), messageId:'documento-historico', ack:2,
+  }));
+  const recovered = await request();
+  assert.equal(recovered.messageId,'documento-historico');
+  assert.equal(recovered.sha256_portada,sha(cover));
+  assert.deepEqual(sent.map(m => m.type), ['image']);
+  // Si WhatsApp devuelve un ID sin acuse, una segunda petición consulta ese mismo documento.
+  fs.writeFileSync(masterPath,master);
+  fs.unlinkSync(path.join(home,'WHATSAPP_RECIBO.json'));
+  pendingDocument = true;
+  assert.ok((await request()).error);
+  assert.deepEqual(sent.map(m => m.type), ['image','document']);
+  assert.ok((await request()).error);
+  assert.equal(sent.length,2);
+  sent[1].ack = 1;
+  assert.equal((await request()).messageId,sent[1].id.id);
+  assert.equal(sent.length,2);
 });

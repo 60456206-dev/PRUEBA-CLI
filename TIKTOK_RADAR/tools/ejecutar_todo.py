@@ -225,11 +225,16 @@ def produce_single_genre(
         pending.touch()
     attachment_sent = _dispatch_whatsapp_outcome(delivery_dir, send_whatsapp, qc_summary)
 
+    maintenance_warning = ""
     if attachment_sent:
-        pending.unlink(missing_ok=True)
         from retencion_entregas import ROOT, rotate
-        if delivery_dir.parent.resolve() == (ROOT / "entregas").resolve():
-            rotate(ROOT, apply=True)
+        try:
+            pending.unlink(missing_ok=True)
+            if delivery_dir.parent.resolve() == (ROOT / "entregas").resolve():
+                rotate(ROOT, apply=True)
+        except (OSError, ValueError) as error:
+            maintenance_warning = f"No se completó la limpieza posterior al envío: {error}"
+            print(f"[RETENCIÓN] {maintenance_warning}", file=sys.stderr)
     if send_whatsapp and not attachment_sent:
         raise RuntimeError(f"El MP4 queda pendiente de envío en {delivery_dir.name}")
     write_production_status({
@@ -241,6 +246,7 @@ def produce_single_genre(
         "qc_verdict": qc_summary.get("verdict", ""),
         "qc_score": qc_summary.get("score", 0),
         "whatsapp_attachment_sent": bool(attachment_sent),
+        "maintenance_warning": maintenance_warning,
         "elapsed_sec": round(time.time() - started_ts, 1),
         "completed_at": datetime.now(timezone.utc).isoformat(),
         "last_error": "",
@@ -281,13 +287,6 @@ def main():
         # El bloqueo ya quedó registrado y se gestionó su aviso dentro del cerrojo.
         raise
     except Exception as error:
-        if not isinstance(error, ProductionBusyError):
-            write_production_status({
-                "state": "failed",
-                "phase": "Detenido por incidencia",
-                "last_error": f"{type(error).__name__}: {error}",
-                "failed_at": datetime.now(timezone.utc).isoformat(),
-            })
         if not args.no_whatsapp:
             try:
                 from whatsapp_monitor import send_whatsapp
@@ -306,7 +305,19 @@ def main():
 
 def _run_production(args):
     with acquire_production_lock(enabled=not getattr(args, "no_lock", False), wait=getattr(args, "wait_for_lock", False)):
-        _run_production_unlocked(args)
+        try:
+            _run_production_unlocked(args)
+        except QualityControlError:
+            raise
+        except Exception as error:
+            # El siguiente turno puede empezar en cuanto se suelte el cerrojo.
+            write_production_status({
+                "state": "failed",
+                "phase": "Detenido por incidencia",
+                "last_error": f"{type(error).__name__}: {error}",
+                "failed_at": datetime.now(timezone.utc).isoformat(),
+            })
+            raise
 
 
 def _run_production_unlocked(args):

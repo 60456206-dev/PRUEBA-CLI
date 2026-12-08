@@ -1,0 +1,93 @@
+{
+  "planos": [
+    {
+      "id": "SH01",
+      "visible": true,
+      "observacion": "Karlo señala la tubería y el agua fluye correctamente frente a la nave.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH02",
+      "visible": true,
+      "observacion": "El marcador desciende claramente por la conducción desde el embalse.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH03",
+      "visible": true,
+      "observacion": "La aguja cónica se desplaza y el chorro se proyecta al aire con precisión.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH04",
+      "visible": true,
+      "observacion": "El chorro tangente impacta correctamente contra las cucharas del rodete.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH05",
+      "visible": true,
+      "observacion": "Se aprecia la sección frontal ampliada con la arista y el flujo dividido.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH06",
+      "visible": true,
+      "observacion": "El brazo de prueba se desvía y arrastra la marca por la escala curva.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH07",
+      "visible": true,
+      "observacion": "El agua cae al canal mientras la chaveta gira sobre la barra de acero.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH08",
+      "visible": true,
+      "observacion": "El rotor imantado gira entre las bobinas y la aguja del instrumento oscila.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH09",
+      "visible": true,
+      "observacion": "El contacto se cierra, la bombilla se enciende y Karlo reza con los brazos alzados.",
+      "reaccion_posterior": true
+    }
+  ],
+  "portada_legible": true,
+  "repeticiones": [],
+  "recomendacion": "conservar",
+  "apertura_con_accion": true,
+  "escenario_reconocible": true,
+  "observacion_escenario": "Se distinguen claramente las cumbres nevadas andinas con el embalse escalonado y la pasarela sobre el canal de restitución junto a la nave de generación.",
+  "escenarios_comparados": [
+    "Banco de demostraciones de sobremesa sobre fondo liso",
+    "2026-12-08_EDU_INGENIERIA_MENTE_V2",
+    "2026-12-08_EDU_ESPACIO_PARADOJAS",
+    "Emisora de radio en una manzana urbana",
+    "Pizarra de trazado matemático sobre fondo negro",
+    "2026-12-07_EDU_CIENCIA_CUERPO_R6",
+    "2026-12-07_EDU_CIENCIA_CUERPO_R5",
+    "2026-12-06_EDU_HISTORIA_SUPERVIVENCIA_R2",
+    "2026-12-06_EDU_HISTORIA_SUPERVIVENCIA",
+    "2026-12-06_EDU_CIENCIA_CUERPO_R4",
+    "2026-12-06_EDU_CIENCIA_CUERPO_R3",
+    "2026-12-06_EDU_CIENCIA_CUERPO_R2",
+    "2026-12-06_EDU_CIENCIA_CUERPO",
+    "2026-11-30_EDU_CIENCIA_CUERPO",
+    "2026-11-20_ESPACIO_V2",
+    "2026-11-17_AVIACION",
+    "2026-11-05_IA_ROBOTICA",
+    "2026-11-05_ESPACIO_CIENCIA",
+    "2026-11-05_CIBERATAQUES_HACKERS",
+    "2026-11-05_AVIACION_CATASTROFES_V2",
+    "2026-11-05_AVIACION_CATASTROFES",
+    "2026-11-04_IA_ROBOTICA_V2",
+    "2026-11-03_AUTONOMO"
+  ],
+  "modelo": "gemini-flash-lite-latest",
+  "sha256_master": "b7c6b37f20c399f0274a24ec37811b6bf70b2343489ea19340971b7bdcce1023",
+  "sha256_portada": "2902063eee1cd329ef1114dcad2e59a6e14b274c11c9eff39a91e419b74917d7",
+  "firma_editorial": "0313176400e809da71683a8fa630b109b0087de40c6830dbc6e8fe6eb9b59adf"
+}

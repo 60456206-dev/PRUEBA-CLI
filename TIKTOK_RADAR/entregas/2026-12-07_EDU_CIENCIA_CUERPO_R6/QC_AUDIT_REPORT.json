@@ -144,5 +144,7 @@
     "sample_fps": 3,
     "shots": 12,
     "sha256": "3b963d471cb131e010d680991a3bb325ca620e561fce650a57251efa5b9c0988"
-  }
+  },
+  "sha256_master": "3b963d471cb131e010d680991a3bb325ca620e561fce650a57251efa5b9c0988",
+  "sha256_portada": "1018d356214eabcc19924f8ce87e6a434ed59d98e82fcb1e825ba62c5a6926b9"
 }

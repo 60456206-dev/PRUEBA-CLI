@@ -133,5 +133,7 @@
       "start": 52.896,
       "end": 58.417
     }
-  ]
+  ],
+  "sha256_master": "8dcf7afd73d223703bb4e0e2e688640977f4bb449be896dc300f605a360079c3",
+  "sha256_portada": "110f0b1ce3dc4346fca29d1f2688a5681f5be7cf08c06e3224f6ba41e13c9778"
 }

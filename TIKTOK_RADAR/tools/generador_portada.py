@@ -269,40 +269,13 @@ REGLAS ESTRICTAS:
             except Exception:
                 pass
 
-    clean_title = re.sub(r"^[¿\s]+|[?!\s]+$", "", title or "").strip()
-    if ":" in clean_title:
-        clean_title = clean_title.split(":")[0].strip()
-
-    title_low = clean_title.lower()
-
-    # Detecciones contextuales específicas en español
-    if any(k in title_low for k in ["lluvia", "lluvias", "inundaci", "aluvion"]):
-        return [("ESTADO DE", "white"), ("EMERGENCIA", "#FFE500"), ("POR LLUVIAS", "white")]
-    if any(k in title_low for k in ["sismo", "terremoto", "temblor"]):
-        return [("ALERTA SÍSMICA", "white"), ("TERREMOTO", "#FFE500"), ("EN EL PERÚ", "white")]
-    if any(k in title_low for k in ["victima", "víctima", "victimas", "víctimas"]):
-        return [("ACCIDENTE AÉREO", "white"), ("VÍCTIMAS", "#FFE500"), ("CONFIRMADAS", "white")]
-    if any(k in title_low for k in ["altitud", "mayday", "vuelo", "aereo", "avion", "caida", "plane", "flight"]):
-        return [("MAYDAY EN VUELO", "white"), ("CAÍDA CRÍTICA", "#FFE500"), ("DE ALTITUD", "white")]
-    if any(k in title_low for k in ["ciber", "hacker", "ransomware", "hospital", "breach", "cyber"]):
-        return [("CIBERATAQUE", "white"), ("PARALIZA REDES", "#FFE500"), ("ZERO-DAY", "white")]
-    if any(k in title_low for k in ["china", "nvidia", "gpu", "order", "export"]):
-        return [("CHINA", "white"), ("SE QUEDA", "#FFE500"), ("SIN CHIPS", "white")]
-    if any(k in title_low for k in ["2nm", "chip", "semiconductor", "tsmc", "intel", "hardware"]):
-        return [("NUEVO CHIP 2NM", "white"), ("REVOLUCIÓN", "#FFE500"), ("EN HARDWARE", "white")]
-    if any(k in title_low for k in ["espacio", "nasa", "luna", "orbita", "sonda", "space"]):
-        return [("MISIÓN ESPACIAL", "white"), ("ALERTA ORBITAL", "#FFE500"), ("EN VIVO", "white")]
-
-    if "?" in (title or ""):
-        words_clean = [w.upper() for w in re.findall(r"[A-Za-zÁÉÍÓÚÑáéíóúñ0-9°%,.]+", clean_title) if len(w) >= 2]
-        if len(words_clean) >= 5:
-            l1 = " ".join(words_clean[:2])[:18]
-            l2 = " ".join(words_clean[2:4])[:18]
-            l3 = (" ".join(words_clean[4:6])[:17] + "?")
-            return [(f"¿{l1}", "white"), (l2, "#FFE500"), (l3, "white")]
-        return [("¿QUÉ PASA", "white"), ("REALMENTE", "#FFE500"), ("POR DENTRO?", "white")]
-
-    return [("ALERTA DE", "white"), ("ÚLTIMA HORA", "#FFE500"), ("EN VIVO", "white")]
+    # Sin traducción disponible, evitar atribuir al suceso hechos que no figuran en el titular.
+    source_title = " ".join((title or "").split())
+    if re.search(r"[¿¡áéíóúñ]|\b(el|la|los|las|un|una|que|del|por|para|con)\b", source_title, re.I):
+        lines = textwrap.wrap(source_title.upper(), width=18, break_long_words=False, break_on_hyphens=False)
+    else:
+        lines = ["LA NOTICIA", "EN CONTEXTO"]
+    return [(line, "#FFE500" if i == 1 else "white") for i, line in enumerate(lines)]
 
 
 # ==============================================================================
@@ -704,7 +677,7 @@ def generate_tiktok_cover(delivery_dir: Path, output_filename: str = "PORTADA_TI
         except Exception:
             pass
 
-    title = meta.get("title", "ALERTA DE ÚLTIMA HORA")
+    title = meta.get("title") or "La noticia en contexto"
     genre = meta.get("genre", "G1")
     source = meta.get("source", "PRENSA OFICIAL")
 

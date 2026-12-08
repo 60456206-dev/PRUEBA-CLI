@@ -11,8 +11,10 @@ import asyncio
 import base64
 import concurrent.futures
 import difflib
+import fcntl
 import io
 import json
+import math
 import os
 import re
 import shutil
@@ -24,8 +26,14 @@ import unicodedata
 import urllib.error
 import urllib.request
 import wave
+from functools import partial
 from pathlib import Path
 from typing import Dict, Any, List, Optional, Tuple
+
+if __package__:
+    from .media_timing import probe_duration as media_duration
+else:
+    from media_timing import probe_duration as media_duration
 
 # Cargar .env si existe
 for env_path in [
@@ -103,15 +111,29 @@ def load_locucion_config() -> Dict[str, Any]:
     return cfg
 
 
+BOUNDARY_FILES = ("WORD_BOUNDARIES.json", "SENTENCE_BOUNDARIES.json")
+
+
 def _clear_stale_boundaries(output_path: Path) -> None:
     """Elimina marcas previas de palabras/oraciones antes de una nueva síntesis."""
-    for stale_name in ("SENTENCE_BOUNDARIES.json", "WORD_BOUNDARIES.json"):
-        stale_bounds = output_path.parent / stale_name
-        if stale_bounds.exists():
-            try:
-                stale_bounds.unlink()
-            except Exception:
-                pass
+    for name in BOUNDARY_FILES:
+        (output_path.parent / name).unlink(missing_ok=True)
+
+
+def _publish_voice_take(take: Path, destination: Path) -> None:
+    """Instala la toma y sus marcas, incluso si dos síntesis terminan a la vez."""
+    directory = os.open(destination.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        fcntl.flock(directory, fcntl.LOCK_EX)
+        # Una interrupción puede dejar marcas por reconstruir, nunca las de la voz anterior.
+        _clear_stale_boundaries(destination)
+        take.replace(destination)
+        for name in BOUNDARY_FILES:
+            marks = take.parent / name
+            if marks.is_file():
+                marks.replace(destination.parent / name)
+    finally:
+        os.close(directory)
 
 
 def _run_coro_sync(coro: Any) -> Any:
@@ -409,17 +431,24 @@ def get_genre_soundtrack(genre: str, target_dir: Optional[Path] = None) -> Tuple
 
 
 def probe_duration(path: Path) -> float:
-    """Calcula duración exacta en segundos con ffprobe."""
+    """Devuelve cero cuando el proveedor todavía no ha producido audio legible."""
     try:
-        cmd = [
-            "ffprobe", "-v", "error",
-            "-show_entries", "format=duration",
-            "-of", "default=noprint_wrappers=1:nokey=1",
-            str(path)
-        ]
-        return float(subprocess.check_output(cmd).decode().strip())
-    except Exception:
+        return media_duration(path)
+    except (OSError, subprocess.SubprocessError, ValueError):
         return 0.0
+
+
+def _verified_voice_duration(path: Path) -> float:
+    """Exige que la locución contenga audio y se pueda decodificar hasta el final."""
+    duration = probe_duration(path)
+    if not math.isfinite(duration) or duration <= 0:
+        raise ValueError("La locución carece de duración válida.")
+    subprocess.run(
+        ["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-abort_on", "empty_output",
+         "-i", str(path), "-map", "0:a:0", "-f", "null", "-"],
+        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+    )
+    return duration
 
 
 # -----------------------------------------------------------------------------
@@ -533,10 +562,8 @@ def generate_presented_speech(script: str, output_path: Path, **voice_options) -
                                  for s in body_sentences)
         for filename, rows in (("WORD_BOUNDARIES.json", shifted), ("SENTENCE_BOUNDARIES.json", sentences)):
             (work/filename).write_text(json.dumps(rows,ensure_ascii=False),encoding="utf-8")
-        duration = probe_duration(mixed)
-        for filename in ("WORD_BOUNDARIES.json","SENTENCE_BOUNDARIES.json"):
-            (work/filename).replace(output_path.parent/filename)
-        mixed.replace(output_path)
+        duration = _verified_voice_duration(mixed)
+        _publish_voice_take(mixed, output_path)
         return duration
 
 
@@ -635,7 +662,7 @@ def generate_speech_gemini(
             raw_wav = _wrap_pcm_as_wav(raw, inline.get("mimeType", ""))
             _finalize_voice_audio(raw_wav, output_path)
 
-            dur = probe_duration(output_path)
+            dur = _verified_voice_duration(output_path)
             print(f"[AUDIO-TTS] ✅ Locución Gemini completada: {output_path.name} ({dur:.2f} s)", flush=True)
             return True
         except urllib.error.HTTPError as e:
@@ -757,6 +784,7 @@ def generate_speech_elevenlabs(
         else:
             output_path.write_bytes(raw)
 
+        dur = _verified_voice_duration(output_path)
         alignment = data.get("alignment") or data.get("normalized_alignment") or {}
         word_entries = _alignment_chars_to_word_boundaries(alignment) if isinstance(alignment, dict) else []
         if word_entries:
@@ -768,7 +796,6 @@ def generate_speech_elevenlabs(
                 (output_path.parent / "SENTENCE_BOUNDARIES.json").write_text(
                     json.dumps(sentences, indent=2, ensure_ascii=False), encoding="utf-8"
                 )
-        dur = probe_duration(output_path)
         print(f"[AUDIO-TTS] ✅ Locución ElevenLabs completada ({len(word_entries)} palabras): {output_path.name} ({dur:.2f} s)", flush=True)
         return True
     except Exception as e:
@@ -1062,6 +1089,7 @@ async def _generate_speech_edge_async(
         else:
             output_path.write_bytes(audio_data)
 
+        dur = _verified_voice_duration(output_path)
         if word_entries:
             (output_path.parent / "WORD_BOUNDARIES.json").write_text(
                 json.dumps(word_entries, indent=2, ensure_ascii=False), encoding="utf-8"
@@ -1073,7 +1101,6 @@ async def _generate_speech_edge_async(
             bounds_file = output_path.parent / "SENTENCE_BOUNDARIES.json"
             bounds_file.write_text(json.dumps(sentences, indent=2, ensure_ascii=False), encoding="utf-8")
 
-        dur = probe_duration(output_path)
         print(
             f"[AUDIO-TTS] ✅ Locución Edge-TTS ({voice} | rate={rate}) completada con marcas "
             f"({len(word_entries)} palabras): {output_path.name} ({dur:.2f} s)",
@@ -1114,7 +1141,7 @@ def tighten_audio_dead_air(
     try:
         res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
         if res.returncode == 0 and out_file.exists():
-            new_dur = probe_duration(out_file)
+            new_dur = _verified_voice_duration(out_file)
             if new_dur >= min_monetizable_duration:
                 shutil.move(str(out_file), str(input_path))
                 # Las marcas previas ya no coinciden tras recortar silencios
@@ -1389,41 +1416,38 @@ def generate_speech(
     resolved_style = style or DEFAULT_COSTA_RICA_STYLE
     should_tighten = bool(loc_cfg.get("tighten_silencios", False)) if tighten is None else tighten
 
-    ok = False
+    def edge(take: Path) -> bool:
+        return _run_coro_sync(_generate_speech_edge_async(
+            text, take, voice=edge_voice, rate=edge_rate, pitch=edge_pitch,
+        ))
+
+    gemini = partial(generate_speech_gemini, text, voice=gem_voice, style=resolved_style)
+    providers = [edge, gemini] if use_edge_first else [gemini, edge]
     el_enabled = motor == "elevenlabs" or bool(loc_cfg.get("elevenlabs_enabled", False))
     if el_enabled and os.getenv("ELEVENLABS_API_KEY", "").strip():
-        ok = generate_speech_elevenlabs(
-            text,
-            output_path,
+        providers.insert(0, partial(
+            generate_speech_elevenlabs, text,
             voice_id=str(loc_cfg.get("elevenlabs_voice_id", "pNInz6obpgDQGcFmaJgB")),
             model_id=str(loc_cfg.get("elevenlabs_model_id", "eleven_multilingual_v2")),
-        )
+        ))
 
-    if not ok:
-        if use_edge_first:
-            print(f"[AUDIO-TTS] Generando locución Edge-TTS ({edge_voice} | rate={edge_rate})...", flush=True)
-            ok = _run_coro_sync(
-                _generate_speech_edge_async(text, output_path, voice=edge_voice, rate=edge_rate, pitch=edge_pitch)
-            )
-            if not ok:
-                print("[AUDIO-TTS] Activando fallback Gemini TTS con dirección humana de estudio...", flush=True)
-                ok = generate_speech_gemini(text, output_path, voice=gem_voice, style=resolved_style)
-        else:
-            ok = generate_speech_gemini(text, output_path, voice=gem_voice, style=resolved_style)
-            if not ok:
-                print(f"[AUDIO-TTS] Activando fallback Edge-TTS ({edge_voice} | rate={edge_rate})...", flush=True)
-                _run_coro_sync(
-                    _generate_speech_edge_async(text, output_path, voice=edge_voice, rate=edge_rate, pitch=edge_pitch)
-                )
-
-    dur = probe_duration(output_path)
-    if should_tighten:
-        dur = tighten_audio_dead_air(output_path)
-    if not (output_path.parent / "WORD_BOUNDARIES.json").exists():
-        extract_word_boundaries_whisper(output_path, script=text)
-    if not (output_path.parent / "WORD_BOUNDARIES.json").exists():
-        extract_word_boundaries_acoustic(output_path, text)
-    return dur
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    for synthesize in providers:
+        with tempfile.TemporaryDirectory(prefix=".locucion-", dir=output_path.parent) as folder:
+            take = Path(folder) / output_path.name
+            if not synthesize(take):
+                continue
+            duration = tighten_audio_dead_air(take) if should_tighten else probe_duration(take)
+            if not take.is_file() or not math.isfinite(duration) or duration <= 0:
+                continue
+            words = take.parent / "WORD_BOUNDARIES.json"
+            if not words.is_file():
+                extract_word_boundaries_whisper(take, script=text)
+            if not words.is_file():
+                extract_word_boundaries_acoustic(take, text)
+            _publish_voice_take(take, output_path)
+            return duration
+    raise RuntimeError("Ningún proveedor pudo generar una locución válida para este guion.")
 
 
 def _write_stereo_wav(path: Path, sig_l: Any, sig_r: Any, sample_rate: int = 48000) -> Path:

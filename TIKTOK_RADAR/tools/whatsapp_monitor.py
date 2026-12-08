@@ -10,6 +10,9 @@ TIKTOK RADAR · Monitor y Bot Interactivo de WhatsApp en Servidor AWS
 """
 
 import argparse
+import base64
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -39,14 +42,8 @@ def write_production_status(
     """Guarda de forma atómica el estado en tiempo real de la producción activa/última."""
     target = status_path or STATUS_FILE
     try:
-        current: Dict[str, Any] = {}
-        if target.exists():
-            try:
-                loaded = json.loads(target.read_text(encoding="utf-8"))
-                if isinstance(loaded, dict):
-                    current = loaded
-            except Exception:
-                current = {}
+        new_run = payload.get("state") == "running" and "started_at" in payload
+        current = {} if new_run else read_production_status(target)
         current.update(payload)
         current["updated_at"] = datetime.now(timezone.utc).isoformat()
         current["pid"] = os.getpid()
@@ -54,8 +51,8 @@ def write_production_status(
         tmp = target.with_suffix(".tmp")
         tmp.write_text(json.dumps(current, indent=2, ensure_ascii=False), encoding="utf-8")
         tmp.replace(target)
-    except OSError:
-        pass
+    except OSError as error:
+        print(f"[ESTADO] No se pudo guardar {target}: {error}", file=sys.stderr)
 
 
 def read_production_status(status_path: Optional[Path] = None) -> Dict[str, Any]:
@@ -74,7 +71,9 @@ def read_production_status(status_path: Optional[Path] = None) -> Dict[str, Any]
 def load_config() -> Dict[str, Any]:
     if CONFIG_FILE.exists():
         try:
-            return json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+            cfg = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+            if isinstance(cfg, dict):
+                return cfg
         except Exception:
             pass
     return {
@@ -91,9 +90,13 @@ def read_qc_summary(qc_path: Path) -> dict:
     """Lee QC_AUDIT_REPORT.json soportando el esquema actual y campos heredados."""
     try:
         qc_data = json.loads(qc_path.read_text(encoding="utf-8"))
-        if not isinstance(qc_data, dict):
-            raise ValueError("informe inválido")
     except (OSError, ValueError):
+        qc_data = None
+    return _qc_summary(qc_data)
+
+
+def _qc_summary(qc_data):
+    if not isinstance(qc_data, dict):
         return {"present": False, "verdict": "DESCONOCIDO", "score": 0, "errors": ["Auditoría pendiente o ilegible"], "failed": True}
     verdict = str(qc_data.get("verdict", "DESCONOCIDO")).upper()
     score = qc_data.get("score", qc_data.get("overall_score", 0))
@@ -116,13 +119,70 @@ def read_qc_summary(qc_path: Path) -> dict:
     }
 
 
-def _confirms_document(receipt: object, master_hash: str) -> bool:
+def _confirms_message(message_id, ack) -> bool:
+    return isinstance(message_id, str) and bool(message_id.strip()) and type(ack) is int and ack >= 1
+
+
+def _confirms_package(receipt: object, master_hash: str, cover_hash: str) -> bool:
     return (
         isinstance(receipt, dict)
         and receipt.get("sha256_master") == master_hash
-        and isinstance(receipt.get("messageId"), str) and bool(receipt["messageId"].strip())
-        and type(receipt.get("ack")) is int and receipt["ack"] >= 1
+        and receipt.get("sha256_portada") == cover_hash
+        and _confirms_message(receipt.get("messageId"), receipt.get("ack"))
+        and _confirms_message(receipt.get("portada_messageId"), receipt.get("portada_ack"))
     )
+
+
+def _reviewed_package_hashes(delivery_dir: Path):
+    from visual_originality import MASTER, digest, read_json
+    qc_path = delivery_dir / "QC_AUDIT_REPORT.json"
+    try:
+        qc = read_json(qc_path)
+        if _qc_summary(qc)["failed"]:
+            return None
+        metadata = delivery_dir / "metadata.json"
+        meta = read_json(metadata) if metadata.exists() else {}
+        visual = delivery_dir / "REVISION_VISUAL.json"
+        local = delivery_dir / "REVISION_LOCAL.json"
+        if meta.get("serie"):
+            from revision_miga import approved
+            report = read_json(visual)
+            beats = meta.get("beats")
+            rows = report.get("planos")
+            if (not isinstance(beats, list) or not beats or not isinstance(rows, list)
+                    or [row["id"] for row in rows] != [beat["shot_id"] for beat in beats]
+                    or not approved(report)):
+                return None
+            if meta.get("setting") and report.get("escenario_reconocible") is not True:
+                return None
+            if meta.get("presenter") == "Karlo":
+                shots = meta.get("shots", [])
+                if (not meta.get("setting", "").strip() or not report.get("firma_editorial")
+                        or report.get("apertura_con_accion") is not True or len(shots) != len(rows)):
+                    return None
+                if any(shot["id"] != row["id"] or not shot.get("location", "").strip()
+                       or (shot.get("reactionAt") is not None and row.get("reaccion_posterior") is not True)
+                       for shot, row in zip(shots, rows)):
+                    return None
+            if report.get("firma_editorial"):
+                checked = read_json(local)
+                if checked.get("estado") != "conservar" or checked.get("sha256_master") != report.get("sha256_master"):
+                    return None
+        elif visual.exists() or local.exists():
+            return None
+        else:
+            report = qc
+        if not all((delivery_dir / name).stat().st_size for name in (MASTER, "PORTADA_TIKTOK_916.jpg")):
+            return None
+        master_hash = digest(delivery_dir / MASTER)
+        cover_hash = digest(delivery_dir / "PORTADA_TIKTOK_916.jpg")
+        if (master_hash == report.get("sha256_master") and cover_hash == report.get("sha256_portada")
+                and master_hash == qc.get("sha256_master", qc.get("visual_originality", {}).get("sha256"))
+                and cover_hash == qc.get("sha256_portada", cover_hash)):
+            return master_hash, cover_hash
+    except (OSError, ValueError, AttributeError, KeyError, TypeError):
+        pass
+    return None
 
 
 def send_whatsapp_delivery(
@@ -137,32 +197,27 @@ def send_whatsapp_delivery(
     Si falla tras reintentos, envía aviso honesto de respaldo (opcional) y devuelve False
     para permitir reintentos posteriores sin confundir texto con adjunto MP4.
     """
-    if read_qc_summary(delivery_dir / "QC_AUDIT_REPORT.json")["failed"]:
+    hashes = _reviewed_package_hashes(delivery_dir)
+    if not hashes:
+        print(f"[MONITOR] Entrega bloqueada. Comprueba el máster, la portada y sus informes: {delivery_dir.name}")
         return False
-    from visual_originality import MASTER, digest
-
-    master = delivery_dir / MASTER
-    if not master.is_file():
-        return False
-    master_hash = digest(master)
+    master_hash, cover_hash = hashes
     receipt_path = delivery_dir / "WHATSAPP_RECIBO.json"
     try:
         saved = json.loads(receipt_path.read_text(encoding="utf-8"))
-    except (FileNotFoundError, ValueError):
+    except (OSError, ValueError):
         saved = None
-    if _confirms_document(saved, master_hash):
-        return True
-
-    # 1. Asegurar que portada y hashtags existen
-    cover_jpg = delivery_dir / "PORTADA_TIKTOK_916.jpg"
-    if not cover_jpg.exists():
+    if _confirms_package(saved, master_hash, cover_hash):
+        if not saved.get("destinatario_sha256"):
+            return True  # Los primeros recibos del dueño aún carecen de esta huella.
         try:
-            from generador_portada import generate_tiktok_cover
-            generate_tiktok_cover(delivery_dir)
-        except Exception as e:
-            print(f"[MONITOR] Error generando portada: {e}")
+            owner = json.loads((Path.home() / ".whatsapp_owner.json").read_text(encoding="utf-8"))["ownerWid"]
+            if hashlib.sha256(owner.encode()).hexdigest() == saved["destinatario_sha256"]:
+                return True
+        except (OSError, ValueError, KeyError, AttributeError, TypeError):
+            pass  # El bot puede volver a comprobar el destinatario.
 
-    # 2. Intentar envío automático por el bot propio (puerto 5050) con reintentos ante fallos transitorios
+    # El bot puede recuperar el acuse histórico del MP4 y confirmar únicamente la portada pendiente.
     payload = {"deliveryDir": str(delivery_dir.resolve())}
     data = json.dumps(payload).encode("utf-8")
     attempts = max(1, int(max_retries))
@@ -176,12 +231,17 @@ def send_whatsapp_delivery(
             with urllib.request.urlopen(req, timeout=300) as resp:
                 status_code = getattr(resp, "status", 200)
                 receipt = json.load(resp)
-                if (status_code != 200 or not _confirms_document(receipt, master_hash)
+                if (status_code != 200 or not _confirms_package(receipt, master_hash, cover_hash)
                         or receipt.get("success") is not True
                         or receipt.get("deliveryDir") != payload["deliveryDir"]):
-                    raise ValueError("El bot aún no confirma este documento MP4.")
+                    raise ValueError("El bot aún no confirma esta portada y este MP4.")
+                if _reviewed_package_hashes(delivery_dir) != hashes:
+                    return False
                 # El recibo acompaña al vídeo incluso después de que cron retire el pendiente.
-                record = {key: receipt[key] for key in ("sha256_master", "messageId", "ack")}
+                record = {key: receipt[key] for key in ("sha256_master", "messageId", "ack",
+                                                        "sha256_portada", "portada_messageId", "portada_ack")}
+                if receipt.get("destinatario_sha256"):
+                    record["destinatario_sha256"] = receipt["destinatario_sha256"]
                 record["comprobado_utc"] = datetime.now(timezone.utc).isoformat()
                 out = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=delivery_dir, delete=False)
                 receipt_tmp = Path(out.name)
@@ -220,7 +280,9 @@ def send_whatsapp(message: str, media_path: Optional[str] = None) -> bool:
     # 1. Intentar con el Bot Propio Nativo en localhost:5050 (Sin intermediarios)
     try:
         payload = {"message": message}
-        if media_path and os.path.exists(media_path):
+        if media_path:
+            if not Path(media_path).is_file():
+                return False
             payload["mediaPath"] = str(Path(media_path).resolve())
         data = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(
@@ -233,6 +295,8 @@ def send_whatsapp(message: str, media_path: Optional[str] = None) -> bool:
                 return True
     except Exception:
         pass  # Si el bot local aún no está activo, usar fallback
+    if media_path:
+        return False  # Los proveedores de respaldo configurados aquí solo transmiten texto.
 
     # 2. Fallback a configuración tradicional (CallMeBot / Twilio)
     cfg = load_config()
@@ -261,7 +325,6 @@ def send_whatsapp(message: str, media_path: Optional[str] = None) -> bool:
             data = urllib.parse.urlencode({"To": to_num, "From": from_num, "Body": message}).encode("utf-8")
             req = urllib.request.Request(url, data=data)
             auth_str = f"{sid}:{token}".encode("ascii")
-            import base64
             req.add_header("Authorization", f"Basic {base64.b64encode(auth_str).decode('ascii')}")
             with urllib.request.urlopen(req, timeout=15) as resp:
                 return resp.status in (200, 201)
@@ -410,18 +473,49 @@ def parse_webhook_payload(raw_body: str) -> tuple[str, str]:
     return incoming_msg, from_number
 
 
+def authorized_webhook(body, headers, sender, cfg):
+    def phone_number(value):
+        value = str(value or "").removeprefix("whatsapp:").strip()
+        return value.lstrip("+") if re.fullmatch(r"\+?[0-9]+", value) else ""
+
+    owner = phone_number(cfg.get("phone") or os.getenv("WHATSAPP_PHONE"))
+    if not owner or phone_number(sender) != owner:
+        return False
+    token = os.getenv("WHATSAPP_WEBHOOK_TOKEN", "")
+    bearer = headers.get("Authorization", "").encode()
+    if token and hmac.compare_digest(bearer, f"Bearer {token}".encode()):
+        return True
+    url = os.getenv("TWILIO_WEBHOOK_URL", "")
+    secret = cfg.get("twilio_token") or os.getenv("TWILIO_TOKEN")
+    signature = headers.get("X-Twilio-Signature", "")
+    if not (url.startswith("https://") and secret and signature):
+        return False
+    fields = urllib.parse.parse_qs(body, keep_blank_values=True)
+    # Para esta ruta se espera un solo valor por campo firmado.
+    if any(len(values) != 1 for values in fields.values()):
+        return False
+    signed = url + "".join(key + fields[key][0] for key in sorted(fields))
+    expected = base64.b64encode(hmac.digest(secret.encode(), signed.encode(), "sha1"))
+    return hmac.compare_digest(expected, signature.encode())
+
+
 class WhatsAppWebhookHandler(BaseHTTPRequestHandler):
     """Maneja mensajes entrantes de WhatsApp para responder usando agy."""
 
     def do_POST(self):
         try:
-            length = max(0, int(self.headers.get("Content-Length", 0)))
+            length = int(self.headers.get("Content-Length", 0))
         except (TypeError, ValueError):
-            length = 0
-        body = self.rfile.read(length).decode("utf-8", errors="replace") if length else ""
+            self.send_error(400)
+            return
+        if not 0 < length <= 65536:
+            self.send_error(413 if length > 65536 else 400)
+            return
+        body = self.rfile.read(length).decode("utf-8", errors="replace")
         incoming_msg, from_number = parse_webhook_payload(body)
-
-        print(f"[INCOMING WHATSAPP] De {from_number}: '{incoming_msg}'", flush=True)
+        if not authorized_webhook(body, self.headers, from_number, load_config()):
+            self.send_error(403)
+            return
 
         if incoming_msg:
             answer = ask_agy(incoming_msg)
@@ -440,7 +534,7 @@ class WhatsAppWebhookHandler(BaseHTTPRequestHandler):
 
 
 def run_webhook_server(port: int = 5055):
-    server = HTTPServer(("0.0.0.0", port), WhatsAppWebhookHandler)
+    server = HTTPServer(("127.0.0.1", port), WhatsAppWebhookHandler)
     print(f"Servidor Webhook de WhatsApp escuchando en puerto {port}...", flush=True)
     server.serve_forever()
 

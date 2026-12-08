@@ -87,7 +87,8 @@ class TestScriptRetries(unittest.TestCase):
         for notify in [True, False]:
             argv = ["ejecutar_todo.py"] + ([] if notify else ["--no-whatsapp"])
             with mock.patch.object(sys, "argv", argv), \
-                 mock.patch.object(ejecutar_todo, "_run_production", side_effect=error), \
+                 mock.patch.object(ejecutar_todo, "_run_production_unlocked", side_effect=error), \
+                 mock.patch.object(ejecutar_todo, "acquire_production_lock"), \
                  mock.patch.object(ejecutar_todo, "write_production_status") as status, \
                  mock.patch.object(whatsapp_monitor, "send_whatsapp") as send, self.assertRaises(type(error)):
                 ejecutar_todo.main()
@@ -418,6 +419,81 @@ class TestVideoQCAndCover(unittest.TestCase):
 
 
 class TestEjecutarTodoQCGuard(unittest.TestCase):
+    def test_new_run_drops_the_previous_video_and_keeps_its_own_updates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            status = Path(tmp) / "status.json"
+            whatsapp_monitor.write_production_status({
+                "state": "completed", "qc_score": 100, "whatsapp_attachment_sent": True,
+                "title": "Anterior", "completed_at": "ayer",
+            }, status)
+            whatsapp_monitor.write_production_status({
+                "state": "running", "started_at": "hoy", "target": "SLOT_1",
+            }, status)
+            whatsapp_monitor.write_production_status({"phase": "render"}, status)
+            saved = whatsapp_monitor.read_production_status(status)
+            self.assertEqual((saved["target"], saved["phase"]), ("SLOT_1", "render"))
+            self.assertFalse({"qc_score", "title", "completed_at", "whatsapp_attachment_sent"} & saved.keys())
+
+    def test_failure_is_recorded_while_the_failing_turn_still_has_the_lock(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lock_path = Path(tmp) / "lock"
+            lock = ejecutar_todo.acquire_production_lock
+
+            def check_state(update):
+                self.assertEqual(update["state"], "failed")
+                with self.assertRaises(ejecutar_todo.ProductionBusyError), lock(lock_path):
+                    self.fail("El turno siguiente ya puede sobrescribir el estado")
+
+            with mock.patch.object(ejecutar_todo, "acquire_production_lock", return_value=lock(lock_path)), \
+                 mock.patch.object(ejecutar_todo, "_run_production_unlocked", side_effect=OSError("disco")), \
+                 mock.patch.object(ejecutar_todo, "write_production_status", side_effect=check_state) as save:
+                with self.assertRaisesRegex(OSError, "disco"):
+                    ejecutar_todo._run_production(object())
+                save.assert_called_once()
+
+    def test_maintenance_failure_preserves_confirmed_delivery_status(self):
+        import retencion_entregas
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "entregas" / "episodio"
+            folder.mkdir(parents=True)
+            (folder / "QC_AUDIT_REPORT.json").write_text('{"verdict":"PASS","score":95}')
+            master = folder / "NOTICIERO_FINAL_62S.mp4"
+            with mock.patch.object(retencion_entregas, "ROOT", root), \
+                 mock.patch.object(retencion_entregas, "rotate", side_effect=ValueError("huella ausente")), \
+                 mock.patch.object(ejecutar_todo, "assemble_final_video", return_value=master), \
+                 mock.patch.object(whatsapp_monitor, "send_whatsapp_delivery", return_value=True) as send, \
+                 mock.patch.object(ejecutar_todo, "write_production_status") as record:
+                self.assertEqual(ejecutar_todo.produce_single_genre(skip_flow=True, custom_dir=str(folder)), master)
+                send.assert_called_once_with(folder)
+                final = record.call_args.args[0]
+                self.assertEqual(final["state"], "completed")
+                self.assertTrue(final["whatsapp_attachment_sent"])
+                self.assertIn("huella ausente", final["maintenance_warning"])
+
+    def test_configured_turns_match_cron_time_and_series(self):
+        from datetime import datetime, timezone
+        from zoneinfo import ZoneInfo
+        import edutainment_researcher
+        import serie_educativa
+        config = json.loads((TOOLS_DIR.parent / "config_produccion.json").read_text())
+        schedule = config["produccion_diaria"]
+        turns = [line.split() for line in (TOOLS_DIR / "crontab_2videos_peru.tab").read_text().splitlines()
+                 if "lanzador_programado.sh" in line]
+        self.assertEqual(schedule["videos_por_dia"], len(turns))
+        self.assertEqual(len(schedule["horarios_publicacion_peru"]), len(turns))
+        for slot, turn in zip(schedule["horarios_publicacion_peru"], turns):
+            minute, hour = map(int, turn[:2])
+            utc = datetime(2026, 12, 8, hour, minute, tzinfo=timezone.utc)
+            self.assertEqual(utc.strftime("%H:%M"), slot["inicio_servidor_utc"])
+            self.assertEqual(utc.astimezone(ZoneInfo("America/Lima")).strftime("%H:%M"), slot["inicio_servidor_peru"])
+            key = "SLOT_" + str(slot["slot"])
+            self.assertIn(key, turn)
+            with mock.patch.object(edutainment_researcher, "load_used_topics", return_value={}), \
+                 mock.patch.object(serie_educativa, "research", side_effect=lambda series, *args: series):
+                series = edutainment_researcher.select_verified_curiosity(key, fetch_remote=False)
+                self.assertEqual(serie_educativa.PILAR[series], slot["especializacion"])
+
     def test_scheduled_turn_exits_with_qc_block_and_a_single_alert(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
@@ -950,7 +1026,13 @@ class TestRenderAndSyncUpgrades(unittest.TestCase):
             async def call_from_loop():
                 return await pipeline_autonomo.synthesize_voiceover("Uno dos. Tres cuatro.", out_loop)
 
-            with mock.patch.object(audio_generator, "generate_speech_gemini", return_value=True) as m_gem_ok, \
+            sample_audio = out_loop.read_bytes()
+
+            def render_gemini(text, output_path, **options):
+                output_path.write_bytes(sample_audio)
+                return True
+
+            with mock.patch.object(audio_generator, "generate_speech_gemini", side_effect=render_gemini) as m_gem_ok, \
                  mock.patch.object(audio_generator, "_generate_speech_edge_async") as m_edge_skip, \
                  mock.patch.object(audio_generator, "extract_word_boundaries_whisper", return_value=None), \
                  mock.patch.object(audio_generator, "probe_duration", return_value=62.5), \
@@ -970,6 +1052,7 @@ class TestRenderAndSyncUpgrades(unittest.TestCase):
 
             async def fake_edge(text, output_path, voice="en-US-AndrewMultilingualNeural", rate="+6%", pitch="+0Hz"):
                 edge_calls.append((voice, rate, pitch))
+                output_path.write_bytes(sample_audio)
                 (output_path.parent / "WORD_BOUNDARIES.json").write_text("[]", encoding="utf-8")
                 return True
 
@@ -1266,7 +1349,8 @@ class TestVeritasiumBroadcastUpgrade(unittest.TestCase):
                 return orig_draw_text(self_draw, xy, text, *args, **kwargs)
 
             dark_bg = Image.new("RGBA", (1080, 1920), (14, 18, 28, 255))
-            with mock.patch.object(generador_portada, "generate_ai_cover_background", return_value=dark_bg), \
+            with mock.patch.dict(os.environ, {"GEMINI_API_KEY": ""}), \
+                 mock.patch.object(generador_portada, "generate_ai_cover_background", return_value=dark_bg), \
                  mock.patch.object(ImageDraw.ImageDraw, "text", spy_text):
                 out_cover = generador_portada.generate_tiktok_cover(d)
 
@@ -1275,15 +1359,20 @@ class TestVeritasiumBroadcastUpgrade(unittest.TestCase):
             self.assertNotIn("INFORME EN 60S", joined)
             self.assertNotIn("FUENTE ·", joined)
             self.assertNotIn("ÚLTIMA HORA", joined)
+            self.assertIn("BOEING 787", joined)
 
             # ElevenLabs /with-timestamps mockeado -> WORD_BOUNDARIES.json y SENTENCE_BOUNDARIES.json
             import base64
+            import subprocess
             text_tts = "Hola mundo."
             chars = list(text_tts)
             starts = [round(i * 0.12, 3) for i in range(len(chars))]
             ends = [round(i * 0.12 + 0.10, 3) for i in range(len(chars))]
             fake_resp = {
-                "audio_base64": base64.b64encode(b"\xff\xfb\x90\x00" * 260).decode("ascii"),
+                "audio_base64": base64.b64encode(subprocess.check_output([
+                    "ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", "sine=duration=1.4",
+                    "-f", "mp3", "pipe:1",
+                ])).decode("ascii"),
                 "alignment": {
                     "characters": chars,
                     "character_start_times_seconds": starts,
@@ -1403,6 +1492,41 @@ class TestVeritasiumBroadcastUpgrade(unittest.TestCase):
 
 
 class TestEdutainment3DNpcUpgrade(unittest.TestCase):
+    def test_invalid_history_is_reported_and_preserved(self):
+        import edutainment_researcher as research
+        with tempfile.TemporaryDirectory() as tmp:
+            history = Path(tmp) / "temas.json"
+            for content in ('{"produced":[', '{"produced":null}'):
+                history.write_text(content)
+                with self.assertRaisesRegex(ValueError, "istorial"):
+                    research.load_used_topics(history, Path(tmp) / "entregas")
+                with self.assertRaisesRegex(ValueError, "istorial"):
+                    research.register_used_topic({"topic_id": "nuevo"}, history)
+                self.assertEqual(history.read_text(), content)
+
+    def test_concurrent_history_updates_keep_each_topic_once(self):
+        import edutainment_researcher as research
+        from concurrent.futures import ThreadPoolExecutor
+        with tempfile.TemporaryDirectory() as tmp:
+            history = Path(tmp) / "temas.json"
+            history.write_text('{"produced":[],"version":1}')
+            ids = [f"tema_{i}" for i in range(12)]
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                list(pool.map(lambda tid: research.register_used_topic({"topic_id": tid}, history), ids * 2))
+            saved = json.loads(history.read_text())
+            self.assertEqual(saved["version"], 1)
+            self.assertCountEqual((row["topic_id"] for row in saved["produced"]), ids)
+
+    def test_failed_history_write_leaves_previous_generation_readable(self):
+        import edutainment_researcher as research
+        with tempfile.TemporaryDirectory() as tmp:
+            history = Path(tmp) / "temas.json"
+            research.register_used_topic({"topic_id": "primero"}, history)
+            with mock.patch.object(research.os, "replace", side_effect=OSError("disco lleno")), \
+                 self.assertRaises(OSError):
+                research.register_used_topic({"topic_id": "segundo"}, history)
+            self.assertEqual(research.load_used_topics(history, Path(tmp) / "entregas")["used_ids"], {"primero"})
+
     def test_verified_curiosity_selection_and_anti_repetition(self):
         import edutainment_researcher
 
@@ -1941,13 +2065,14 @@ class TestAutonomousResilienceAndSelfHealing(unittest.TestCase):
             d = Path(tmp)
             (d / "PORTADA_TIKTOK_916.jpg").write_bytes(b"jpg")
             (d / "NOTICIERO_FINAL_62S.mp4").write_bytes(b"x" * 1_200_000)
+            hashes = {"sha256_master": digest(d / MASTER), "sha256_portada": digest(d / "PORTADA_TIKTOK_916.jpg")}
             (d / "QC_AUDIT_REPORT.json").write_text(
-                json.dumps({"verdict": "PASS", "score": 100, "errors": []}),
+                json.dumps({"verdict": "PASS", "score": 100, "errors": [], **hashes}),
                 encoding="utf-8",
             )
 
             receipt = {"success": True, "deliveryDir": str(d.resolve()), "messageId": "mp4-prueba",
-                       "ack": 1, "sha256_master": digest(d / MASTER)}
+                       "ack": 1, "portada_messageId": "imagen-prueba", "portada_ack": 1, **hashes}
 
             class OkResp:
                 status = 200
@@ -1956,7 +2081,8 @@ class TestAutonomousResilienceAndSelfHealing(unittest.TestCase):
                 def __enter__(self): return self
                 def __exit__(self, *a): return False
 
-            for changes in ({"ack": 0}, {"ack": True}, {"sha256_master": "otro"},
+            for changes in ({"ack": 0}, {"ack": True}, {"sha256_master": "otro"}, {"sha256_portada": "otra"},
+                            {"portada_ack": 0}, {"portada_messageId": ""},
                             {"messageId": ""}, {"deliveryDir": "/otro"}, {"success": False}):
                 with self.subTest(changes=changes), mock.patch("urllib.request.urlopen", return_value=OkResp({**receipt, **changes})):
                     self.assertFalse(whatsapp_monitor.send_whatsapp_delivery(d, max_retries=1, send_text_fallback=False))
@@ -1979,8 +2105,30 @@ class TestAutonomousResilienceAndSelfHealing(unittest.TestCase):
                 self.assertTrue(whatsapp_monitor.send_whatsapp_delivery(d))
                 http.assert_not_called()
 
+            cover_path = d / "PORTADA_TIKTOK_916.jpg"
+            cover_path.write_bytes(b"otra portada")
+            with mock.patch("urllib.request.urlopen") as http:
+                self.assertFalse(whatsapp_monitor.send_whatsapp_delivery(d))
+                cover_path.unlink()
+                self.assertFalse(whatsapp_monitor.send_whatsapp_delivery(d))
+                self.assertFalse(cover_path.exists())
+                http.assert_not_called()
+            cover_path.write_bytes(b"jpg")
+            # Un recibo anterior tampoco aprueba una serie con planos de otro montaje.
+            (d / "metadata.json").write_text(json.dumps({"serie": "ingenieria", "beats": [{"shot_id": "SH01"}]}))
+            visual = {"recomendacion": "conservar", "repeticiones": [], "portada_legible": True, **hashes}
+            with mock.patch("urllib.request.urlopen") as http:
+                for shot_id, approved in (("SH02", False), ("SH01", True)):
+                    (d / "REVISION_VISUAL.json").write_text(json.dumps({
+                        **visual, "planos": [{"id": shot_id, "visible": True}],
+                    }))
+                    self.assertEqual(whatsapp_monitor.send_whatsapp_delivery(d), approved)
+                http.assert_not_called()
+            (d / "metadata.json").unlink()
+            (d / "REVISION_VISUAL.json").unlink()
             receipt_path = d / "WHATSAPP_RECIBO.json"
             for invalid in ("{", "null", json.dumps({**saved, "ack": True}),
+                            json.dumps({k: saved[k] for k in ("sha256_master","messageId","ack")}),
                             json.dumps({**saved, "messageId": " "}),
                             json.dumps({**saved, "sha256_master": "otro-video"})):
                 receipt_path.write_text(invalid)

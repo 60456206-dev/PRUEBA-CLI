@@ -1,0 +1,149 @@
+{
+  "file": "NOTICIERO_FINAL_62S.mp4",
+  "video_path": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-08_EDU_TURBINA_PELTON/NOTICIERO_FINAL_62S.mp4",
+  "output_dir": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-08_EDU_TURBINA_PELTON",
+  "verdict": "WARN",
+  "score": 85,
+  "stream_info": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24.0,
+    "fps_str": "24/1",
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "audio_sample_rate": 48000,
+    "audio_channels": 2,
+    "duration": 75.29,
+    "video_start": 0.0,
+    "video_duration": 75.291667,
+    "audio_start": 0.0,
+    "audio_duration": 75.29,
+    "size_mb": 10.08,
+    "bitrate_kbps": 1122.9
+  },
+  "audio_qc": {
+    "measurement_ok": true,
+    "integrated_lufs": -14.2,
+    "target_lufs_range": [
+      -15.5,
+      -13.5
+    ],
+    "lufs_pass": true,
+    "loudness_range_lra": 2.0,
+    "true_peak_dbfs": -1.3,
+    "true_peak_pass": true,
+    "silence_events": [],
+    "silence_count": 0
+  },
+  "visual_qc": {
+    "scan_failed": false,
+    "solid_scene_events": [],
+    "solid_check_error": false,
+    "freeze_events": [
+      {
+        "start": 20.75,
+        "end": 22.67,
+        "duration": 1.92
+      },
+      {
+        "start": 69.46,
+        "end": 71.5,
+        "duration": 2.04
+      },
+      {
+        "start": 72.29,
+        "end": 73.75,
+        "duration": 1.46
+      }
+    ],
+    "freeze_count": 3,
+    "black_events": [],
+    "black_count": 0,
+    "clean_playback": false
+  },
+  "safezone_qc": {
+    "ass_present": true,
+    "capcut_margin_v": 560,
+    "capcut_y_est": 1360,
+    "capcut_safezone_ok": true,
+    "hook_margin_v": null,
+    "hook_safezone_ok": null,
+    "subtitle_events_count": 99,
+    "cover_present": true,
+    "render_engine": "remotion_serie_miga",
+    "editorial_issues": [],
+    "missing_flow_shots": []
+  },
+  "warnings": [
+    "Detectados 3 segmentos con frames congelados (>1.2s): 20.75s-22.67s (1.92s), 69.46s-71.5s (2.04s), 72.29s-73.75s (1.46s)."
+  ],
+  "errors": [],
+  "artifacts": {
+    "contact_sheet": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-08_EDU_TURBINA_PELTON/CONTACT_SHEET_QC.jpg",
+    "safezone_video": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-08_EDU_TURBINA_PELTON/VIDEO_QC_SAFEZONE.mp4",
+    "html_report": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-08_EDU_TURBINA_PELTON/REPORTE_INSPECCION.html",
+    "json_report": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-08_EDU_TURBINA_PELTON/QC_AUDIT_REPORT.json"
+  },
+  "narration_cues": [
+    {
+      "shot": "SH01",
+      "text": "Soy Karlo. Mira esa tubería en la ladera y el agua que sale bajo la pasarela. ¿Cómo termina encendiendo una luz si el agua nunca toca un cable?",
+      "start": 0.0,
+      "end": 7.64
+    },
+    {
+      "shot": "SH02",
+      "text": "Empecemos arriba. El embalse está mucho más alto que la sala de máquinas. Ese desnivel permite que el agua llegue con presión al pie de la montaña.",
+      "start": 8.441,
+      "end": 15.7
+    },
+    {
+      "shot": "SH03",
+      "text": "Aquí se estrecha la salida. Dentro de la boquilla, una aguja regula cuánta agua pasa. Al salir al aire, el agua forma un chorro estrecho y rápido.",
+      "start": 16.38,
+      "end": 24.48
+    },
+    {
+      "shot": "SH04",
+      "text": "Esta es una turbina Pelton. El chorro apunta de lado, tangente al borde de la rueda, donde golpea unas piezas que parecen dos cucharas unidas.",
+      "start": 25.12,
+      "end": 32.101
+    },
+    {
+      "shot": "SH05",
+      "text": "Veamos una por dentro. La arista del centro separa el chorro en dos. Cada mitad sigue una pared curva y sale hacia un lado, casi de vuelta por donde vino.",
+      "start": 32.461,
+      "end": 40.8
+    },
+    {
+      "shot": "SH06",
+      "text": "Para cambiarle el rumbo al agua, la cuchara tiene que empujarla. El agua empuja la cuchara en sentido contrario, y ese empuje en el borde hace girar la rueda.",
+      "start": 41.62,
+      "end": 49.62
+    },
+    {
+      "shot": "SH07",
+      "text": "El agua cae al canal de salida. Lo que sigue hacia el generador es el giro, que viaja por esta barra de acero. Es el eje.",
+      "start": 50.261,
+      "end": 56.141
+    },
+    {
+      "shot": "SH08",
+      "text": "Abramos el generador de la maqueta. El eje hace girar un imán frente a unas bobinas de cobre que se quedan quietas. Al cambiar el campo magnético que las atraviesa, aparece una tensión.",
+      "start": 56.8,
+      "end": 66.02
+    },
+    {
+      "shot": "SH09",
+      "text": "Cierro el circuito de nuestra maqueta. Ahora circula corriente y la lámpara se enciende. ¡Ahí está! Del salto de agua al giro, y del giro a la luz.",
+      "start": 66.88,
+      "end": 74.84
+    }
+  ],
+  "visual_originality": {
+    "previous_masters": 26,
+    "shots": 9,
+    "sample_fps": 3,
+    "sha256": "b7c6b37f20c399f0274a24ec37811b6bf70b2343489ea19340971b7bdcce1023"
+  }
+}

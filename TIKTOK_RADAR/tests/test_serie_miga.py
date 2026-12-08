@@ -163,7 +163,12 @@ class MigaTests(unittest.TestCase):
                  patch.dict(os.environ,{"GEMINI_API_KEY":"test"}), \
                  patch("revision_miga.urllib.request.urlopen",side_effect=lambda *a,**kw: io.BytesIO(reply)) as network:
                 self.assertTrue(verify(folder,meta))
+                visual_path = folder / "REVISION_VISUAL.json"
+                previous = json.loads(visual_path.read_text())
+                self.assertEqual(previous.pop("sha256_portada"), digest(folder / "PORTADA_TIKTOK_916.jpg"))
+                save_json(visual_path, previous)
                 self.assertTrue(verify(folder,meta))
+                self.assertEqual(json.loads(visual_path.read_text())["sha256_portada"], digest(folder / "PORTADA_TIKTOK_916.jpg"))
                 self.assertEqual(network.call_count,1)
                 Image.new("RGB",(160,284),"#009966").save(folder/"PORTADA_TIKTOK_916.jpg")
                 self.assertTrue(verify(folder,meta))
@@ -204,6 +209,18 @@ class MigaTests(unittest.TestCase):
                  patch.dict(os.environ,{"GEMINI_API_KEY":"test"}), patch("urllib.request.urlopen",side_effect=response):
                 with self.assertRaisesRegex(RuntimeError,"revisión visual"):
                     verify(folder,meta)
+                # Un servicio que omite su dictamen no ha rechazado la toma.
+                review["apertura_con_accion"], row["reaccion_posterior"] = True, True
+                row.pop("visible")
+                with self.assertRaisesRegex(RuntimeError, "revisión visual"):
+                    verify(folder, meta)
+                self.assertEqual(json.loads((folder / "REVISION_VISUAL.json").read_text())["estado"],
+                                 "pendiente de revisión")
+                row["visible"] = True
+                with patch.dict(os.environ, {"GEMINI_API_KEY": ""}):
+                    with self.assertRaisesRegex(RuntimeError, "GEMINI_API_KEY"):
+                        verify(folder, meta)
+                    self.assertEqual((folder.parent / ".revision_pendiente" / MASTER).read_bytes(), b"karlo")
                 for opening, reaction in ((False, True),(True, False),(True, True)):
                     (folder/"REVISION_VISUAL.json").unlink(missing_ok=True)
                     review["apertura_con_accion"], row["reaccion_posterior"] = opening, reaction
@@ -364,7 +381,6 @@ class MigaTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
             folders=[]
-            history=[]
             for i in range(1,6):
                 folder=root/"entregas"/f"2026-12-0{i}_EDU"
                 folder.mkdir(parents=True)
@@ -374,11 +390,10 @@ class MigaTests(unittest.TestCase):
                 os.utime(master,(i,i))
                 (folder/"metadata.json").write_text("{}")
                 folders.append(folder)
-                history.append({"sha256":digest(master),"shots":[{"strategy":"s"}]})
+                archive(root, {"episode":folder.name, "sha256":digest(master), "shots":[{"strategy":"s"}]})
             (folders[1]/"WHATSAPP_PENDIENTE").touch()
-            with patch("retencion_entregas.load_history",return_value=history):
-                rotate(root,apply=True)
-                rotate(root,apply=True)
+            rotate(root,apply=True)
+            rotate(root,apply=True)
             self.assertTrue(all((f/MASTER).is_file() for f in folders))
             self.assertEqual([(f/"VIDEO_QC_SAFEZONE.mp4").exists() for f in folders],[False,True,False,True,True])
             self.assertTrue(all((f/"metadata.json").exists() for f in folders))

@@ -40,19 +40,19 @@
     "horarios_publicacion_peru": [
       {
         "slot": 1,
-        "horario_subida_tiktok": "13:00",
-        "descripcion": "☀️ Mediodía / Ciencia Extrema, Cuerpo Humano e Historia Inmersiva Verificada (E1 + E2)",
-        "especializacion": "E1_CIENCIA_CUERPO",
-        "inicio_servidor_peru": "12:10",
-        "inicio_servidor_utc": "17:10"
+        "horario_subida_tiktok": "18:00",
+        "descripcion": "Paradoja científica con Karlo",
+        "especializacion": "E4_ESPACIO_PARADOJAS",
+        "inicio_servidor_peru": "16:30",
+        "inicio_servidor_utc": "21:30"
       },
       {
         "slot": 2,
         "horario_subida_tiktok": "20:30",
-        "descripcion": "🌙 Prime Time Noche / Espacio Extremo, Paradojas, Ingeniería y Mente Humana (E4 + E3)",
-        "especializacion": "E4_ESPACIO_PARADOJAS",
-        "inicio_servidor_peru": "19:40",
-        "inicio_servidor_utc": "00:40"
+        "descripcion": "Ingeniería paso a paso con Karlo",
+        "especializacion": "E3_INGENIERIA_MENTE",
+        "inicio_servidor_peru": "19:00",
+        "inicio_servidor_utc": "00:00"
       }
     ]
   },

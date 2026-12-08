@@ -34,9 +34,11 @@ El usuario autorizó índices académicos alternativos cuando Google Scholar est
 
 Si el reintento de WhatsApp o un montaje anterior ocupa la fábrica a la hora de arranque, el turno programado espera el cerrojo y arranca cuando se libera. Los reintentos de adjuntos siguen comprobándose cada 15 minutos.
 
-El monitor guarda `WHATSAPP_RECIBO.json` en la entrega después de comprobar el identificador de mensaje, el acuse de WhatsApp y el SHA-256 del MP4. Un acuse de nivel 1 indica confirmación del servidor de WhatsApp. La lectura en el teléfono y la aceptación editorial se registran por separado.
+El bot coteja el MP4 y la portada con sus informes y envía los mismos bytes que comprobó. El monitor guarda en `WHATSAPP_RECIBO.json` la huella SHA-256, el identificador y el acuse de cada adjunto. Un acuse de nivel 1 indica confirmación del servidor de WhatsApp. La lectura en el teléfono y la aceptación editorial se registran por separado.
 
-Si el proceso se interrumpe entre guardar el recibo y retirar el pendiente, el siguiente reintento coteja el recibo con el máster actual. Un recibo válido permite cerrar la entrega incluso si el bot está desconectado. Un bloqueo de control de calidad termina el turno con error. El registro `~/produccion_radar.log` identifica el turno y `!fallas` muestra la causa.
+Si el proceso se interrumpe, el bot puede recuperar la portada por su identificador y el documento por su huella o su recibo histórico. El monitor puede cerrar un pendiente incluso con el bot desconectado si ambos adjuntos coinciden con el recibo y sus revisiones. Un bloqueo de control de calidad termina el turno con error. El registro `~/produccion_radar.log` identifica el turno y `!fallas` muestra la causa.
+
+Cuando la revisión pide ajustes de encuadre o del montaje, el siguiente intento recupera las observaciones, la locución y sus marcas de tiempo de la misma versión. Al certificar un máster se guarda una copia por SHA-256 en `historial_visual/masters/`. Para cotejar el archivo con las entregas se ejecuta `python3 tools/respaldo_masters.py`. La opción `--completar` respalda originales verificados y recupera un MP4 ausente si existe una copia exacta.
 
 ## Diagnóstico inicial, antes de instalar el cronograma
 
@@ -75,7 +77,7 @@ Si la carpeta todavía carece de máster, se puede repetir el montaje con su voz
 python3 tools/ejecutar_todo.py --dir entregas/CARPETA_DEL_EPISODIO --skip-flow --no-whatsapp
 ```
 
-El render conserva los planos terminados en `.render_miga/` mientras el episodio está en curso. Comprueba los fotogramas al guardar cada plano y su SHA-256 al recuperarlo. Una modificación de la escena, su duración o el motor invalida el plano correspondiente. Tras verificar y archivar el máster, el ensamblador retira esa caché y los directorios de montaje abandonados de la misma entrega. El comando deja el vídeo disponible para revisión. Si ya existe el máster, consultar primero `QC_AUDIT_REPORT.json` y `REVISION_VISUAL.json`, ya que ensamblar de nuevo abre otra versión.
+El render conserva los planos en `.render_miga/` mientras el episodio está en curso. Para los planos largos, verifica tramos de 48 fotogramas y reanuda desde el primer tramo pendiente. Comprueba los fotogramas al guardarlos y su SHA-256 al recuperarlos. La duración de una locución MP3 se calcula a partir de sus muestras decodificadas para que AWS y la copia local usen el mismo último fotograma. Una modificación de la escena, su duración o el motor invalida el plano correspondiente. Tras verificar y archivar el máster, el ensamblador retira esa caché y los directorios de montaje abandonados de la misma entrega. El comando deja el vídeo disponible para revisión. Si ya existe el máster, consultar primero `QC_AUDIT_REPORT.json` y `REVISION_VISUAL.json`, ya que ensamblar de nuevo abre otra versión.
 
 Para una corrección visual, la ficha `entregas/<episodio>_AJUSTES.json` indica las acciones que necesitan rediseño. El ensamblador conserva la voz y las marcas de palabra del episodio al preparar esa revisión. La nueva versión incluye la ficha de investigación. El bot ofrece los episodios de la serie cuya revisión visual recomienda conservar todos los planos.
 

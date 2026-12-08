@@ -345,7 +345,7 @@ def strategy_conflicts(names, history, treatment="", setting="", locations=()):
 
 
 
-def design_scenes(meta, history, checkpoint=None):
+def design_scenes(meta, history, checkpoint=None, frame_counts=None):
     from editorial_director import _call_gemini_json
 
     lines = [b["text"] for b in meta["beats"]]
@@ -413,10 +413,21 @@ def design_scenes(meta, history, checkpoint=None):
         raise RuntimeError(
             "No se consiguió un desglose original para todas las frases."
         )
+    layout_feedback = dict(saved.get("layout_feedback", {}))
+    def fit_scene(scene, index):
+        if frame_counts is None:
+            return scene
+        from revision_local_miga import LayoutCorrectionRequired, prepare_layout
+        candidate = [scene]
+        try:
+            prepare_layout(candidate, [0], frame_counts[index])
+        except LayoutCorrectionRequired as error:
+            issues = [issue for row in error.review["planos"] for issue in row["incidencias"]]
+            raise ValueError("Recoloca las piezas o la cámara: " + ", ".join(issues)) from error
+        return candidate[0]
+
     def construct(index, previous=None):
         line, name = lines[index], names[index]
-        if previous is None and index < len(saved.get("scenes", [])):
-            return saved["scenes"][index]
         spec = f"""Construye una única maqueta 3D editorial con formas artesanales, reconocible y con detalles.
 Tratamiento global: {treatment}. Acción obligatoria: {name}. Voz: {line}. Devuelve SOLO JSON con sky: dos colores #rrggbb, camera:
 {{"pos":[1,1,7],"at":[0,0,0],"fov":38,"keys":[{{"t":1,"pos":[0,1,6]}}]}} y nodes.
@@ -435,18 +446,26 @@ unidades, que mantenga el sujeto dentro. Sin texto, URLs ni medios externos. Col
             spec = (f"Construye una miniatura 3D vertical que ilustre esta voz: {line}. Acción: {name}. "
                     f"Tratamiento: {treatment}. Eje Y vertical, frente +Z. Usa suficientes piezas diferenciadas para "
                     "reconocer el sujeto y su acción. La cámara vertical debe mantener la demostración dentro de campo. "
-                    "Si la narración incluye una prenda, Karlo ya lleva esa prenda para la acción.")
+                    "El motor añade a Karlo con el vestuario de la narración. Reserva su sitio y construye "
+                    "las piezas del experimento y su entorno.")
+            needs_host = needs_host or bool(re.search(r"\bKarlo\b", name, re.IGNORECASE))
         spec += (f" El episodio transcurre en {setting}. Este plano se sitúa en {locations[index]}. "
                  "Construye en nodes los elementos que identifican ese lugar y usa al menos uno en la acción. "
                  "Integra el sujeto en el espacio: una conexión, un borde, un apoyo o una abertura reales. "
                  "Distingue distancias por escala, silueta y oclusión. Deja legibles el mecanismo y los subtítulos.")
+        if str(index) in layout_feedback:
+            spec += " En el encuadre anterior: " + layout_feedback[str(index)]
         for _ in range(3):
-            scene = author_scene(spec) if meta.get("serie") else _call_gemini_json(spec, timeout_sec=75) or {}
-            scene["strategy"] = name
-            scene["location"] = locations[index]
             try:
+                scene = author_scene(spec) if meta.get("serie") else _call_gemini_json(spec, timeout_sec=75)
+                if not scene:
+                    raise ValueError("Los servicios de diseño no devolvieron una maqueta.")
+                scene["strategy"] = name
+                scene["location"] = locations[index]
                 if meta.get("serie") and not any(n.get("focus") or n.get("proof") for n in scene.get("nodes",[])):
-                    raise ValueError("Marca con focus=true el objeto que explica la frase o nombra en proof su parte indispensable.")
+                    raise ValueError("Indica en subjectIndex la pieza que explica la frase.")
+                if meta.get("serie") and not any(n.get("keys") for n in scene["nodes"]):
+                    raise ValueError("Anima la pieza que explica la frase en motion.")
                 if needs_host or (meta.get("serie") and scene.get("gesture") == "react"):
                     from miga import place_host
                     place_host(scene, meta.get("npc_suit") or "chaleco")
@@ -454,29 +473,66 @@ unidades, que mantenga el sujeto dentro. Sin texto, URLs ni medios externos. Col
                 if meta.get("serie"):
                     scene["nodes"].append(location_geometry(setting, locations[index], scene))
                     validate_scene(scene)
+                    scene = fit_scene(scene, index)
                 check_strategies((previous or []) + [scene], history)
                 break
             except (ValueError, KeyError, TypeError) as exc:
                 print(f"[ARTE] Ajustando plano {index+1}: {exc}", flush=True)
-                spec += " Corrige el diseño completo. Todos los movimientos van en keys del objeto o grupo, jamás en una malla vacía: " + str(exc)
+                reason = str(exc)
+                spec += (" Corrige la pieza principal y su movimiento en subjectIndex y motion. "
+                         if meta.get("serie") else " Corrige las piezas animadas y sus keys. ") + reason
         else:
-            raise RuntimeError(f"No se pudo generar el plano original: {name}")
+            raise RuntimeError(f"No se pudo generar el plano {index+1}/{len(lines)} ({name}): {reason}")
         return scene
 
     # Las estrategias ya se auditaron en conjunto. Dos solicitudes simultáneas acortan
     # la espera de red sin cargar dos renders en memoria.
-    from concurrent.futures import ThreadPoolExecutor
-    scenes = []
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    scenes = list(saved.get("scenes", []))[:len(lines)]
+    scenes.extend([None] * (len(lines) - len(scenes)))
+    if frame_counts is not None:
+        if len(frame_counts) != len(lines) or any(n <= 0 for n in frame_counts):
+            raise ValueError("Cada plano necesita su duración en fotogramas.")
+        for i, scene in enumerate(scenes):
+            if scene is not None:
+                try:
+                    scenes[i] = fit_scene(scene, i)
+                except ValueError as exc:
+                    layout_feedback[str(i)] = str(exc)
+                    scenes[i] = None
+
+    def save_progress():
+        if checkpoint:
+            tmp = checkpoint.with_suffix(".tmp")
+            pending_notes = {str(i):layout_feedback[str(i)] for i, scene in enumerate(scenes)
+                             if scene is None and str(i) in layout_feedback}
+            save_json(tmp, {**saved, "scenes":scenes, "layout_feedback":pending_notes})
+            tmp.replace(checkpoint)
+
+    save_progress()
     with ThreadPoolExecutor(max_workers=2) as pool:
-        for index, scene in enumerate(pool.map(construct, range(len(lines)))):
+        futures = {pool.submit(construct, i):i for i, scene in enumerate(scenes) if scene is None}
+        failure = None
+        for task in as_completed(futures):
+            if task.cancelled():
+                continue
+            index = futures[task]
             try:
-                check_strategies(scenes + [scene], history)
-            except ValueError:
-                scene = construct(index, scenes)
-            scenes.append(scene)
-            if checkpoint:
-                tmp = checkpoint.with_suffix(".tmp")
-                save_json(tmp, {**saved, "scenes":scenes})
-                tmp.replace(checkpoint)
-            print(f"[ARTE] Plano original {index+1}/{len(lines)} diseñado.", flush=True)
+                scenes[index] = task.result()
+            except Exception as exc:
+                if failure is None:
+                    failure = exc
+                    for pending in futures:
+                        pending.cancel()
+            else:
+                save_progress()
+                print(f"[ARTE] Plano original {index+1}/{len(lines)} diseñado.", flush=True)
+        if failure is not None:
+            raise failure
+    for index in range(len(scenes)):
+        try:
+            check_strategies(scenes[:index+1], history)
+        except ValueError:
+            scenes[index] = construct(index, scenes[:index])
+            save_progress()
     return scenes

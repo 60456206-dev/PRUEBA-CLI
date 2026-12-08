@@ -91,5 +91,6 @@
   "recomendacion": "conservar",
   "modelo": "gemini-3.5-flash",
   "sha256_master": "d7bf22784acb1b16e6c353894991422a73bd468df416e611cedcefcb16b6a22e",
-  "firma_editorial": "d223900c6c1695808a0080a4a0174f5add320eb002908e93f0b47bd779920ac8"
+  "firma_editorial": "d223900c6c1695808a0080a4a0174f5add320eb002908e93f0b47bd779920ac8",
+  "sha256_portada": "2ca158df5cdbf74f874f826f81852eee7467b6cd1c89031b9fdd6e5a687aa35a"
 }

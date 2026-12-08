@@ -30,9 +30,15 @@ import os
 import re
 from html import escape
 import subprocess
-import sys
+import tempfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+from urllib.parse import quote
+
+
+MIN_VIDEO_SECONDS = 60.05
+# Margen para el redondeo de fotogramas y paquetes de audio en el montaje.
+AV_TOLERANCE_SECONDS = 0.15
 
 
 class VideoQCInspector:
@@ -44,7 +50,7 @@ class VideoQCInspector:
         self.output_dir = Path(output_dir).resolve() if output_dir else self.video_path.parent
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
-        self.metadata_path = Path(metadata_path).resolve() if metadata_path else self.output_dir / "metadata.json"
+        self.metadata_path = Path(metadata_path).resolve() if metadata_path else self.video_path.with_name("metadata.json")
         self.metadata = {}
         if self.metadata_path.exists():
             try:
@@ -67,11 +73,29 @@ class VideoQCInspector:
             "artifacts": {},
         }
 
+    def _track_timing(self, stream: dict) -> tuple[float, float]:
+        """Devuelve inicio y duración de una pista en la línea de tiempo del contenedor."""
+        if stream.get("duration") not in (None, "N/A") and stream.get("start_time") not in (None, "N/A"):
+            return float(stream["start_time"]), float(stream["duration"])
+
+        # Algunos contenedores sólo indican la duración global. Usar los paquetes de esta pista.
+        raw = subprocess.check_output([
+            "ffprobe", "-v", "error", "-select_streams", str(stream["index"]),
+            "-show_entries", "packet=pts_time,duration_time", "-of", "json", str(self.video_path),
+        ])
+        packets = json.loads(raw).get("packets", [])
+        intervals = [(float(p["pts_time"]), float(p.get("duration_time", 0))) for p in packets
+                     if p.get("pts_time") not in (None, "N/A")]
+        if not intervals:
+            return 0.0, 0.0
+        start = min(pts for pts, _ in intervals)
+        return start, max(pts + length for pts, length in intervals) - start
+
     def inspect_streams(self) -> Dict[str, Any]:
         """Extrae metadatos técnicos mediante ffprobe."""
         cmd = [
             "ffprobe", "-v", "error",
-            "-show_entries", "format=duration,size,bit_rate:stream=index,codec_type,codec_name,width,height,r_frame_rate,sample_rate,channels",
+            "-show_entries", "format=start_time,duration,size,bit_rate:stream=index,codec_type,codec_name,width,height,r_frame_rate,sample_rate,channels,start_time,duration",
             "-of", "json",
             str(self.video_path),
         ]
@@ -99,6 +123,9 @@ class VideoQCInspector:
             fps_val = 24.0
 
         dur = float(fmt.get("duration", 0.0))
+        timeline_start = float(fmt.get("start_time", 0))
+        video_start, video_duration = self._track_timing(v_stream)
+        audio_start, audio_duration = self._track_timing(a_stream) if a_stream else (None, None)
         size_mb = round(int(fmt.get("size", 0)) / (1024 * 1024), 2)
         bitrate_kbps = round(int(fmt.get("bit_rate", 0)) / 1000, 1) if fmt.get("bit_rate") else 0
 
@@ -112,6 +139,10 @@ class VideoQCInspector:
             "audio_sample_rate": int(a_stream.get("sample_rate", 0)) if a_stream else 0,
             "audio_channels": int(a_stream.get("channels", 0)) if a_stream else 0,
             "duration": round(dur, 2),
+            "video_start": video_start - timeline_start,
+            "video_duration": video_duration,
+            "audio_start": audio_start - timeline_start if a_stream else None,
+            "audio_duration": audio_duration,
             "size_mb": size_mb,
             "bitrate_kbps": bitrate_kbps,
         }
@@ -121,15 +152,15 @@ class VideoQCInspector:
     def inspect_audio(self) -> Dict[str, Any]:
         """Audita sonoridad EBUR128 (LUFS, LRA, True Peak) y detecta silencios anómalos."""
         cmd = [
-            "ffmpeg", "-nostats", "-i", str(self.video_path),
+            "ffmpeg", "-nostdin", "-nostats", "-xerror", "-i", str(self.video_path), "-map", "0:a:0",
             "-af", "ebur128=peak=true,silencedetect=n=-30dB:d=0.85",
             "-f", "null", "-",
         ]
         try:
             proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-            logs = proc.stdout or ""
-        except Exception as e:
-            logs = f"ERROR_FFMPEG: {e}"
+            logs = (proc.stdout or "") if proc.returncode == 0 else ""
+        except OSError:
+            logs = ""
 
         # Parsear EBUR128
         m_i = re.findall(r"I:\s*([-\d\.]+)\s*LUFS", logs)
@@ -203,12 +234,13 @@ class VideoQCInspector:
         """Detecta frames congelados (freezedetect) y pantallas negras accidentales (blackdetect)."""
         vf_filter = f"freezedetect=n={freeze_noise}dB:d={freeze_duration},blackdetect=d=0.25:pix_th=0.06:pic_th=0.98"
         cmd = [
-            "ffmpeg", "-nostats", "-i", str(self.video_path),
+            "ffmpeg", "-nostdin", "-nostats", "-xerror", "-i", str(self.video_path), "-map", "0:v:0",
             "-vf", vf_filter,
             "-f", "null", "-",
         ]
         proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        logs = proc.stdout
+        scan_failed = proc.returncode != 0
+        logs = "" if scan_failed else proc.stdout
 
         # Parsear Freezedetect
         freeze_starts = [float(x) for x in re.findall(r"lavfi\.freezedetect\.freeze_start:\s*([-\d\.]+)", logs)]
@@ -216,10 +248,14 @@ class VideoQCInspector:
         freeze_ends = [float(x) for x in re.findall(r"lavfi\.freezedetect\.freeze_end:\s*([-\d\.]+)", logs)]
 
         freeze_events = []
-        for i in range(min(len(freeze_starts), len(freeze_durs))):
-            f_start = freeze_starts[i]
-            f_dur = freeze_durs[i]
-            f_end = freeze_ends[i] if i < len(freeze_ends) else round(f_start + f_dur, 2)
+        for i, f_start in enumerate(freeze_starts):
+            # freezedetect emite el fin al ver movimiento. En un cierre congelado sólo emite el inicio.
+            if i < len(freeze_ends):
+                f_end = freeze_ends[i]
+            else:
+                stream = self.results["stream_info"] or self.inspect_streams()
+                f_end = stream.get("video_start", 0) + stream["video_duration"]
+            f_dur = freeze_durs[i] if i < len(freeze_durs) else f_end - f_start
             freeze_events.append({
                 "start": round(f_start, 2),
                 "end": round(f_end, 2),
@@ -244,12 +280,13 @@ class VideoQCInspector:
             except (OSError, ValueError, subprocess.SubprocessError):
                 solid_check_error = True
         visual_qc = {
+            "scan_failed": scan_failed,
             "solid_scene_events": solid_events, "solid_check_error": solid_check_error,
             "freeze_events": freeze_events,
             "freeze_count": len(freeze_events),
             "black_events": black_events,
             "black_count": len(black_events),
-            "clean_playback": not (freeze_events or black_events or solid_events or solid_check_error),
+            "clean_playback": not (scan_failed or freeze_events or black_events or solid_events or solid_check_error),
         }
         self.results["visual_qc"] = visual_qc
         return visual_qc
@@ -258,7 +295,6 @@ class VideoQCInspector:
         """Verifica Safe Zone 9:16 en subtítulos .ASS, portada oficial y reglas editoriales."""
         delivery_dir = self.video_path.parent
         ass_file = delivery_dir / "SUBTITULOS_KINETIC.ass"
-        meta_file = delivery_dir / "metadata.json"
         cover_file = delivery_dir / "PORTADA_TIKTOK_916.jpg"
         shots_dir = delivery_dir / "shots"
 
@@ -275,6 +311,12 @@ class VideoQCInspector:
             "editorial_issues": [],
             "missing_flow_shots": [],
         }
+        # En el flujo anterior a las series, el QC identifica el par entregable.
+        # Las series vinculan su portada al examen de las imágenes en REVISION_VISUAL.
+        if cover_file.is_file() and not self.metadata.get("serie"):
+            from visual_originality import digest
+            self.results["sha256_master"] = digest(self.video_path)
+            self.results["sha256_portada"] = digest(cover_file)
 
         if ass_file.exists():
             try:
@@ -295,9 +337,9 @@ class VideoQCInspector:
             except Exception as e:
                 safezone_qc["editorial_issues"].append(f"Error analizando SUBTITULOS_KINETIC.ass: {e}")
 
-        if meta_file.exists():
+        if self.metadata:
             try:
-                meta = json.loads(meta_file.read_text(encoding="utf-8"))
+                meta = self.metadata
                 safezone_qc["render_engine"] = str(meta.get("render_engine") or "ffmpeg_nle")
                 script_low = (meta.get("script") or "").lower()
                 if any(phrase in script_low for phrase in ["deja tus comentarios", "déjamelo en los comentarios", "comenta abajo"]):
@@ -342,13 +384,27 @@ class VideoQCInspector:
             score -= 5
 
         # Validación 3: Duración mínima para TikTok Creator Rewards (>60s)
-        dur = s.get("duration", 0)
-        if dur < 60.05:
-            errors.append(f"Duración {dur}s es inferior a 60.1s. NO califica para TikTok Creator Rewards (>60s).")
+        dur = s.get("video_duration", s.get("duration", 0))
+        if dur < MIN_VIDEO_SECONDS:
+            errors.append(f"Duración de la pista de vídeo de {dur:.2f} s, inferior al mínimo de montaje de {MIN_VIDEO_SECONDS} s.")
             score -= 40
         elif dur > 65.0 and self.metadata.get("content_mode") != "edutainment_3d_npc":
             warnings.append(f"Duración {dur}s por encima del objetivo de montaje de 61–65 s.")
             score -= 5
+
+        if s.get("audio_duration") is not None:
+            video_start = s["video_start"]
+            audio_start = s["audio_start"]
+            video_end = video_start + dur
+            audio_end = audio_start + s["audio_duration"]
+            # ffprobe expresa los tiempos en microsegundos.
+            difference = round(max(abs(video_start - audio_start), abs(video_end - audio_end)), 6)
+            if difference > AV_TOLERANCE_SECONDS:
+                errors.append(
+                    f"Las pistas cubren intervalos distintos. Vídeo de {video_start:.3f} a {video_end:.3f} s, "
+                    f"audio de {audio_start:.3f} a {audio_end:.3f} s."
+                )
+                score -= 25
 
         # Validación 4: Audio LUFS (falla si no pudo medirse)
         lufs = a.get("integrated_lufs")
@@ -372,6 +428,8 @@ class VideoQCInspector:
             score -= 10
 
         # Validación 6: Congelamiento de vídeo
+        if v.get("scan_failed"):
+            errors.append("FFmpeg no completó la comprobación de congelamientos y pantallas negras.")
         freeze_count = v.get("freeze_count", 0)
         if freeze_count > 0:
             events_desc = ", ".join([f"{ev['start']}s-{ev['end']}s ({ev['duration']}s)" for ev in v.get("freeze_events", [])[:3]])
@@ -478,8 +536,9 @@ class VideoQCInspector:
     def generate_contact_sheet(self, output_jpg: Optional[str | Path] = None, cols: int = 4, rows: int = 3) -> Path:
         """Extrae 12 fotogramas distribuidos y arma una hoja de contactos (Contact Sheet) 4x3."""
         out_path = Path(output_jpg).resolve() if output_jpg else self.output_dir / "CONTACT_SHEET_QC.jpg"
-        dur = self.results.get("stream_info", {}).get("duration", 62.0)
-        fps = self.results.get("stream_info", {}).get("fps", 24.0)
+        stream = self.results["stream_info"] or self.inspect_streams()
+        dur = stream.get("video_duration", stream["duration"])
+        fps = stream["fps"]
 
         total_tiles = cols * rows
         # Calcular los números de frame clave distribuidos
@@ -539,6 +598,7 @@ class VideoQCInspector:
         v = self.results.get("visual_qc", {})
         verdict = self.results.get("verdict", "WARN")
         score = self.results.get("score", 0)
+        video_duration = s.get("video_duration", s.get("duration", 0))
 
         # Colores de veredicto
         badge_color = "#00e676" if verdict == "PASS" else ("#ffd166" if verdict == "WARN" else "#ff3366")
@@ -578,7 +638,9 @@ class VideoQCInspector:
         )
 
         # Contact Sheet relativo si existe
-        contact_sheet_rel = "CONTACT_SHEET_QC.jpg" if (self.output_dir / "CONTACT_SHEET_QC.jpg").exists() else ""
+        video_url = quote(os.path.relpath(self.video_path, out_path.parent))
+        contact_sheet = self.output_dir / "CONTACT_SHEET_QC.jpg"
+        contact_sheet_rel = quote(os.path.relpath(contact_sheet, out_path.parent)) if contact_sheet.is_file() else ""
 
         html_content = f"""<!DOCTYPE html>
 <html lang="es">
@@ -603,7 +665,7 @@ class VideoQCInspector:
     .header {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 1px solid var(--card-border); padding-bottom: 16px; }}
     .header h1 {{ font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }}
     .header .badge {{ padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 13px; text-transform: uppercase; background: {badge_color}22; color: {badge_color}; border: 1px solid {badge_color}; }}
-    
+
     .layout {{ display: grid; grid-template-columns: 420px 1fr; gap: 24px; }}
     @media(max-width: 900px) {{ .layout {{ grid-template-columns: 1fr; }} }}
 
@@ -674,7 +736,7 @@ class VideoQCInspector:
       transition: all 0.15s ease;
     }}
     button.ctl-btn:hover {{ background: #1e293b; border-color: var(--accent-cyan); color: var(--accent-cyan); }}
-    
+
     .toggle-row {{
       display: flex; align-items: center; justify-content: space-between;
       background: var(--card-bg); padding: 8px 12px; border-radius: 8px;
@@ -738,7 +800,7 @@ class VideoQCInspector:
     <!-- Columna Izquierda: Reproductor Vertical e Inspección Frame a Frame -->
     <div class="player-column">
       <div class="video-wrapper">
-        <video id="qcVideo" src="{self.video_path.name}" preload="metadata" playsinline></video>
+        <video id="qcVideo" src="{video_url}" preload="metadata" playsinline></video>
         <!-- Overlay Safe Zone TikTok -->
         <div id="safeZoneOverlay" class="safe-zone-overlay active">
           <div class="sz-top">TIKTOK TOP BAR (HEADER / SEARCH)</div>
@@ -795,9 +857,9 @@ class VideoQCInspector:
         </div>
 
         <div class="card">
-          <div class="card-title">Duración Total</div>
-          <div class="card-value {'text-pass' if s.get('duration', 0) >= 60.1 else 'text-fail'}">{s.get('duration', 0)}s</div>
-          <div class="card-sub">Creator Rewards: ≥ 60.1s</div>
+          <div class="card-title">Duración de imagen</div>
+          <div class="card-value {'text-pass' if video_duration >= MIN_VIDEO_SECONDS else 'text-fail'}">{video_duration:.2f} s</div>
+          <div class="card-sub">Mínimo de montaje de {MIN_VIDEO_SECONDS} s</div>
         </div>
 
         <div class="card">
@@ -837,7 +899,7 @@ class VideoQCInspector:
       {cue_section}
 
       <!-- Contact Sheet de Continuidad -->
-      {f'''
+{f'''
       <div class="contact-sheet-card">
         <h3>Hoja de Contactos (Contact Sheet) · 12 Cuadros Clave</h3>
         <span style="font-size:12px; color:var(--text-muted);">Revisión rápida de continuidad de color, composición y legibilidad tipográfica en Safe Zone.</span>
@@ -845,7 +907,7 @@ class VideoQCInspector:
           <img src="{contact_sheet_rel}" alt="Contact Sheet">
         </a>
       </div>
-      ''' if contact_sheet_rel else ''}
+''' if contact_sheet_rel else ''}
     </div>
   </div>
 
@@ -944,6 +1006,28 @@ class VideoQCInspector:
         self.results["artifacts"]["html_report"] = str(out_path)
         return out_path
 
+    def _save_qc_report(self) -> Path:
+        """Conserva la comparación de originalidad que ya se hizo sobre estos mismos bytes."""
+        filename = "QC_AUDIT_REPORT.json"
+        try:
+            previous = json.loads(self.video_path.with_name(filename).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            previous = None
+        comparison = previous.get("visual_originality") if isinstance(previous, dict) else None
+        self.results.pop("visual_originality", None)
+        if isinstance(comparison, dict) and comparison.get("sha256"):
+            from visual_originality import digest
+            if comparison["sha256"] == digest(self.video_path):
+                self.results["visual_originality"] = comparison
+
+        output = self.output_dir / filename
+        self.results["artifacts"]["json_report"] = str(output)
+        with tempfile.TemporaryDirectory(prefix=".qc-", dir=self.output_dir) as folder:
+            staged = Path(folder) / filename
+            staged.write_text(json.dumps(self.results, indent=2, ensure_ascii=False), encoding="utf-8")
+            staged.replace(output)
+        return output
+
     def run_full_qc(self, generate_safezone_video: bool = True, generate_contact_sheet: bool = True) -> Dict[str, Any]:
         """Ejecuta el protocolo de inspección completo y exporta los artefactos de verificación."""
         print(f"\n🔍 [QC INSPECTOR] Iniciando auditoría técnica de emisión: {self.video_path.name}")
@@ -983,9 +1067,7 @@ class VideoQCInspector:
         print(f"   ✓ Visor HTML Frame a Frame generado: {html_path.name}")
 
         # Guardar reporte JSON
-        json_report_path = self.output_dir / "QC_AUDIT_REPORT.json"
-        json_report_path.write_text(json.dumps(self.results, indent=2, ensure_ascii=False), encoding="utf-8")
-        self.results["artifacts"]["json_report"] = str(json_report_path)
+        json_report_path = self._save_qc_report()
         print(f"   ✓ Reporte estructurado guardado: {json_report_path.name}\n")
 
         return self.results
@@ -1016,7 +1098,8 @@ def main():
         for w in res["warnings"]:
             print(f"  ⚠️ {w}")
     print("=" * 60)
+    return int(res["verdict"] == "FAIL")
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

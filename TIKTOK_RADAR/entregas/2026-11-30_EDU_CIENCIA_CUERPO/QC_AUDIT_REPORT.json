@@ -57,5 +57,7 @@
     "contact_sheet": "/workspaces/PRUEBA-CLI/TIKTOK_RADAR/entregas/2026-11-30_EDU_CIENCIA_CUERPO/CONTACT_SHEET_QC.jpg",
     "safezone_video": "/workspaces/PRUEBA-CLI/TIKTOK_RADAR/entregas/2026-11-30_EDU_CIENCIA_CUERPO/VIDEO_QC_SAFEZONE.mp4",
     "html_report": "/workspaces/PRUEBA-CLI/TIKTOK_RADAR/entregas/2026-11-30_EDU_CIENCIA_CUERPO/REPORTE_INSPECCION.html"
-  }
+  },
+  "sha256_master": "ba63724b9362ced684ed79210c2d75be6ddfa469a9b53fbd47863c384fed18ed",
+  "sha256_portada": "48221f9124da57bed7dc0690bc0c9dce9c28cd44c86ba46c7317f7c1b5cf472f"
 }

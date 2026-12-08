@@ -529,6 +529,7 @@ def render_remotion_batch(
     staged_jobs = []
     try:
         with ExitStack() as temps:
+            worker_tmp = temps.enter_context(tempfile.TemporaryDirectory(prefix="remotion-"))
             for job in jobs:
                 out = Path(job["outputLocation"]).resolve()
                 out.parent.mkdir(parents=True, exist_ok=True)
@@ -544,6 +545,7 @@ def render_remotion_batch(
                 res = subprocess.run(
                     ["node", str(BATCH_WORKER_JS), batch.name], cwd=MOTION_ENGINE_DIR,
                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout_sec,
+                    env={**os.environ, "TMPDIR": worker_tmp},
                 )
             if res.stdout:
                 print(res.stdout, flush=True)

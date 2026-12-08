@@ -57,5 +57,7 @@
     "contact_sheet": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-06_EDU_CIENCIA_CUERPO_R3/CONTACT_SHEET_QC.jpg",
     "safezone_video": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-06_EDU_CIENCIA_CUERPO_R3/VIDEO_QC_SAFEZONE.mp4",
     "html_report": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-06_EDU_CIENCIA_CUERPO_R3/REPORTE_INSPECCION.html"
-  }
+  },
+  "sha256_master": "85bc3203342729503037996e9e84af0614b3755cd56dfd9ee7d8d491553532f9",
+  "sha256_portada": "0c1cfa35f3ef5928b2f42f84314c16eb3f35cbbccb8938c0d4406d16e083a670"
 }

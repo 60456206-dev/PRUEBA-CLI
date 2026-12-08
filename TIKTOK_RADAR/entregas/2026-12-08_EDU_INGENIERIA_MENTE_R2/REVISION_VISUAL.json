@@ -61,5 +61,6 @@
   "recomendacion": "conservar",
   "modelo": "gemini-flash-lite-latest",
   "sha256_master": "fc8ee101974c95290c26fa787093848e7eba01fa60c9163e664689fa939d7cc6",
-  "firma_editorial": "ae35e612db06662dbaa365f727a572802a7ab09bb2c35f4832352e8529e31829"
+  "firma_editorial": "ae35e612db06662dbaa365f727a572802a7ab09bb2c35f4832352e8529e31829",
+  "sha256_portada": "358262705b4c445e39c52164b8cd08b2b7b6b216981b8219627867d19dbcddf6"
 }

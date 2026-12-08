@@ -12,9 +12,11 @@ con:
 
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import re
+import tempfile
 import time
 import urllib.parse
 import urllib.request
@@ -460,6 +462,18 @@ def slugify_topic(text: str) -> str:
     return clean[:72] or "tema_educativo"
 
 
+def _read_topic_history(path: Path) -> dict:
+    try:
+        history = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {"produced": []}
+    except ValueError as error:
+        raise ValueError(f"Historial de temas ilegible: {path}") from error
+    if not isinstance(history, dict) or not isinstance(history.get("produced"), list):
+        raise ValueError(f"Estructura del historial de temas inválida: {path}")
+    return history
+
+
 def load_used_topics(
     history_path: Optional[Path] = None,
     entregas_dir: Optional[Path] = None,
@@ -470,17 +484,12 @@ def load_used_topics(
     used_ids: Set[str] = set()
     used_titles: List[str] = []
 
-    if hp.exists():
-        try:
-            data = json.loads(hp.read_text(encoding="utf-8"))
-            for entry in data.get("produced", []) if isinstance(data, dict) else []:
-                if isinstance(entry, dict):
-                    if entry.get("topic_id"):
-                        used_ids.add(str(entry["topic_id"]))
-                    if entry.get("title"):
-                        used_titles.append(str(entry["title"]))
-        except Exception:
-            pass
+    for entry in _read_topic_history(hp)["produced"]:
+        if isinstance(entry, dict):
+            if entry.get("topic_id"):
+                used_ids.add(str(entry["topic_id"]))
+            if entry.get("title"):
+                used_titles.append(str(entry["title"]))
 
     if ed.exists() and ed.is_dir():
         # Tras la rotación, una entrega terminada conserva su huella y sus metadatos.
@@ -536,29 +545,32 @@ def register_used_topic(
 ) -> None:
     """Registra el tema educativo producido en `historial_temas_educativos.json` para no repetirlo."""
     hp = history_path or DEFAULT_HISTORY_PATH
-    payload: Dict[str, Any] = {"updated_at": datetime.now(timezone.utc).isoformat(), "produced": []}
-    if hp.exists():
-        try:
-            existing = json.loads(hp.read_text(encoding="utf-8"))
-            if isinstance(existing, dict) and isinstance(existing.get("produced"), list):
-                payload["produced"] = existing["produced"]
-        except Exception:
-            pass
-
     tid = str(item.get("topic_id") or slugify_topic(item.get("title", "")))
-    existing_ids = {str(e.get("topic_id")) for e in payload["produced"] if isinstance(e, dict)}
-    if tid not in existing_ids:
+    hp.parent.mkdir(parents=True, exist_ok=True)
+    with hp.with_suffix(".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        payload = _read_topic_history(hp)
+        if any(isinstance(e, dict) and str(e.get("topic_id")) == tid for e in payload["produced"]):
+            return
+        now = datetime.now(timezone.utc).isoformat()
         payload["produced"].append({
             "topic_id": tid,
             "title": str(item.get("title") or ""),
             "pillar": str(item.get("pillar") or item.get("genre") or "E1_CIENCIA_CUERPO"),
             "source_name": str(item.get("source_name") or ""),
             "link": str(item.get("link") or ""),
-            "produced_at": datetime.now(timezone.utc).isoformat(),
+            "produced_at": now,
         })
-        payload["updated_at"] = datetime.now(timezone.utc).isoformat()
-        hp.parent.mkdir(parents=True, exist_ok=True)
-        hp.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+        payload["updated_at"] = now
+        temp = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=hp.parent, delete=False)
+        try:
+            with temp:
+                json.dump(payload, temp, indent=2, ensure_ascii=False)
+                temp.flush()
+                os.fsync(temp.fileno())
+            os.replace(temp.name, hp)
+        finally:
+            Path(temp.name).unlink(missing_ok=True)
 
 
 def fetch_wikipedia_verified_extract(

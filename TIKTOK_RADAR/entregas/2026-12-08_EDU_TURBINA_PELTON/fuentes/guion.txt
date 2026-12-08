@@ -1,0 +1,9 @@
+Soy Karlo. Mira esa tubería en la ladera y el agua que sale bajo la pasarela. ¿Cómo termina encendiendo una luz si el agua nunca toca un cable?
+Empecemos arriba. El embalse está mucho más alto que la sala de máquinas. Ese desnivel permite que el agua llegue con presión al pie de la montaña.
+Aquí se estrecha la salida. Dentro de la boquilla, una aguja regula cuánta agua pasa. Al salir al aire, el agua forma un chorro estrecho y rápido.
+Esta es una turbina Pelton. El chorro apunta de lado, tangente al borde de la rueda, donde golpea unas piezas que parecen dos cucharas unidas.
+Veamos una por dentro. La arista del centro separa el chorro en dos. Cada mitad sigue una pared curva y sale hacia un lado, casi de vuelta por donde vino.
+Para cambiarle el rumbo al agua, la cuchara tiene que empujarla. El agua empuja la cuchara en sentido contrario, y ese empuje en el borde hace girar la rueda.
+El agua cae al canal de salida. Lo que sigue hacia el generador es el giro, que viaja por esta barra de acero. Es el eje.
+Abramos el generador de la maqueta. El eje hace girar un imán frente a unas bobinas de cobre que se quedan quietas. Al cambiar el campo magnético que las atraviesa, aparece una tensión.
+Cierro el circuito de nuestra maqueta. Ahora circula corriente y la lámpara se enciende. ¡Ahí está! Del salto de agua al giro, y del giro a la luz.

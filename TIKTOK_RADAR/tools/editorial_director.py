@@ -1285,11 +1285,18 @@ Devuelve ÚNICAMENTE un JSON válido con esta estructura:
     return None
 
 
+_LAST_JSON_MODEL = None
+
+
 def _call_gemini_json(prompt_text: str, timeout_sec: int = 22, response_schema=None) -> Optional[Dict[str, Any]]:
+    global _LAST_JSON_MODEL
     key = os.getenv("GEMINI_API_KEY", "").strip()
     if not key:
         return None
-    for model in ["gemini-4-hydrogen", "gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-3.5-flash-lite"]:
+    models = ("gemini-4-hydrogen", "gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-3.5-flash-lite")
+    # Cada plano vuelve al servicio que respondió durante este montaje.
+    preferred = _LAST_JSON_MODEL
+    for model in sorted(models, key=lambda name: name != preferred):
         try:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
             body = {
@@ -1309,8 +1316,12 @@ def _call_gemini_json(prompt_text: str, timeout_sec: int = 22, response_schema=N
             raw_txt = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
             raw_txt = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_txt, flags=re.DOTALL).strip()
             parsed = json.loads(raw_txt)
-            if isinstance(parsed, dict):
-                return parsed
+            required = (response_schema or {}).get("required", ())
+            if not isinstance(parsed, dict) or not parsed or any(k not in parsed for k in required):
+                print(f"[DIRECTOR-AI] {model} devolvió datos incompletos. Probando otro modelo.", flush=True)
+                continue
+            _LAST_JSON_MODEL = model
+            return parsed
         except Exception as e:
             print(f"[DIRECTOR-AI] ⚠️ Aviso {model}: {e}", flush=True)
             time.sleep(0.4)

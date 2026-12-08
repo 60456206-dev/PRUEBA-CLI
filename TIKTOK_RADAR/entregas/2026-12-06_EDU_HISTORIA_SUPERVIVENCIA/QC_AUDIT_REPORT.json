@@ -57,5 +57,7 @@
     "contact_sheet": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-06_EDU_HISTORIA_SUPERVIVENCIA/CONTACT_SHEET_QC.jpg",
     "safezone_video": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-06_EDU_HISTORIA_SUPERVIVENCIA/VIDEO_QC_SAFEZONE.mp4",
     "html_report": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-06_EDU_HISTORIA_SUPERVIVENCIA/REPORTE_INSPECCION.html"
-  }
+  },
+  "sha256_master": "d834a5d7feb9df4da41a59043c74d64c0e4b4b7104a12687f76aaa262aaebc44",
+  "sha256_portada": "23b16d9166812c3a6de4b1e2aa7bf945bd330fc9bdf3a8a3b28c671d60b743b2"
 }

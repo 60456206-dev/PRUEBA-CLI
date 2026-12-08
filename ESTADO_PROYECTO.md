@@ -2,6 +2,30 @@
 
 Actualizado: 2026-12-08.
 
+## TikTok News · Turbina hidroeléctrica Pelton
+
+[Máster Pelton](TIKTOK_RADAR/entregas/2026-12-08_EDU_TURBINA_PELTON/NOTICIERO_FINAL_62S.mp4) generado y revisado. Dura 75,29 s, a 1080×1920 y 24 fps, con −14,2 LUFS. El MP4 y el respaldo coinciden en AWS y las dos copias locales (SHA-256 `b7c6b37f20c3…`). La locución conserva sus 253 marcas. El cálculo por muestras decodificadas fija el mismo cierre en 1.807 fotogramas en ambos entornos.
+
+Revisados los nueve planos y la portada frente a 26 entregas anteriores. En SH05 caben los dos retornos de agua y en SH06 el chorro acompaña la cuchara durante el giro. [Comparación del contacto](TIKTOK_RADAR/entregas/2026-12-08_EDU_TURBINA_PELTON/COMPARACION_CONTACTO_SH06.jpg). QC 85/100 por tres intervalos de poco movimiento en la boquilla y la lámpara. Se recomienda conservar el montaje. Pendiente de aceptación del usuario.
+
+WhatsApp registró una sola copia del MP4, enviada el 8 de diciembre a las 22:21:54 UTC. A las 22:24 UTC constaba como leída, al igual que la portada. El bot envió la portada tres veces al recibir un identificador en partes. Se recuperó el acuse de la primera y se corrigió el reintento para reconocer ese formato. [Recibo de entrega](TIKTOK_RADAR/entregas/2026-12-08_EDU_TURBINA_PELTON/WHATSAPP_RECIBO.json).
+
+## TikTok News · Locución y duración de las pistas
+
+Cada servicio de voz prepara su toma en una carpeta temporal. Si fallan todos, el turno se detiene y conserva la locución anterior con sus marcas. El control técnico comprueba la duración de la imagen y admite hasta 0,15 s de diferencia entre el inicio o el final de las pistas. Una nueva auditoría conserva la comparación de originalidad cuando coincide el SHA-256 del máster.
+
+Desplegado en AWS el 8 de diciembre a las 18:30 UTC. Pasaron 101 pruebas de Python en el servidor y en la copia independiente, 120 en la principal y 15 del bot en cada entorno. En AWS, Gemini generó una locución de prueba de Karlo de 2,42 s con cinco marcas de palabra. Los 16 másteres superaron el control de duración de pistas. La carta de Smith R4 mantuvo 90/100 por las dos pausas de lectura ya revisadas. El monitor y el bot reconocieron el paquete tras repetir la auditoría.
+
+Cron y WhatsApp activos, destinatario comprobado, cero adjuntos pendientes y Google Scholar conectado. El primer envío automático con esta versión queda pendiente del turno programado. Copia de reversión y huellas en AWS en `~/.local/state/tiktok-radar/despliegues/locucion-qc-20261208T182841Z-p7QYwn/`.
+
+## TikTok News · Corrección de fallos del 8 de diciembre
+
+El reintento de un montaje rechazado recupera las observaciones de su versión, la locución y las marcas de palabras y frases. Se probó con un encuadre rechazado antes del render, dos revisiones consecutivas y una interrupción al guardar la ficha. El bot y el monitor comprueban las huellas del MP4 y de la portada y exigen acuse de ambos. También se corrigió el titular genérico de «última hora» que aparecía al trabajar sin el servicio de titulares.
+
+Desplegado en AWS. Pasaron 95 pruebas de Python y 15 del bot en cada una de las dos copias locales y en el servidor. El bot quedó listo, con cero adjuntos pendientes. Al comprobar los paquetes en disco, admitió 14 entregas revisadas y bloqueó el cohete V2. La primera entrega automática de Karlo con el nuevo recibo sigue pendiente.
+
+Hay 16 de 26 másteres históricos con original y respaldo verificados en las tres copias. El del 3 de noviembre se recuperó del commit `9942cd5`, coincide por SHA-256 y decodificó completo. Para los otros diez se conservan las huellas. La búsqueda en el historial de Git y en los medios de trabajo locales y de AWS no encontró los MP4 correspondientes.
+
 ## TikTok News · Karlo y referencia visual @thevanroblox
 
 El usuario eligió **Karlo** como nombre del personaje. Cada vídeo nuevo incluye su presentación en la voz y los subtítulos de apertura. Para la serie educativa, la presentación comparte plano con la primera acción del tema. @thevanroblox se suma a las referencias para el paso del lugar a una reacción corporal cuando ayuda a entender el resultado. Los ejemplos consultados están en `SERIE_EDUCATIVA.md`.

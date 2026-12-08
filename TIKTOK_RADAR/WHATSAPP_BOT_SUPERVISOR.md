@@ -80,7 +80,9 @@ cd ~/TIKTOK-NEWS
 nohup python3 tools/whatsapp_monitor.py --server --port 5055 > ~/whatsapp_monitor.log 2>&1 &
 ```
 
-1. Levanta un servidor Webhook local en el puerto `5055`.
+1. El webhook escucha en `127.0.0.1:5055`. Configura el número autorizado en `phone` de `~/.whatsapp_config.json` o en `WHATSAPP_PHONE`.
+   - Para Twilio, configura un proxy HTTPS hacia el puerto local, `TWILIO_WEBHOOK_URL` con la URL pública exacta registrada en Twilio y `TWILIO_TOKEN` (o `twilio_token` en el archivo privado). El monitor valida la firma y el remitente. [Validación de solicitudes de Twilio](https://www.twilio.com/docs/usage/security#validating-requests-are-coming-from-twilio)
+   - Para una pasarela propia, configura `WHATSAPP_WEBHOOK_TOKEN` y envía ese valor en la cabecera `Authorization: Bearer <token>` con el número del remitente en `phone`.
 2. Cuando le envías un mensaje desde WhatsApp (por ejemplo: *«¿Qué plano se está generando ahora mismo?»*), el script ejecuta internamente en el servidor:
    ```bash
    agy --dangerously-skip-permissions -p "Eres el supervisor en AWS... Responde conciso para WhatsApp: <tu pregunta>"

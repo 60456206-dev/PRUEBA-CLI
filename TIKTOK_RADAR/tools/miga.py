@@ -2,30 +2,39 @@
 import hashlib
 import json
 import math
+import os
+import shutil
 import subprocess
 import tempfile
 from contextlib import nullcontext
 from pathlib import Path
 
 
-VECTOR = {"type":"ARRAY","items":{"type":"NUMBER"}}
+VECTOR = {"type":"ARRAY","items":{"type":"NUMBER"},"minItems":3,"maxItems":3}
 MATERIALS = ("paint", "rubber", "cloth", "metal", "glass", "ceramic", "wood", "signal")
 CAMERA_MOVES = ("locked", "arc", "dolly", "truck", "pedestal")
 PRIMITIVE = {"type":"OBJECT","properties":{
     "shape":{"type":"STRING","enum":["box","sphere","torus","cylinder","cone"]},
     "color":{"type":"STRING"}, "pos":VECTOR,"size":VECTOR,"rot":VECTOR,
-    "material":{"type":"STRING","enum":list(MATERIALS)}, "focus":{"type":"BOOLEAN"},
-    "proof":{"type":"STRING"}, "visibleDuring":{"type":"ARRAY","items":{"type":"NUMBER"}},
+    "material":{"type":"STRING","enum":list(MATERIALS)},
+    "visibleDuring":{"type":"ARRAY","items":{"type":"NUMBER"},"minItems":2,"maxItems":2},
     "midPos":VECTOR,"midRot":VECTOR,"endPos":VECTOR,"endRot":VECTOR},
     "required":["shape","pos","size","color"]}
 SCENE_SCHEMA = {"type":"OBJECT","properties":{
-    "sky":{"type":"ARRAY","items":{"type":"STRING"}},
+    "sky":{"type":"ARRAY","items":{"type":"STRING"},"minItems":2,"maxItems":2},
     "camera":{"type":"OBJECT","properties":{"pos":VECTOR,"at":VECTOR,"fov":{"type":"NUMBER"},"move":{"type":"STRING","enum":list(CAMERA_MOVES)}},
               "required":["pos","at","fov"]},
     "gesture":{"type":"STRING","enum":["rest","point","hold","react"]},
     "reactionAt":{"type":"NUMBER","minimum":0.05,"maximum":0.85},
-    "nodes":{"type":"ARRAY","items":PRIMITIVE}},
-    "required":["sky","camera","nodes"]}
+    "nodes":{"type":"ARRAY","items":PRIMITIVE,"minItems":3},
+    "subjectIndex":{"type":"INTEGER","minimum":0},
+    "evidence":{"type":"ARRAY","items":{"type":"OBJECT","properties":{
+        "nodeIndex":{"type":"INTEGER","minimum":0},"name":{"type":"STRING"}},
+        "required":["nodeIndex","name"]}},
+    "motion":{"type":"OBJECT","properties":{
+        "nodeIndex":{"type":"INTEGER","minimum":0},"field":{"type":"STRING","enum":["pos","rot"]},
+        "mid":VECTOR,"end":VECTOR},"required":["nodeIndex","field","end"]}},
+    "required":["sky","camera","nodes","subjectIndex","motion"]}
 
 
 def author_scene(spec):
@@ -39,8 +48,12 @@ def author_scene(spec):
         "Simplifica lo lejano y detalla la pieza que actúa. "
         "Todos los vectores son [x,y,z]. Elige uno o dos colores vivos para los objetos que explican la frase "
         "y una paleta más tranquila para el fondo. Elige material por pieza. Usa glass para vidrio real y metal "
-        "para superficies pulidas. Marca con focus=true las piezas que deben verse juntas para explicar la frase. "
-        "Pon en proof un nombre corto a la evidencia indispensable, como la punta de un vector. "
+        "para superficies pulidas. En subjectIndex indica el índice de la pieza que explica la frase (la primera es 0). "
+        "En motion indica el índice de la pieza que se mueve, el campo pos o rot y su valor final absoluto "
+        "y, si el movimiento vuelve al inicio, su punto intermedio en mid. Esa acción debe verse mientras "
+        "suena la frase. En evidence enumera solo las otras piezas imprescindibles para demostrarla, "
+        "mediante nodeIndex y su función en la acción. Puedes dejar evidence vacío. "
+        "El decorado queda en nodes. "
         "Si la acción la revela en el transcurso del plano, visibleDuring son dos fracciones entre 0 y 1. "
         "Describe anticipación, acción y consecuencia con pos, midPos y endPos o rotaciones. "
         "Anima al menos una respuesta secundaria motivada: giro de rueda, articulación, aguja o pieza que se libera. "
@@ -49,8 +62,40 @@ def author_scene(spec):
         "Deja sitio para Karlo si participa. Elige su gesto en gesture. Su cuerpo se añade por separado. "
         "Usa react solo si la acción del desglose pide que Karlo reaccione a un resultado visible. En reactionAt indica "
         "la fracción del plano en que se revela ese resultado (0.05 a 0.85). Mantén la evidencia a la vista.")
-    scene = _call_gemini_json(spec + instruction, timeout_sec=100, response_schema=SCENE_SCHEMA) or {}
-    for node in scene.get("nodes", []):
+    scene = _call_gemini_json(spec + instruction, timeout_sec=100, response_schema=SCENE_SCHEMA)
+    if not scene:
+        raise ValueError("Los servicios de diseño no devolvieron una maqueta.")
+    nodes = scene.get("nodes")
+    if not isinstance(nodes, list) or not nodes or not all(isinstance(n, dict) for n in nodes):
+        raise ValueError("Faltan las piezas de la maqueta.")
+    def selected(index):
+        if type(index) is not int or not 0 <= index < len(nodes):
+            raise ValueError("El índice debe señalar una pieza existente, empezando en cero.")
+        return nodes[index]
+    if "subjectIndex" in scene:
+        selected(scene.pop("subjectIndex"))["focus"] = True
+    for item in scene.pop("evidence", []):
+        name = item.get("name") if isinstance(item, dict) else None
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Indica qué demuestra cada pieza incluida en evidence.")
+        selected(item.get("nodeIndex")).update(focus=True, proof=name.strip())
+    if "motion" in scene:
+        motion = scene.pop("motion")
+        if not isinstance(motion, dict) or motion.get("field") not in ("pos", "rot"):
+            raise ValueError("La acción necesita una posición o rotación final.")
+        moving = selected(motion.get("nodeIndex"))
+        moving["focus"] = True
+        field = motion["field"]
+        end = motion.get("end")
+        initial = moving.get(field, [0,0,0])
+        mid_field = "mid" + field.title()
+        mid = motion.get("mid", moving.get(mid_field, initial))
+        if not isinstance(end, list) or len(end) != 3 or (end == initial and mid == initial):
+            raise ValueError("La pieza elegida necesita un desplazamiento o giro visible.")
+        if "mid" in motion:
+            moving[mid_field] = mid
+        moving["end" + field.title()] = end
+    for node in nodes:
         keys = []
         for prefix, time in (("mid", .48), ("end", 1)):
             pose = {field:node.pop(prefix + field.title()) for field in ("pos","rot")
@@ -235,10 +280,68 @@ def place_host(scene, label="chaleco"):
                            "children":parts,"focus":True,"character":"Karlo"})
 
 
+# Remotion cuenta los extremos del intervalo y anima en el reloj del plano completo.
+FRAMES_PER_SEGMENT = 48
+
+
+def signed_clip(clip):
+    from visual_originality import digest
+    receipt = clip.with_suffix(".sha256")
+    return clip.is_file() and receipt.is_file() and receipt.read_bytes() == digest(clip).encode("ascii")
+
+
+def sign_clip(clip, frames, label):
+    from visual_originality import digest
+    count = subprocess.check_output([
+        "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+        "stream=nb_frames", "-of", "csv=p=0", str(clip),
+    ], text=True).strip()
+    if count != str(frames):
+        raise RuntimeError(f"{label} incompleto: {count} de {frames} fotogramas.")
+    clip.with_suffix(".sha256").write_text(digest(clip), encoding="ascii")
+
+
+def render_segment(job, clip, frames, label):
+    from remotion_renderer import render_remotion_batch
+    # El navegador dispone de 180 s por fotograma, además del arranque del proceso.
+    result = render_remotion_batch([dict(job, outputLocation=str(clip))], concurrency=1,
+                                   timeout_sec=180 * (frames + 2))
+    if not result.get(str(clip)):
+        raise RuntimeError(f"Remotion interrumpió el {label}.")
+    sign_clip(clip, frames, label)
+
+
+def render_shot(job, clip, frames, label):
+    if signed_clip(clip):
+        return
+    if frames <= FRAMES_PER_SEGMENT:
+        render_segment(job, clip, frames, label)
+        return
+
+    parts = clip.with_suffix(".partes")
+    parts.mkdir(exist_ok=True)
+    order = []
+    for start in range(0, frames, FRAMES_PER_SEGMENT):
+        stop = min(frames, start + FRAMES_PER_SEGMENT)
+        part = parts / f"{start:06d}-{stop-1:06d}.mp4"
+        if not signed_clip(part):
+            render_segment(dict(job, frameRange=[start, stop-1]), part, stop-start,
+                           f"{label}, fotogramas {start}–{stop-1}")
+        print(f"[MIGA] {label}, {stop}/{frames} fotogramas verificados.", flush=True)
+        order.extend([f"file {part.name}", f"duration {(stop-start)/24:.9f}"])
+    playlist = parts / "segmentos.ffconcat"
+    playlist.write_text("\n".join(order) + "\n", encoding="ascii")
+    assembled = parts / "plano.mp4"
+    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-y", "-f", "concat",
+                    "-i", str(playlist), "-map", "0:v:0", "-c", "copy", str(assembled)], check=True)
+    sign_clip(assembled, frames, label)
+    os.replace(assembled, clip)
+    os.replace(assembled.with_suffix(".sha256"), clip.with_suffix(".sha256"))
+    shutil.rmtree(parts)
+
+
 def render_shots(scenes, starts, total_frames, cache):
     from ensamblador_final import _scene_source_hash
-    from remotion_renderer import render_remotion_batch
-    from visual_originality import digest
 
     if not scenes or len(starts) != len(scenes) or starts[0] != 0:
         raise ValueError("Cada escena necesita un inicio en la línea de montaje.")
@@ -253,19 +356,7 @@ def render_shots(scenes, starts, total_frames, cache):
         job = dict(compositionId="SerieMiga", inputProps=props, crf=15)
         signature = hashlib.sha256(json.dumps([engine_hash, job], sort_keys=True).encode()).hexdigest()
         clip = cache / f"SH{index:02d}-{signature}.mp4"
-        receipt = clip.with_suffix(".sha256")
-        verified = clip.is_file() and receipt.is_file() and receipt.read_bytes() == digest(clip).encode("ascii")
-        if not verified:
-            result = render_remotion_batch([dict(job, outputLocation=str(clip))], concurrency=1, timeout_sec=3600)
-            if not result.get(str(clip)):
-                raise RuntimeError(f"Remotion interrumpió el plano {index}/{len(scenes)}.")
-            count = subprocess.check_output([
-                "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
-                "stream=nb_frames", "-of", "csv=p=0", str(clip),
-            ], text=True).strip()
-            if count != str(frames):
-                raise RuntimeError(f"Plano {index} incompleto: {count} de {frames} fotogramas.")
-            receipt.write_text(digest(clip), encoding="ascii")
+        render_shot(job, clip, frames, f"plano {index}/{len(scenes)}")
         print(f"[MIGA] Plano {index}/{len(scenes)} verificado ({frames} fotogramas).", flush=True)
         order.extend([f"file {clip.name}", f"duration {frames / 24:.9f}"])
     playlist = cache / "orden.ffconcat"
@@ -276,8 +367,7 @@ def render_shots(scenes, starts, total_frames, cache):
 def render(scenes, starts, duration, audio, captions, output, cover, *, cache=None):
     from revision_local_miga import prepare_layout
     total_frames = round(duration*24)
-    feedback = cache.parent.with_name(cache.parent.name+"_AJUSTES.json") if cache is not None else None
-    prepare_layout(scenes, starts, total_frames, feedback)
+    prepare_layout(scenes, starts, total_frames)
     silent = captions.parent / "remotion.mp4"
     workspace = nullcontext(cache) if cache is not None else tempfile.TemporaryDirectory(dir=captions.parent)
     with workspace as folder:

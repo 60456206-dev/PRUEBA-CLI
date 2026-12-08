@@ -38,6 +38,8 @@ _tools_dir = str(Path(__file__).resolve().parent)
 if _tools_dir not in sys.path:
     sys.path.insert(0, _tools_dir)
 
+from media_timing import probe_duration
+
 try:
     import pysubs2
     from pysubs2 import SSAFile, SSAEvent, SSAStyle, Color, Alignment
@@ -100,16 +102,6 @@ def get_latest_delivery_dir(custom_dir: Optional[str] = None) -> Path:
     if not dirs:
         raise FileNotFoundError(f"No se encontró ninguna entrega en {ENTREGAS_DIR}")
     return dirs[0]
-
-
-def probe_duration(path: Path) -> float:
-    cmd = [
-        "ffprobe", "-v", "error",
-        "-show_entries", "format=duration",
-        "-of", "default=noprint_wrappers=1:nokey=1",
-        str(path),
-    ]
-    return float(subprocess.check_output(cmd).decode().strip())
 
 
 def format_ass_time(seconds: float) -> str:

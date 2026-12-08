@@ -67,5 +67,6 @@
   ],
   "modelo": "gemini-3.5-flash",
   "sha256_master": "0ae9bda4daf2bc0805af5c2a01c9fea89b03c84ddf25625fa5b1ddcb36351c42",
-  "firma_editorial": "a837e1d15650a0f5e8b07222f0aa90222529d80d9e3b7f58d0207c845b079d00"
+  "firma_editorial": "a837e1d15650a0f5e8b07222f0aa90222529d80d9e3b7f58d0207c845b079d00",
+  "sha256_portada": "0d08687f8f7a4986ed65ec24a33d57c10decd73a0bbfe945db76e40d00924054"
 }

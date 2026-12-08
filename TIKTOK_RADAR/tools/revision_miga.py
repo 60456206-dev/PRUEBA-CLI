@@ -16,18 +16,22 @@ from visual_originality import MASTER, PLAN, digest, read_json, save_json
 from revision_local_miga import inspect_master
 
 
-def contact_sheet(folder, beats, scenes=None):
+def contact_sheet(folder, beats, scenes=None, total_frames=None):
     tile_w, tile_h = 160, 284
     sheet = Image.new("RGB", (tile_w*9, ((len(beats)+2)//3)*(tile_h+20)), "#21252b")
     draw = ImageDraw.Draw(sheet)
+    starts = [round(24 * beat["start_sec"]) for beat in beats]
+    ends = [*starts[1:], total_frames if total_frames is not None else round(24 * beats[-1]["end_sec"])]
     for index, beat in enumerate(beats):
         x, y = index%3*tile_w*3, index//3*(tile_h+20)
         draw.text((x+3,y+2), beat["shot_id"],fill="white")
         cue = scenes[index].get("reactionAt") if scenes else None
         fractions = (0.10,0.52,0.90) if cue is None else (min(.10,cue/2), cue, cue+.12)
         for column, fraction in enumerate(fractions):
-            time = beat["start_sec"] + fraction*(beat["end_sec"] - beat["start_sec"])
-            pixels = subprocess.check_output(["ffmpeg","-nostdin","-v","error","-ss",str(time),
+            # Los cortes del render son intervalos de fotogramas con el extremo final excluido.
+            frame = starts[index] + round(fraction * (ends[index] - starts[index] - 1))
+            start_us = frame * 1_000_000 // 24
+            pixels = subprocess.check_output(["ffmpeg","-nostdin","-v","error","-ss",f"{start_us}us",
                 "-i",str(folder/MASTER),"-frames:v","1","-vf",f"scale={tile_w}:{tile_h}",
                 "-pix_fmt","rgb24","-f","rawvideo","-"])
             sheet.paste(Image.frombytes("RGB",(tile_w,tile_h),pixels),(x+column*tile_w,y+20))
@@ -92,19 +96,25 @@ def verify(folder, meta, history=(), comparison_stills=()):
 
     def complete(review):
         rows = review.get("planos")
-        return (isinstance(rows, list) and all(isinstance(r, dict) for r in rows)
+        return (isinstance(rows, list) and all(isinstance(r, dict) and isinstance(r.get("visible"), bool) for r in rows)
                 and [r.get("id") for r in rows] == expected
+                and isinstance(review.get("portada_legible"), bool)
+                and isinstance(review.get("repeticiones"), list)
+                and all(isinstance(item, str) for item in review["repeticiones"])
+                and review.get("recomendacion") in ("conservar", "ajustar")
                 and (not karlo or isinstance(review.get("apertura_con_accion"), bool))
                 and (not meta.get("setting") or (isinstance(review.get("escenario_reconocible"), bool)
                      and isinstance(review.get("observacion_escenario"), str)
                      and bool(review["observacion_escenario"].strip())))
                 and all(isinstance(r.get("reaccion_posterior"), bool) for r in rows if r["id"] in reactions))
     references = setting_references(Path(__file__).resolve().parents[1]/"entregas", history, local["sha256_master"]) if meta.get("setting") else {}
+    cover_bytes = (folder / "PORTADA_TIKTOK_916.jpg").read_bytes()
+    cover_hash = hashlib.sha256(cover_bytes).hexdigest()
     signature_parts = [local["sha256_master"], digest(plan_path),
-        digest(folder/"PORTADA_TIKTOK_916.jpg"), [(b["shot_id"],b["text"],b["start_sec"],b["end_sec"]) for b in beats],
+        cover_hash, [(b["shot_id"],b["text"],b["start_sec"],b["end_sec"]) for b in beats],
         [(s["id"],s.get("action","")) for s in meta.get("shots",[])],
         meta.get("setting",""), locations, [(place,digest(path)) for place,path in references.items()],
-        karlo, "miga-editorial-5"]
+        karlo, "miga-editorial-6"]
     if comparison_stills:
         signature_parts.append([(p.name, digest(p)) for p in comparison_stills])
     signature = hashlib.sha256(json.dumps(signature_parts,ensure_ascii=False).encode()).hexdigest()
@@ -123,11 +133,18 @@ def verify(folder, meta, history=(), comparison_stills=()):
             continue
         if isinstance(review,dict) and review.get("firma_editorial")==signature and complete(review):
             if not (folder/"REVISION_PLANOS.jpg").exists():
-                contact_sheet(folder,beats,scenes)
-            if path!=audit_path:
+                contact_sheet(folder, beats, scenes, local.get("fotogramas"))
+            if path != audit_path or review.get("sha256_portada") != cover_hash:
+                # La firma editorial anterior ya incluía la huella de esta misma portada.
+                review["sha256_portada"] = cover_hash
                 save_json(audit_path,review)
             return approved(review)
-    contact_sheet(folder,beats,scenes)
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        save_json(audit_path, {"estado": "pendiente de revisión", "motivo": "Falta GEMINI_API_KEY."})
+        preserve_preview(folder)
+        raise RuntimeError("Falta GEMINI_API_KEY para la revisión visual.")
+    contact_sheet(folder, beats, scenes, local.get("fotogramas"))
     actions = {shot["id"]: shot.get("action", "") for shot in meta.get("shots", [])}
     prompt = ("Examina de izquierda a derecha los tres instantes de cada plano y la portada. "
               "Juzga por lo que aparece en pantalla si un espectador que ve el episodio una vez puede identificar "
@@ -170,7 +187,7 @@ def verify(folder, meta, history=(), comparison_stills=()):
         # Dos filas por imagen, para que cada muestra llegue a la revisión al tamaño de exportación.
         for y in range(0,sheet.height,608):
             append_image(sheet.crop((0,y,sheet.width,min(y+608,sheet.height))))
-    with Image.open(folder/"PORTADA_TIKTOK_916.jpg") as cover:
+    with Image.open(io.BytesIO(cover_bytes)) as cover:
         cover.thumbnail((810,1440))
         append_image(cover)
     if comparison_stills:
@@ -214,7 +231,7 @@ def verify(folder, meta, history=(), comparison_stills=()):
     attempts = {}
     for model in ("gemini-4-hydrogen","gemini-flash-lite-latest","gemini-3.5-flash","gemini-3.5-flash-lite"):
         req=urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-            headers={"Content-Type":"application/json","x-goog-api-key":os.environ["GEMINI_API_KEY"]},data=body)
+            headers={"Content-Type":"application/json","x-goog-api-key":api_key},data=body)
         try:
             with urllib.request.urlopen(req,timeout=90) as resp:
                 answer=json.load(resp)["candidates"][0]["content"]["parts"]
@@ -228,6 +245,7 @@ def verify(folder, meta, history=(), comparison_stills=()):
                 review["recomendacion"]="ajustar"
             review["modelo"]=model
             review["sha256_master"]=local["sha256_master"]
+            review["sha256_portada"]=cover_hash
             review["firma_editorial"]=signature
             save_json(folder/"REVISION_VISUAL.json",review)
             ok = approved(review)
