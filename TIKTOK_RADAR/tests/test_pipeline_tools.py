@@ -1388,6 +1388,7 @@ class TestEdutainment3DNpcUpgrade(unittest.TestCase):
             self.assertNotEqual(first["topic_id"], second["topic_id"])
             self.assertNotEqual(first["title"], second["title"])
 
+    @mock.patch("scholar_researcher.scholar_key", lambda: "")
     def test_manual_topic_research_fetches_wikipedia_facts_mocked(self):
         import io
         import edutainment_researcher
@@ -1495,6 +1496,7 @@ class TestEdutainment3DNpcUpgrade(unittest.TestCase):
 
 
 class TestBlockyScholarAndFeynmanUpgrade(unittest.TestCase):
+    @mock.patch("scholar_researcher.scholar_key", lambda: "")
     def test_scholar_dossier_reconstructs_openalex_and_formats_brick_plaque(self):
         import scholar_researcher
 
