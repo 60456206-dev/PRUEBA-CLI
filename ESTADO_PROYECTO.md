@@ -2,6 +2,12 @@
 
 Actualizado: 2026-12-08.
 
+## TikTok News · Escenarios y entrega de «La carta de Smith» R4
+
+- Cada vídeo nuevo lleva un escenario principal distinto, ligado al tema y reconocible en la apertura. Cada plano se diseña para su frase y se compara con el historial. Solo para R4 el usuario pidió conservar las animaciones de R3 y trasladar las demostraciones a una emisora urbana.
+- Máster R4 generado, revisado y entregado por WhatsApp el 8 de diciembre a las 09:11 UTC (acuse 2, SHA-256 `0ae9bda4daf2…`). Verificados los once planos, la portada, los 30 grupos animados y el audio de R3. Se contrastaron la emisora con 25 aperturas anteriores y el conector y los dos indicadores con fotogramas ampliados de ambas versiones. El máster y el recibo están en AWS en `~/TIKTOK-NEWS/entregas/2026-12-08_EDU_CARTA_DE_SMITH_R4/`. [Huella visual de la emisora](https://github.com/60456206-dev/TIKTOK-NEWS/blob/main/historial_visual/0ae9bda4daf2bc0805af5c2a01c9fea89b03c84ddf25625fa5b1ddcb36351c42.json)
+- 82,01 s, 1080×1920 a 24 fps y −14,1 LUFS. El control técnico marcó dos pausas de lectura entre 44,25 y 47,21 s, ya presentes en R3. La revisión recomienda conservar R4. Pendientes la aceptación del usuario y la publicación en TikTok.
+
 ## TikTok Radar · Cohete V4 entregado y turnos verificados en AWS
 
 - V4 generada y revisada en `entregas/2026-12-08_EDU_INGENIERIA_MENTE_V4/`. Los 25 archivos del paquete coinciden en las dos copias locales y AWS. WhatsApp confirmó el documento a las 04:29 UTC del 8 de diciembre (acuse 1, SHA-256 `533c71dd2e4c…`). Pendientes la aceptación del usuario y la publicación.

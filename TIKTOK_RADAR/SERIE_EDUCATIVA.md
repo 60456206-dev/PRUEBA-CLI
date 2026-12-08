@@ -16,6 +16,8 @@ En ingeniería se construye una maqueta virtual por etapas. Cada intento cambia 
 
 La presentadora se llama **Miga**. Tiene pelo oscuro con un mechón escalonado, ojos cuadrados y un pasador turquesa de dos bloques. Dice «¡Mira esto!» ligado a la pregunta de apertura. Viste una prenda relacionada con el trabajo del día y la menciona en contexto. El personaje puede repetirse. La acción, la puesta en escena y el encuadre se diseñan por frase y se comparan con las entregas anteriores.
 
+Cada episodio transcurre en un lugar distinto donde el fenómeno pueda observarse o explicarse. El desglose guarda el escenario principal y la localización de cada plano. La apertura permite reconocer el lugar. Después, la cámara puede seguir el proceso hacia otras zonas o acercarse hasta una pieza. La arquitectura, el terreno y los objetos de uso deben ayudar a entender qué ocurre. El historial conserva los lugares utilizados para detectar repeticiones aunque cambie el experimento. La revisión del máster contrasta las imágenes con ese recorrido.
+
 ## Operación
 
 El usuario autorizó índices académicos alternativos cuando Google Scholar esté inaccesible. El investigador debe identificar los proveedores reales y conservar el expediente antes de sintetizar la voz. El horario inicial usa Perú y dos entregas diarias, siguiendo la frecuencia anterior. Las 18:00 y las 20:30 son ventanas de publicación propuestas; la producción arranca antes. Se envía el documento al WhatsApp configurado para que el usuario publique. Son horas de prueba hasta disponer de las estadísticas de espectadores de la cuenta. [Datos agregados de Buffer](https://buffer.com/resources/best-time-to-post-on-tiktok/)
