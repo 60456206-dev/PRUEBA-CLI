@@ -2,6 +2,12 @@
 
 Actualizado: 2026-12-08.
 
+## TikTok News · Ajustes de Pelton y de la paradoja de los cumpleaños
+
+[Pelton R2](TIKTOK_RADAR/entregas/2026-12-08_EDU_TURBINA_PELTON_R2/NOTICIERO_FINAL_62S.mp4) y [Cumpleaños](TIKTOK_RADAR/entregas/2026-12-08_EDU_ESPACIO_PARADOJAS_R2/NOTICIERO_FINAL_62S.mp4) terminados. El algoritmo recomienda conservar los dos y les da 100/100. Pelton dura 75,29 s y conserva la mezcla original. El piloto del cuadro mural se enciende al bajar la palanca. El montaje previo se conserva en `fuentes/cierre_anterior/`. Cumpleaños dura 75,05 s, recorre el salón y el archivo y lleva una sola presentación de Karlo. Huellas de los másteres `36ba38d86887…` y `f3ab1638c726…`. Aceptación editorial del usuario y publicación pendientes.
+
+Motor y paquetes instalados en AWS y sincronizados en las dos copias locales. Pasaron 132 pruebas de Python y 16 del bot en la copia de trabajo y en el entorno de pruebas de AWS. Cron activo y bot listo. Respaldo del despliegue en `~/.local/state/tiktok-radar/despliegues/escenarios-karlo-r1oqcq44/`. Por indicación del usuario, los próximos vídeos se entregan o corrigen según el dictamen automático. La revisión manual se hace solo a petición expresa.
+
 ## TikTok News · Turbina hidroeléctrica Pelton
 
 [Máster Pelton](TIKTOK_RADAR/entregas/2026-12-08_EDU_TURBINA_PELTON/NOTICIERO_FINAL_62S.mp4) generado y revisado. Dura 75,29 s, a 1080×1920 y 24 fps, con −14,2 LUFS. El MP4 y el respaldo coinciden en AWS y las dos copias locales (SHA-256 `b7c6b37f20c3…`). La locución conserva sus 253 marcas. El cálculo por muestras decodificadas fija el mismo cierre en 1.807 fotogramas en ambos entornos.

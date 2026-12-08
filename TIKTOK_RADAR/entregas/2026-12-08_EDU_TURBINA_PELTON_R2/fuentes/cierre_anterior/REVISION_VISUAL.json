@@ -1,0 +1,124 @@
+{
+  "planos": [
+    {
+      "id": "SH01",
+      "visible": true,
+      "observacion": "Karlo señala la tubería ocre en la ladera y el canal de restitución.",
+      "lugar_visible": true,
+      "detalle_lugar": "Pasarela sobre el canal al pie de la cordillera con tubería ocre y nevados al fondo",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH02",
+      "visible": true,
+      "observacion": "El marcador de agua desciende por la conducción entre el embalse y el pie de la montaña.",
+      "lugar_visible": true,
+      "detalle_lugar": "Perfil geológico del embalse y el pie de carga",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH03",
+      "visible": true,
+      "observacion": "Se retira la aguja del inyector y aumenta el grosor del chorro libre con reflejos.",
+      "lugar_visible": true,
+      "detalle_lugar": "Galería del inyector, corte a la altura de la aguja con tuberías superiores",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH04",
+      "visible": true,
+      "observacion": "El chorro tangente impacta en las cucharas del rodete con una marca roja.",
+      "lugar_visible": true,
+      "detalle_lugar": "Trampilla lateral de inspección del rodete",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH05",
+      "visible": true,
+      "observacion": "Sección frontal ampliada donde el chorro se divide en dos cavidades.",
+      "lugar_visible": true,
+      "detalle_lugar": "Vitrina de sección de una cuchara doble",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH06",
+      "visible": true,
+      "observacion": "El brazo de prueba se desplaza por la escala curva mostrando el par.",
+      "lugar_visible": true,
+      "detalle_lugar": "Banco dinamométrico con un sector de rueda y escala de arco",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH07",
+      "visible": true,
+      "observacion": "El agua cae al canal mientras la chaveta gira sobre la barra hacia la carcasa.",
+      "lugar_visible": true,
+      "detalle_lugar": "Trinchera del canal y bancada del eje en la nave",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH08",
+      "visible": true,
+      "observacion": "El rotor imantado gira entre bobinas fijas oscilando la aguja del instrumento.",
+      "lugar_visible": true,
+      "detalle_lugar": "Ventana frontal del alternador con el estator descubierto",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH09",
+      "visible": true,
+      "observacion": "Karlo cierra el contacto y la lámpara se enciende con transmisión al fondo.",
+      "lugar_visible": true,
+      "detalle_lugar": "Mesa de señalización junto al cuadro eléctrico de la central",
+      "reaccion_posterior": true
+    }
+  ],
+  "portada_legible": true,
+  "repeticiones": [
+    "2026-12-08_EDU_INGENIERIA_MENTE_V2"
+  ],
+  "recomendacion": "ajustar",
+  "evidencia_de_repeticion": [
+    {
+      "plano_actual": "SH09",
+      "referencia": "2026-12-08_EDU_INGENIERIA_MENTE_V2",
+      "indicio_actual": "Mesa de trabajo de madera con maquetas y personaje de bloques con pasador turquesa",
+      "indicio_archivo": "Banco de demostraciones de sobremesa sobre fondo liso con el mismo personaje y mesa"
+    }
+  ],
+  "apertura_con_accion": true,
+  "escenario_reconocible": true,
+  "observacion_escenario": "El entorno alpino muestra cumbres nevadas y conducciones hidráulicas coherentes con una central Pelton de alta montaña en todos los planos exteriores e interiores.",
+  "escenarios_comparados": [
+    "Banco de demostraciones de sobremesa sobre fondo liso",
+    "2026-12-08_EDU_INGENIERIA_MENTE_V2",
+    "2026-12-08_EDU_ESPACIO_PARADOJAS",
+    "Emisora de radio en una manzana urbana",
+    "Pizarra de trazado matemático sobre fondo negro",
+    "2026-12-07_EDU_CIENCIA_CUERPO_R6",
+    "2026-12-07_EDU_CIENCIA_CUERPO_R5",
+    "2026-12-06_EDU_HISTORIA_SUPERVIVENCIA_R2",
+    "2026-12-06_EDU_HISTORIA_SUPERVIVENCIA",
+    "2026-12-06_EDU_CIENCIA_CUERPO_R4",
+    "2026-12-06_EDU_CIENCIA_CUERPO_R3",
+    "2026-12-06_EDU_CIENCIA_CUERPO_R2",
+    "2026-12-06_EDU_CIENCIA_CUERPO",
+    "2026-11-30_EDU_CIENCIA_CUERPO",
+    "2026-11-20_ESPACIO_V2",
+    "2026-11-17_AVIACION",
+    "2026-11-05_IA_ROBOTICA",
+    "2026-11-05_ESPACIO_CIENCIA",
+    "2026-11-05_CIBERATAQUES_HACKERS",
+    "2026-11-05_AVIACION_CATASTROFES_V2",
+    "2026-11-05_AVIACION_CATASTROFES",
+    "2026-11-04_IA_ROBOTICA_V2",
+    "2026-11-03_AUTONOMO"
+  ],
+  "referencias_ampliadas": [
+    "2026-12-08_EDU_INGENIERIA_MENTE_V2"
+  ],
+  "modelo": "gemini-flash-lite-latest",
+  "sha256_master": "c4b2a623058e0e39a75844abef6841501a9e9f875c8ff47199f8af8cc02c88f2",
+  "sha256_portada": "c3fd909a5b54b5532a8985990c8ab45ef43d285a6ccf2172c605cd8f9e7ff288",
+  "firma_editorial": "a64f141fe194783ff9ae48fca62a8a5b026dba10ec3b255797603080fa707a92"
+}

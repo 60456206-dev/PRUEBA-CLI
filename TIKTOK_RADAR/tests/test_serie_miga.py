@@ -15,6 +15,28 @@ from visual_originality import archive, fingerprint_scene, digest, save_json, MA
 
 
 class MigaTests(unittest.TestCase):
+    def test_same_script_revision_compares_every_other_edition(self):
+        from original_episode import history_for_revision
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)/"pelton"
+            base.mkdir()
+            (base/MASTER).write_bytes(b"original")
+            save_json(base/"metadata.json",{"script":"El agua baja."})
+            sha = digest(base/MASTER)
+            history = [{"sha256":sha},{"sha256":"otra"}]
+            meta = dict(revision_de=base.name,sha256_revision_de=sha,script="El agua baja.")
+            target = base.with_name("pelton_R2")
+            self.assertEqual(history_for_revision(target,meta,history),history[1:])
+            with self.assertRaisesRegex(ValueError,"guion"):
+                history_for_revision(target,dict(meta,script="Otro episodio."),history)
+
+    def test_apron_has_a_bib_ties_and_front_pocket(self):
+        from miga import contextual_outfit
+        outfit = contextual_outfit("delantal de organizadora")
+        self.assertIn([.31,.24,.033],[p["size"] for p in outfit if p.get("material")=="cloth"])
+        self.assertEqual(sum(p["size"]==[.045,.21,.045] for p in outfit),2)
+        self.assertIn([.14,.10,.022],[p["size"] for p in outfit])
+
     def test_karlo_introduction_is_in_the_script_and_the_first_action(self):
         from pipeline_autonomo import introduce_presenter, generate_monetizable_storyboard
         action = "La aguja gira al pasar el imán."
@@ -28,6 +50,8 @@ class MigaTests(unittest.TestCase):
         self.assertEqual(board["shots"][0]["action"], board["beats"][0]["text"])
         self.assertEqual(" ".join(b["text"] for b in board["beats"]), board["script"])
         self.assertEqual(introduce_presenter(board["script"]), board["script"])
+        self.assertEqual(introduce_presenter("¡Mira esto! ¿Coinciden? Soy Karlo. Abro el registro."),
+                         "Soy Karlo. ¡Mira esto! ¿Coinciden? Abro el registro.")
         self.assertEqual(introduce_presenter("¡Mira esto! Soy Miga y traigo un imán."),
                          "Soy Karlo. ¡Mira esto! Traigo un imán.")
         news = dict(item, genre="G3_IA_HARDWARE", content_mode="news", visual_style="")
@@ -97,7 +121,7 @@ class MigaTests(unittest.TestCase):
     def test_location_repeats_physical_parts_without_moving_the_experiment(self):
         from miga import location_geometry
         stone = {"shape":"box","color":"#988470","pos":[-.6,.12,-.3],"size":[.1,.1,.1],
-                 "count":3,"step":[.15,0,0]}
+                 "count":3,"step":[.15,0,0],"material":"wood"}
         design = {"ground":"#447733","landmarks":[{"name":name,"pieces":[stone]} for name in
                                                 ("Canal","Bancal","Muro de piedra")]}
         scene = {"strategy":"Se abre la compuerta","camera":{"pos":[3,1,0],"at":[0,0,0],"fov":36},
@@ -109,6 +133,7 @@ class MigaTests(unittest.TestCase):
         self.assertEqual(group["pos"][1],-.5)
         self.assertEqual(len(scene["nodes"]),1)
         self.assertEqual([p["pos"][0] for p in group["children"][1]["children"]],[-.6,-.45,-.3])
+        self.assertEqual(group["children"][1]["children"][0]["material"],"wood")
 
     def test_material_focus_and_two_phases_reach_the_render_plan(self):
         from visual_originality import validate_scene
@@ -120,7 +145,10 @@ class MigaTests(unittest.TestCase):
         with patch("editorial_director._call_gemini_json",return_value=spec):
             scene = author_scene("La esfera sube y después se desplaza.")
         scene["strategy"] = "desplazamiento en dos fases"
+        scene["lighting"] = dict(key="#ffe1aa",fill="#809bbf",rim="#ffac61",exposure=.9)
         validate_scene(scene)
+        with self.assertRaisesRegex(ValueError,"iluminación"):
+            validate_scene(dict(scene,lighting={**scene["lighting"],"exposure":8}))
         self.assertEqual(sphere["keys"],[{"t":.48,"pos":[0,1,0]},{"t":1,"pos":[1,1,0]}])
         self.assertTrue(sphere["focus"])
         sphere["material"] = "inexistente"
@@ -199,7 +227,7 @@ class MigaTests(unittest.TestCase):
             beat = dict(shot_id="SH01",text="Soy Karlo. Se inclina.",start_sec=0,end_sec=1)
             meta = dict(serie="ingenieria",presenter="Karlo",setting="Puerto",beats=[beat])
             local = dict(estado="conservar",sha256_master=digest(folder/MASTER),planos=[])
-            row = dict(id="SH01",visible=True)
+            row = dict(id="SH01",visible=True,lugar_visible=True,detalle_lugar="Bolardo junto a la grúa.")
             review = dict(planos=[row],portada_legible=True,repeticiones=[],recomendacion="conservar",
                           escenario_reconocible=True,observacion_escenario="Grúa y muelle.")
             def response(*args, **kwargs):
@@ -225,6 +253,9 @@ class MigaTests(unittest.TestCase):
                     (folder/"REVISION_VISUAL.json").unlink(missing_ok=True)
                     review["apertura_con_accion"], row["reaccion_posterior"] = opening, reaction
                     self.assertEqual(verify(folder,meta),opening and reaction)
+                row["lugar_visible"] = False
+                (folder/"REVISION_VISUAL.json").unlink()
+                self.assertFalse(verify(folder,meta))
                 self.assertFalse(verify(folder,dict(meta,setting="")))
 
     def test_reference_strip_covers_older_and_unnamed_locations(self):
@@ -239,6 +270,26 @@ class MigaTests(unittest.TestCase):
                 history.append(dict(episode=folder.name,setting=f"Lugar {i}" if i else "",sha256=str(i)))
             references = setting_references(root, history, "8")
             self.assertEqual(set(references), {"episodio-0", *[f"Lugar {i}" for i in range(1,8)]})
+
+    def test_corrected_master_inherits_comparison_images_from_its_feedback(self):
+        from revision_miga import disputed_references
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            work = root / "montaje"
+            work.mkdir()
+            references = {}
+            for place in ("Muelle", "Banco", "Taller"):
+                folder = root / place
+                folder.mkdir()
+                references[place] = folder / "PORTADA_AI_BASE.jpg"
+                (folder / "REVISION_PLANOS.jpg").touch()
+            pending = root / ".revision_pendiente"
+            pending.mkdir()
+            save_json(pending / "REVISION_VISUAL.json", dict(sha256_master="ajeno", repeticiones=["Taller"]))
+            save_json(work / "REVISION_VISUAL.json", dict(sha256_master="nuevo", referencias_ampliadas=["Muelle"]))
+            feedback = dict(sha256_master="rechazado", evidencia_de_repeticion=[{"referencia":"Banco"}])
+            expanded = disputed_references(work, references, "nuevo", feedback)
+            self.assertEqual(expanded, {k: references[k].with_name("REVISION_PLANOS.jpg") for k in ("Muelle", "Banco")})
 
     def test_visual_revision_keeps_recording_boundaries_and_research(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -352,6 +403,23 @@ class MigaTests(unittest.TestCase):
             engine = "actualizado"
             render_shots(scenes, [0, 12], 25, cache)
             self.assertEqual(rendered, ["azul", "verde", "rojo", "verde", "rojo"])
+
+    def test_egl_cache_depends_on_the_camera_and_ignores_browser_assets(self):
+        from visual_originality import digest as file_digest
+        camera = "encuadre inicial"
+        def source_digest(path):
+            return camera if path.name == "MigaCamera.mjs" else file_digest(path)
+        def draw(studio, scene, cameras, clip):
+            clip.write_bytes(b"un fotograma")
+        with tempfile.TemporaryDirectory() as temp, \
+             patch("ensamblador_final._scene_source_hash", side_effect=AssertionError("recursos de Remotion")), \
+             patch("visual_originality.digest", side_effect=source_digest), patch("original_scene_renderer.Studio"), \
+             patch("original_scene_renderer.camera_tracks", return_value=[[{}]]), \
+             patch("original_scene_renderer.render_silent_shot", side_effect=draw) as render, \
+             patch("miga.subprocess.check_output", return_value="1"):
+            for camera in ("frontal", "frontal", "lateral"):
+                render_shots([{}], [0], 1, Path(temp), backend="egl")
+            self.assertEqual(render.call_count, 2)
 
     def test_truncated_shot_cannot_be_reused(self):
         with (

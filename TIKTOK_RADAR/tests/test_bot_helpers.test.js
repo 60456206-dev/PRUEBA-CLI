@@ -81,6 +81,15 @@ test('la entrega de Miga requiere la revisión favorable de sus propios planos',
   assert.equal(hasApprovedVisualReview(folder), false);
   write('REVISION_VISUAL.json', {...signed,...checked});
   assert.equal(hasApprovedVisualReview(folder), true);
+  write('metadata.json', {...actual,revision_lugar_por_plano:true});
+  assert.equal(hasApprovedVisualReview(folder), false);
+  const location = {...checked.planos[0], lugar_visible:true, detalle_lugar:'Bolardo del muelle'};
+  for (const [row, allowed] of [
+    [{...location, lugar_visible:false}, false], [{...location, detalle_lugar:' '}, false], [location, true],
+  ]) {
+    write('REVISION_VISUAL.json', {...signed, ...checked, planos:[row]});
+    assert.equal(hasApprovedVisualReview(folder), allowed);
+  }
   const approved = readApprovedDelivery(folder);
   fs.writeFileSync(coverPath, 'portada de otro episodio');
   assert.equal(hasApprovedVisualReview(folder), false);

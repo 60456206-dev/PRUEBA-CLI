@@ -17,7 +17,8 @@ type Animated = Pose & {keys?:Array<Pose & {t:number}>};
 type Finish = "paint"|"rubber"|"cloth"|"metal"|"glass"|"ceramic"|"wood"|"signal";
 type Node = Animated & {shape?:string; color?:string; children?:Node[]; material?:Finish; focus?:boolean; character?:string};
 type Move = "locked"|"dolly"|"arc"|"truck"|"pedestal";
-type Scene = {sky:string[]; camera:Animated & {fov?:number; move?:Move}; nodes:Node[]};
+type Lighting = {key:string; fill:string; rim:string; exposure:number};
+type Scene = {sky:string[]; lighting?:Lighting; camera:Animated & {fov?:number; move?:Move}; nodes:Node[]};
 export type MigaProps = {scenes:Scene[]; starts:number[]; durationInFrames:number};
 
 const finishes = {
@@ -81,8 +82,11 @@ const Solid:React.FC<{node:Node;t:number;box:RoundedBoxGeometry;host?:boolean}> 
   </group>;
 };
 
-function StudioLight() {
+function StudioLight({lighting}:{lighting?:Lighting}) {
   const {gl, scene} = useThree();
+  useLayoutEffect(()=>{
+    gl.toneMappingExposure = lighting?.exposure ?? 1.04;
+  },[gl,lighting]);
   useLayoutEffect(()=>{
     const studio = new RoomEnvironment();
     const pmrem = new PMREMGenerator(gl);
@@ -96,12 +100,12 @@ function StudioLight() {
     return ()=>{scene.environment=previous; scene.environmentIntensity=previousIntensity; target.dispose();};
   },[gl,scene]);
   return <>
-    <hemisphereLight args={["#f4f5ff","#796752",.50]}/>
-    <directionalLight position={[-4.5,5.6,3.6]} intensity={2.70} color="#fff3dd" castShadow
+    <hemisphereLight args={[lighting?.fill ?? "#f4f5ff","#796752",.50]}/>
+    <directionalLight position={[-4.5,5.6,3.6]} intensity={2.70} color={lighting?.key ?? "#fff3dd"} castShadow
       shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-radius={1} shadow-camera-left={-4}
       shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-4}
       shadow-camera-near={.1} shadow-camera-far={22} shadow-bias={-.00015} shadow-normalBias={.005}/>
-    <directionalLight position={[2.7,3.8,-3.3]} intensity={1.55} color="#b1ddff"/>
+    <directionalLight position={[2.7,3.8,-3.3]} intensity={1.55} color={lighting?.rim ?? "#b1ddff"}/>
   </>;
 }
 
@@ -200,7 +204,7 @@ export const SerieMiga:React.FC<MigaProps> = ({scenes,starts,durationInFrames})=
   return <AbsoluteFill style={{background:`linear-gradient(${scene.sky[0]}, ${scene.sky[1]})`}}>
     <ThreeCanvas width={width} height={height} shadows={{type:PCFShadowMap}}
       gl={{alpha:true, antialias:true, toneMapping:ACESFilmicToneMapping, toneMappingExposure:1.04}}>
-      <StudioLight/>
+      <StudioLight lighting={scene.lighting}/>
       <Shot key={index} scene={scene} t={t} box={box}/>
     </ThreeCanvas>
   </AbsoluteFill>;

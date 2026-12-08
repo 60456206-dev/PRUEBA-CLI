@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import {
   ConeGeometry, CylinderGeometry, DoubleSide, Group, MathUtils, Mesh, MeshBasicMaterial,
-  PerspectiveCamera, Raycaster, SphereGeometry, TorusGeometry, Vector2, Vector3,
+  Matrix4, PerspectiveCamera, Raycaster, SphereGeometry, TorusGeometry, Vector2, Vector3,
 } from "three";
 import {RoundedBoxGeometry} from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import {acceleratedRaycast, MeshBVH} from "three-mesh-bvh";
@@ -115,5 +115,16 @@ function inspect(shot, frames) {
   return {fotogramas:frames,alcance_geometrico:rows.length?"sujetos declarados":"sin sujeto declarado",sujetos:rows,incidencias:issues};
 }
 const input=JSON.parse(fs.readFileSync(0,"utf8"));
-const result=input.map(({scene,frames,id})=>({id,...inspect(scene,frames)}));
+function cameraFrames(scene, frames) {
+  const bounds=actionBounds(scene.nodes);
+  return Array.from({length:frames},(_,i)=>{
+    moveCamera(camera,scene.camera,i/Math.max(1,frames-1));
+    fitSubjects(camera,bounds,1080,1920);
+    return {eye:camera.position.toArray(), matrix:new Matrix4()
+      .multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).toArray()};
+  });
+}
+const result=process.argv.includes("--cameras")
+  ? input.map(({scene,frames})=>cameraFrames(scene,frames))
+  : input.map(({scene,frames,id})=>({id,...inspect(scene,frames)}));
 process.stdout.write(JSON.stringify(result));

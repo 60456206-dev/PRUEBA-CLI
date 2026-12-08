@@ -2124,6 +2124,22 @@ class TestAutonomousResilienceAndSelfHealing(unittest.TestCase):
                     }))
                     self.assertEqual(whatsapp_monitor.send_whatsapp_delivery(d), approved)
                 http.assert_not_called()
+            meta = {"serie":"ingenieria", "presenter":"Karlo", "setting":"Puerto",
+                    "beats":[{"shot_id":"SH01"}], "shots":[{"id":"SH01","location":"Muelle"}]}
+            (d / "REVISION_LOCAL.json").write_text(json.dumps({"estado":"conservar","sha256_master":hashes["sha256_master"]}))
+            row = {"id":"SH01", "visible":True}
+            for required, fields, allowed in (
+                (False, {}, True), (True, {}, False), (False, {"lugar_visible":False}, False),
+                (True, {"lugar_visible":True, "detalle_lugar":" "}, False),
+                (True, {"lugar_visible":True, "detalle_lugar":"Bolardo del muelle"}, True),
+            ):
+                (d / "metadata.json").write_text(json.dumps({**meta, "revision_lugar_por_plano":required}))
+                (d / "REVISION_VISUAL.json").write_text(json.dumps({
+                    **visual, "firma_editorial":"revision", "apertura_con_accion":True, "escenario_reconocible":True,
+                    "planos":[{**row, **fields}],
+                }))
+                self.assertEqual(whatsapp_monitor._reviewed_package_hashes(d) is not None, allowed)
+            (d / "REVISION_LOCAL.json").unlink()
             (d / "metadata.json").unlink()
             (d / "REVISION_VISUAL.json").unlink()
             receipt_path = d / "WHATSAPP_RECIBO.json"

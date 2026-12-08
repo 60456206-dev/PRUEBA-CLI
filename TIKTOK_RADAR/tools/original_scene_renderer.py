@@ -1,7 +1,10 @@
 """Render declarative, animated miniatures in a headless OpenGL context."""
 
+import json
 import math
 import subprocess
+from functools import lru_cache
+from pathlib import Path
 
 import moderngl
 import numpy as np
@@ -12,19 +15,22 @@ VERTEX = """
 in vec3 vertex;
 in vec3 normal;
 uniform mat4 model, camera, light;
-out vec3 world, n;
+out vec3 world, n, local;
 out vec4 shadow;
 void main(){
     vec4 p=model*vec4(vertex,1);
-    world=p.xyz; n=mat3(transpose(inverse(model)))*normal;
+    world=p.xyz; local=vertex; n=mat3(transpose(inverse(model)))*normal;
     shadow=light*p; gl_Position=camera*p;
 }
 """
 FRAGMENT = """
 #version 330
-in vec3 world, n;
+in vec3 world, n, local;
 in vec4 shadow;
 uniform vec3 pigment, eye;
+uniform vec3 keyColor, fillColor, rimColor;
+uniform float exposure;
+uniform int finish;
 uniform sampler2DShadow depthMap;
 out vec4 pixel;
 void main(){
@@ -39,7 +45,19 @@ void main(){
     float edge=pow(1.-max(dot(N,V),0.),3.);
     float spec=pow(max(dot(N,normalize(L+V)),0.),48.);
     vec3 rgb=base*(.41+.12*N.y+diffuse*lit*.65)+vec3(.09*spec*lit)+.065*edge;
-    pixel=vec4(pow(max(rgb,0.),vec3(1./2.2)),1);
+    float alpha=1.;
+    if(exposure>0.){
+        float rim=max(dot(N,normalize(vec3(3.,4.,-4.))),0.);
+        if(finish==1) base*=.89+.11*sin(83.*local.y+3.*sin(14.*local.x)+5.*local.z);
+        if(finish==2) base*=.96+.04*sin(150.*local.y)*sin(150.*local.x);
+        rgb=base*(fillColor*(.32+.11*N.y)+keyColor*(.22+.80*lit)*diffuse+rimColor*.27*rim);
+        rgb+=keyColor*spec*lit*(finish==3?.50:.09);
+        if(finish==3) rgb+=rimColor*(.13*edge+.04)*(.45+.55*N.y);
+        if(finish==4){ rgb+=rimColor*(.20+.62*edge)+keyColor*spec; alpha=.18+.62*edge; }
+        if(finish==5) rgb+=base*.72;
+        rgb*=exposure;
+    }
+    pixel=vec4(pow(clamp(rgb,0.,1.),vec3(1./2.2)),alpha);
 }
 """
 SKY_VERT = """
@@ -170,6 +188,7 @@ def geometry(shape):
     return np.asarray(vertices, dtype="f4")
 
 
+@lru_cache(maxsize=512)
 def color(value):
     return tuple(int(value[i : i + 2], 16) / 255 for i in (1, 3, 5))
 
@@ -188,16 +207,30 @@ def value_at(node, field, t, default):
     return previous
 
 
-def objects(nodes, t, parent):
+def objects(nodes, t, parent, three=False):
     for node in nodes:
-        world = parent @ transform(
-            value_at(node, "pos", t, [0, 0, 0]),
-            value_at(node, "rot", t, [0, 0, 0]),
-            value_at(node, "size", t, [1, 1, 1]),
-        )
+        pos = value_at(node, "pos", t, [0,0,0])
+        rot = value_at(node, "rot", t, [0,0,0])
+        size = value_at(node, "size", t, [1,1,1])
+        if three:
+            # Three.Euler usa XYZ intrínseco, el inverso del giro ZYX con ángulos opuestos.
+            local = transform([0,0,0], -rot, [1,1,1]).T.copy()
+            local[:3,:3] *= size
+            local[:3,3] = pos
+        else:
+            local = transform(pos, rot, size)
+        world = parent @ local
         if "shape" in node:
-            yield node["shape"], node["color"], world
-        yield from objects(node.get("children", []), t, world)
+            yield node["shape"], node["color"], world, node.get("material","paint")
+        yield from objects(node.get("children", []), t, world, three)
+
+
+def camera_tracks(scenes, counts):
+    inspector = Path(__file__).resolve().parents[1] / "motion_engine" / "inspect_miga.mjs"
+    jobs = [dict(scene=s,frames=n) for s,n in zip(scenes,counts)]
+    data = subprocess.run(["node",str(inspector),"--cameras"],input=json.dumps(jobs),
+                          capture_output=True,text=True,check=True)
+    return json.loads(data.stdout)
 
 
 class Studio:
@@ -227,7 +260,7 @@ class Studio:
         self.depth.repeat_x = self.depth.repeat_y = False
         self.shadow_target = ctx.framebuffer(depth_attachment=self.depth)
 
-    def frame(self, scene, t):
+    def frame(self, scene, t, pose=None):
         cam = scene["camera"]
         eye = value_at(cam, "pos", t, [0, 1, 9])
         at = value_at(cam, "at", t, [0, 0, 0])
@@ -242,12 +275,15 @@ class Studio:
             ]
         )
         light = np.diag([1 / 7, 1 / 7, -1 / 20, 1]) @ view(at + [-4, 8, 5], at)
-        solids = list(objects(scene["nodes"], t, np.eye(4)))
+        solids = list(objects(scene["nodes"], t, np.eye(4), three=pose is not None))
+        lighting = scene.get("lighting", {})
+        transparent = [s for s in solids if lighting and s[3]=="glass"]
+        opaque = [s for s in solids if not lighting or s[3]!="glass"]
         self.shadow_target.use()
         self.shadow_target.clear(depth=1)
         self.ctx.enable(moderngl.DEPTH_TEST)
         self.depth_program["light"].write(light.T.astype("f4").tobytes())
-        for shape, _, matrix in solids:
+        for shape, _, matrix, _ in opaque:
             self.depth_program["model"].write(matrix.T.astype("f4").tobytes())
             self.meshes[shape][0].render()
         self.target.use()
@@ -257,19 +293,46 @@ class Studio:
         self.sky_vao.render(vertices=3)
         self.ctx.enable(moderngl.DEPTH_TEST)
         self.depth.use(0)
-        self.material["camera"].write(
-            (projection @ view(eye, at)).T.astype("f4").tobytes()
-        )
+        camera_matrix = (projection @ view(eye, at)).T if pose is None else pose["matrix"]
+        self.material["camera"].write(np.asarray(camera_matrix,"f4").tobytes())
         self.material["light"].write(light.T.astype("f4").tobytes())
+        eye = eye if pose is None else np.asarray(pose["eye"])
         self.material["eye"].value = tuple(eye)
-        for shape, pigment, matrix in solids:
+        self.material["exposure"].value = lighting.get("exposure",0.)
+        for field,uniform in (("key","keyColor"),("fill","fillColor"),("rim","rimColor")):
+            self.material[uniform].value = color(lighting.get(field,"#ffffff"))
+        finishes = {"wood":1,"cloth":2,"metal":3,"glass":4,"signal":5}
+        transparent.sort(key=lambda s: np.linalg.norm(s[2][:3,3]-eye),reverse=True)
+        for shape, pigment, matrix, mat in [*opaque,*transparent]:
+            if mat=="glass" and lighting:
+                self.ctx.enable(moderngl.BLEND)
+                self.ctx.blend_func = moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA
+                self.target.depth_mask = False
             self.material["model"].write(matrix.T.astype("f4").tobytes())
             self.material["pigment"].value = color(pigment)
+            self.material["finish"].value = finishes.get(mat,0)
             self.meshes[shape][1].render()
+        self.target.depth_mask = True
+        self.ctx.disable(moderngl.BLEND)
         return self.target.read(components=3, alignment=1)
 
     def close(self):
         self.ctx.release()
+
+
+def render_silent_shot(studio, scene, cameras, output):
+    width,height = studio.size
+    cmd = ["ffmpeg","-nostdin","-v","error","-y","-f","rawvideo","-pix_fmt","rgb24",
+           "-s",f"{width}x{height}","-framerate","24","-i","pipe:0","-vf","vflip",
+           "-c:v","libx264","-preset","veryfast","-crf","15","-pix_fmt","yuv420p",str(output)]
+    with subprocess.Popen(cmd,stdin=subprocess.PIPE) as pipe:
+        try:
+            for i,pose in enumerate(cameras):
+                pipe.stdin.write(studio.frame(scene,i/max(1,len(cameras)-1),pose))
+        finally:
+            pipe.stdin.close()
+        if pipe.wait():
+            raise RuntimeError("FFmpeg no terminó el plano EGL.")
 
 
 def render(scenes, starts, duration, audio, captions, output, cover):

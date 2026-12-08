@@ -1,0 +1,479 @@
+{
+  "date": "2026-12-08",
+  "content_mode": "edutainment_3d_npc",
+  "visual_style": "blocky_scholar_cinema",
+  "brick_plaque": "Jurnal Teknik Mesin",
+  "scholar_dossier": {
+    "scholar_query": "Pelton impulse turbine runner and generator shaft",
+    "queries": [
+      "Pelton impulse turbine runner and generator shaft",
+      "Pelton impulse turbine runner and generator shaft physical mechanism experiment"
+    ],
+    "google_scholar_status": "resultados recuperados",
+    "papers_count": 13,
+    "papers": [
+      {
+        "provider": "OpenAlex Scholarly Index",
+        "title": "Torque and Power Testing of the Pelton Turbine",
+        "abstract": "Energy sources that can be renewed in Indonesia according to Asean energy sources, one of which is microhydro that uses water as a source of energy from a turbine. The potential energy of water is converted into kinetic energy in the nozzles. The water coming out of the nozzle that has a high speed hits the turbine blade. After hitting the blade direction the flow velocity changes so that the momentum changes (impulses) so that the turbine wheel will rotate. Pelton Turbines are impulse turbines which consist of a set of road blades that are rotated by a jet of water sprayed from one or more devices called nozzles. Pelton Turbine is one of the most efficient and suitable types of water turbines used for high head and small flow discharge. Pelton turbines have several advantages including turbine efficiency which is relatively stable at various changes in flow discharge. The purpose of this writing is to find out and provide insight into the torque and power of the Pelton turbine and the effect on the valve openings that are varied.",
+        "year": 2021,
+        "citations": 3,
+        "journal": "Jurnal Teknik Mesin",
+        "institution": "Institut Teknologi Padang",
+        "doi": "https://doi.org/10.21063/jtm.2021.v11.i1.19-25",
+        "url": "https://doi.org/10.21063/jtm.2021.v11.i1.19-25",
+        "evidence": "Pelton Turbines are impulse turbines which consist of a set of road blades that are rotated by a jet of water sprayed from one or more devices called nozzles.",
+        "role": "mecanismo"
+      },
+      {
+        "provider": "OpenAlex Scholarly Index",
+        "title": "Simulation for Material Selection for a Pico Pelton Turbine’s Wheel and Buckets",
+        "abstract": "A Pelton wheel turbine is a type of impulse turbine that uses the hydro-mechanical energy of water at an elevated head into mechanical work which is then converted into electrical energy using an electric generator. The objective of this study is to design a Pico hydropower plant for supplementary power storage using the velocity of water harvested from rooftops during rainfall. Complete design calculations of the turbine have been performed as well as analysis of the model Pico energy device. Three types of materials considered most appropriate for the production of the model micro Pelton wheel and buckets are Steel, A390 cast aluminium alloy and Plastic due to availability and cost. The investigation was carried out using Autodesk Inventor to help select the most suitable based on the high cycle fatigue due to continuous force and displacements from the water jet. The materials performances were measured by von Mises stress, strain and displacement; and the result shows that an optimum performance of the wheel and Bucket without an undesirable level of failure in service was achieved using the Aluminum alloy.",
+        "year": 2019,
+        "citations": 16,
+        "journal": "Procedia Manufacturing",
+        "institution": "Covenant University",
+        "doi": "https://doi.org/10.1016/j.promfg.2019.06.073",
+        "url": "https://doi.org/10.1016/j.promfg.2019.06.073",
+        "evidence": "A Pelton wheel turbine is a type of impulse turbine that uses the hydro-mechanical energy of water at an elevated head into mechanical work which is then converted into electrical energy using an electric generator.",
+        "role": "mecanismo"
+      },
+      {
+        "provider": "Google Scholar (SerpApi)",
+        "title": "Design calculation of pelton turbine for 220 kW",
+        "abstract": "… 1 Main Components of Pelton Turbine [1] The Pelton turbine is an impulse turbine used for … The turbine shaft will transmit the rotary motion of the runner to the generator. In most cases, …",
+        "year": 2019,
+        "citations": 18,
+        "journal": "TZ Oo, N Nyi, CC Khaing",
+        "institution": "",
+        "doi": "https://www.academia.edu/download/102810615/ijsrp-p9131.pdf",
+        "url": "https://www.academia.edu/download/102810615/ijsrp-p9131.pdf",
+        "evidence": "… 1 Main Components of Pelton Turbine [1] The Pelton turbine is an impulse turbine used for … The turbine shaft will transmit the rotary motion of the runner to the generator.",
+        "role": "mecanismo"
+      }
+    ],
+    "top_paper": {
+      "provider": "OpenAlex Scholarly Index",
+      "title": "Torque and Power Testing of the Pelton Turbine",
+      "abstract": "Energy sources that can be renewed in Indonesia according to Asean energy sources, one of which is microhydro that uses water as a source of energy from a turbine. The potential energy of water is converted into kinetic energy in the nozzles. The water coming out of the nozzle that has a high speed hits the turbine blade. After hitting the blade direction the flow velocity changes so that the momentum changes (impulses) so that the turbine wheel will rotate. Pelton Turbines are impulse turbines which consist of a set of road blades that are rotated by a jet of water sprayed from one or more devices called nozzles. Pelton Turbine is one of the most efficient and suitable types of water turbines used for high head and small flow discharge. Pelton turbines have several advantages including turbine efficiency which is relatively stable at various changes in flow discharge. The purpose of this writing is to find out and provide insight into the torque and power of the Pelton turbine and the effect on the valve openings that are varied.",
+      "year": 2021,
+      "citations": 3,
+      "journal": "Jurnal Teknik Mesin",
+      "institution": "Institut Teknologi Padang",
+      "doi": "https://doi.org/10.21063/jtm.2021.v11.i1.19-25",
+      "url": "https://doi.org/10.21063/jtm.2021.v11.i1.19-25",
+      "evidence": "Pelton Turbines are impulse turbines which consist of a set of road blades that are rotated by a jet of water sprayed from one or more devices called nozzles.",
+      "role": "mecanismo"
+    },
+    "brick_plaque": "Jurnal Teknik Mesin",
+    "scholar_badge": "📚 TZ OO, N NYI,… · 2019",
+    "combined_academic_context": "Pelton Turbines are impulse turbines which consist of a set of road blades that are rotated by a jet of water sprayed from one or more devices called nozzles.\nA Pelton wheel turbine is a type of impulse turbine that uses the hydro-mechanical energy of water at an elevated head into mechanical work which is then converted into electrical energy using an electric generator.\n… 1 Main Components of Pelton Turbine [1] The Pelton turbine is an impulse turbine used for … The turbine shaft will transmit the rotary motion of the runner to the generator."
+  },
+  "reviewed_sources": [
+    "https://www.energy.gov/cmei/water/types-hydropower-turbines",
+    "https://www.asce.org/about-civil-engineering/history-and-heritage/historic-landmarks/pelton-impulse-water-wheel/",
+    "https://www.eia.gov/energyexplained/electricity/how-electricity-is-generated.php"
+  ],
+  "editorial_notes": "Construye una maqueta virtual por pasos en primera persona. Presenta la función buscada, un primer intento y su consecuencia visible. Cambia una sola variable y observa el resultado. Explica el principio y sus límites con objetos cotidianos. Cohetes y aeronaves se explican con maquetas conceptuales y fuerzas. Cuenta el suceso en un lugar donde tenga sentido observarlo. Haz que una acción del lugar sea parte de la explicación. El personaje es Karlo. La producción añade «Soy Karlo» a la locución. Abre el texto del tema con «¡Mira esto!» unido al problema y menciona tu Chaleco técnico de alta visibilidad como parte de la acción inicial. Termina con algo que el público pueda aplicar. Cuenta la historia con acciones concretas. No leas instrucciones de producción como «presento la función», «consecuencia visible», «cambio una variable» o «supuesto oculto». Evita cifras y conclusiones de un modelo especializado que no necesites para la pregunta. Nunca generalices resultados que dependen de qué se mantiene constante. Si es un cohete, compara una maqueta flotante que retiene su masa con la misma maqueta que la expulsa; explica por qué no necesita empujar aire externo. Una sola turbina Pelton en una central de alta montaña. Presenta la central desde la pasarela, con la tubería que baja por la ladera y el agua entrando en acción ya en la apertura. Sigue un chorro libre tangencial que encuentra una cuchara doble en el borde del rodete. Un corte de esa cuchara permite ver cómo divide y desvía el agua hacia ambos lados y la rueda recibe un empuje. El eje comunica el giro al generador. Distingue conversión hidráulica a mecánica en la turbina e inducción eléctrica en el generador. En la maqueta gira el rodete bajo el chorro y enciende una luz al conectarlo. Usa un gesto de Karlo después de ese resultado. Habla en español cercano para una persona que nunca vio una turbina. Sin cifras ni promesas de rendimiento. Escenario y acciones distintos del historial. Centra cada plano en el objeto que explica su frase.",
+  "presenter": "Karlo",
+  "topic_id": "ingenieria_pelton_impulse_turbine_runner_and_generator_shaft",
+  "serie": "ingenieria",
+  "world_kind": "machine_core",
+  "npc_suit": "Chaleco técnico de alta visibilidad",
+  "verification_badge": "✓ ESTUDIO · Jurnal Teknik Mesin",
+  "genre": "E3_INGENIERIA_MENTE",
+  "genre_label": "Ingenieria",
+  "title": "Turbina Pelton: del agua a la luz",
+  "source": "Jurnal Teknik Mesin",
+  "url": "https://doi.org/10.21063/jtm.2021.v11.i1.19-25",
+  "script": "Soy Karlo. Mira esa tubería en la ladera y el agua que sale bajo la pasarela. ¿Cómo termina encendiendo una luz si el agua nunca toca un cable? Empecemos arriba. El embalse está mucho más alto que la sala de máquinas. Ese desnivel permite que el agua llegue con presión al pie de la montaña. Aquí se estrecha la salida. Dentro de la boquilla, una aguja regula cuánta agua pasa. Al salir al aire, el agua forma un chorro estrecho y rápido. Esta es una turbina Pelton. El chorro apunta de lado, tangente al borde de la rueda, donde golpea unas piezas que parecen dos cucharas unidas. Veamos una por dentro. La arista del centro separa el chorro en dos. Cada mitad sigue una pared curva y sale hacia un lado, casi de vuelta por donde vino. Para cambiarle el rumbo al agua, la cuchara tiene que empujarla. El agua empuja la cuchara en sentido contrario, y ese empuje en el borde hace girar la rueda. El agua cae al canal de salida. Lo que sigue hacia el generador es el giro, que viaja por esta barra de acero. Es el eje. Abramos el generador de la maqueta. El eje hace girar un imán frente a unas bobinas de cobre que se quedan quietas. Al cambiar el campo magnético que las atraviesa, aparece una tensión. Cierro el circuito de nuestra maqueta. Ahora circula corriente y la lámpara se enciende. ¡Ahí está! Del salto de agua al giro, y del giro a la luz.",
+  "word_count": 253,
+  "duration_seconds": 75.2905,
+  "is_monetizable": true,
+  "audio_file": "LOCUCION_NOTICIERO_62S.mp3",
+  "voice_profile": {
+    "motor_principal": "gemini",
+    "voz_gemini": "Puck",
+    "acento": "es-PE (Peruano coloquial cercano)",
+    "voz_edge": "en-US-AndrewMultilingualNeural",
+    "rate_edge": "+6%",
+    "pitch_edge": "+0Hz"
+  },
+  "receipt_facts": {
+    "numbers": [],
+    "receipt_quote": "Pelton Turbines are impulse turbines which consist of a set of road blades that are rotated by a jet of water sprayed from one or more devices called nozzles.",
+    "highlight_phrase": "Pelton Turbines are impulse turbines",
+    "technical_cause": "",
+    "fetched_ok": true
+  },
+  "shots_count": 9,
+  "shots": [
+    {
+      "id": "SH01",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "Karlo sigue con el brazo una tubería ocre que baja desde la cornisa nevada. El agua de restitución ya corre bajo sus botas frente a la nave de generación.",
+      "location": "Pasarela sobre el canal al pie de la cordillera",
+      "dur": 8.441,
+      "sec": "0.00–8.44 s"
+    },
+    {
+      "id": "SH02",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "Un marcador de agua desciende por la conducción seccionada entre dos cotas, desde la superficie del embalse al piso de la sala de máquinas.",
+      "location": "Perfil geológico del embalse y el pie de carga",
+      "dur": 7.939,
+      "sec": "8.44–16.38 s"
+    },
+    {
+      "id": "SH03",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "En el inyector se retira la aguja de latón, aumenta el grosor del chorro libre y los reflejos salen de la boca hacia la derecha.",
+      "location": "Galería del inyector, corte a la altura de la aguja",
+      "dur": 8.74,
+      "sec": "16.38–25.12 s"
+    },
+    {
+      "id": "SH04",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "La boquilla entra por la izquierda al pie del rodete. El chorro tangente se encuentra con sucesivas parejas de cucharas, mientras una marca roja recorre la rueda.",
+      "location": "Trampilla lateral de inspección del rodete",
+      "dur": 7.341,
+      "sec": "25.12–32.46 s"
+    },
+    {
+      "id": "SH05",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "Una sección frontal ampliada muestra la arista en medio de dos cavidades. El chorro entra desde arriba, se separa y dos trazadores retornan por los flancos curvos.",
+      "location": "Vitrina de sección de una cuchara doble",
+      "dur": 9.159,
+      "sec": "32.46–41.62 s"
+    },
+    {
+      "id": "SH06",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "El chorro desvía un brazo de prueba montado sobre el mismo pivote. La cuchara arrastra una marca por una escala curva, haciendo visible el par alrededor del eje.",
+      "location": "Banco dinamométrico con un sector de rueda y escala de arco",
+      "dur": 8.641,
+      "sec": "41.62–50.26 s"
+    },
+    {
+      "id": "SH07",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "El agua cae por el canal a los pies del rodete mientras la chaveta ocre describe vueltas sobre la barra seca que entra en la carcasa del generador.",
+      "location": "Trinchera del canal y bancada del eje en la nave",
+      "dur": 6.539,
+      "sec": "50.26–56.80 s"
+    },
+    {
+      "id": "SH08",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "El rotor imantado de dos colores gira entre dos bobinas fijas de cobre. Una aguja oscila en el instrumento conectado a las bobinas.",
+      "location": "Ventana frontal del alternador con el estator descubierto",
+      "dur": 10.08,
+      "sec": "56.80–66.88 s"
+    },
+    {
+      "id": "SH09",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "Karlo acciona la palanca lateral del armario. El piloto de pared prende al cerrar el contacto y permanece encendido. Por la abertura se ve girar el volante de transmisión.",
+      "location": "Pasillo de celdas de la central, frente al cuadro mural y al volante de transmisión",
+      "reactionAt": 0.54,
+      "dur": 8.41,
+      "sec": "66.88–75.29 s"
+    }
+  ],
+  "beats_count": 9,
+  "beats": [
+    {
+      "shot_id": "SH01",
+      "text": "Soy Karlo. Mira esa tubería en la ladera y el agua que sale bajo la pasarela. ¿Cómo termina encendiendo una luz si el agua nunca toca un cable?",
+      "word_start_idx": 0,
+      "word_end_idx": 27,
+      "start_sec": 0.0,
+      "actual_word_start_sec": 0.0,
+      "sync_delta_sec": 0.0,
+      "end_sec": 8.441,
+      "duration_sec": 8.441,
+      "variant": "primary",
+      "transition_in": "cut",
+      "start_trim": 0
+    },
+    {
+      "shot_id": "SH02",
+      "text": "Empecemos arriba. El embalse está mucho más alto que la sala de máquinas. Ese desnivel permite que el agua llegue con presión al pie de la montaña.",
+      "word_start_idx": 28,
+      "word_end_idx": 54,
+      "start_sec": 8.441,
+      "actual_word_start_sec": 8.441,
+      "sync_delta_sec": 0.0,
+      "end_sec": 16.38,
+      "duration_sec": 7.939,
+      "variant": "primary",
+      "transition_in": "cut",
+      "start_trim": 0
+    },
+    {
+      "shot_id": "SH03",
+      "text": "Aquí se estrecha la salida. Dentro de la boquilla, una aguja regula cuánta agua pasa. Al salir al aire, el agua forma un chorro estrecho y rápido.",
+      "word_start_idx": 55,
+      "word_end_idx": 81,
+      "start_sec": 16.38,
+      "actual_word_start_sec": 16.38,
+      "sync_delta_sec": 0.0,
+      "end_sec": 25.12,
+      "duration_sec": 8.74,
+      "variant": "primary",
+      "transition_in": "cut",
+      "start_trim": 0
+    },
+    {
+      "shot_id": "SH04",
+      "text": "Esta es una turbina Pelton. El chorro apunta de lado, tangente al borde de la rueda, donde golpea unas piezas que parecen dos cucharas unidas.",
+      "word_start_idx": 82,
+      "word_end_idx": 106,
+      "start_sec": 25.12,
+      "actual_word_start_sec": 25.12,
+      "sync_delta_sec": 0.0,
+      "end_sec": 32.461,
+      "duration_sec": 7.341,
+      "variant": "primary",
+      "transition_in": "cut",
+      "start_trim": 0
+    },
+    {
+      "shot_id": "SH05",
+      "text": "Veamos una por dentro. La arista del centro separa el chorro en dos. Cada mitad sigue una pared curva y sale hacia un lado, casi de vuelta por donde vino.",
+      "word_start_idx": 107,
+      "word_end_idx": 136,
+      "start_sec": 32.461,
+      "actual_word_start_sec": 32.461,
+      "sync_delta_sec": 0.0,
+      "end_sec": 41.62,
+      "duration_sec": 9.159,
+      "variant": "primary",
+      "transition_in": "cut",
+      "start_trim": 0
+    },
+    {
+      "shot_id": "SH06",
+      "text": "Para cambiarle el rumbo al agua, la cuchara tiene que empujarla. El agua empuja la cuchara en sentido contrario, y ese empuje en el borde hace girar la rueda.",
+      "word_start_idx": 137,
+      "word_end_idx": 165,
+      "start_sec": 41.62,
+      "actual_word_start_sec": 41.62,
+      "sync_delta_sec": 0.0,
+      "end_sec": 50.261,
+      "duration_sec": 8.641,
+      "variant": "primary",
+      "transition_in": "cut",
+      "start_trim": 0
+    },
+    {
+      "shot_id": "SH07",
+      "text": "El agua cae al canal de salida. Lo que sigue hacia el generador es el giro, que viaja por esta barra de acero. Es el eje.",
+      "word_start_idx": 166,
+      "word_end_idx": 191,
+      "start_sec": 50.261,
+      "actual_word_start_sec": 50.261,
+      "sync_delta_sec": 0.0,
+      "end_sec": 56.8,
+      "duration_sec": 6.539,
+      "variant": "primary",
+      "transition_in": "cut",
+      "start_trim": 0
+    },
+    {
+      "shot_id": "SH08",
+      "text": "Abramos el generador de la maqueta. El eje hace girar un imán frente a unas bobinas de cobre que se quedan quietas. Al cambiar el campo magnético que las atraviesa, aparece una tensión.",
+      "word_start_idx": 192,
+      "word_end_idx": 224,
+      "start_sec": 56.8,
+      "actual_word_start_sec": 56.8,
+      "sync_delta_sec": 0.0,
+      "end_sec": 66.88,
+      "duration_sec": 10.08,
+      "variant": "primary",
+      "transition_in": "cut",
+      "start_trim": 0
+    },
+    {
+      "shot_id": "SH09",
+      "text": "Cierro el circuito de nuestra maqueta. Ahora circula corriente y la lámpara se enciende. ¡Ahí está! Del salto de agua al giro, y del giro a la luz.",
+      "word_start_idx": 225,
+      "word_end_idx": 252,
+      "start_sec": 66.88,
+      "actual_word_start_sec": 66.88,
+      "sync_delta_sec": 0.0,
+      "end_sec": 75.29,
+      "duration_sec": 8.41,
+      "variant": "primary",
+      "transition_in": "cut",
+      "start_trim": 0
+    }
+  ],
+  "hashtags": [
+    "#ingenieria",
+    "#comofunciona",
+    "#mente",
+    "#psicologia",
+    "#ciencia",
+    "#experimentos",
+    "#turbina",
+    "#pelton",
+    "#agua",
+    "#aprendecontiktok",
+    "#curiosidades",
+    "#sabiasque",
+    "#animacion3d",
+    "#parati",
+    "#fyp",
+    "#viral"
+  ],
+  "hashtags_str": "#ingenieria #comofunciona #mente #psicologia #ciencia #experimentos #turbina #pelton #agua #aprendecontiktok #curiosidades #sabiasque #animacion3d #parati #fyp #viral",
+  "tiktok_caption": "⚙️ Turbina Pelton: del agua a la luz\n\n✓ Así funciona realmente por dentro según la evidencia científica (Jurnal Teknik Mesin).\n\n#ingenieria #comofunciona #mente #psicologia #ciencia #experimentos #turbina #pelton #agua #aprendecontiktok #curiosidades #sabiasque #animacion3d #parati #fyp #viral",
+  "setting": "Central Pelton de altura en un desfiladero andino con embalse escalonado, tubería ocre y nave de piedra sobre el canal de restitución.",
+  "visual_treatment": "Seguimos el agua por un desnivel de la cordillera hasta una rueda de cucharas dobles. Una sección bifurca el chorro; un corte longitudinal separa el canal del eje seco; otro transversal revela la inducción y un circuito de lámpara cierra el recorrido.",
+  "render_engine": "egl_serie_karlo",
+  "cover_file": "PORTADA_TIKTOK_916.jpg",
+  "qc_verdict": "PASS",
+  "qc_score": 100,
+  "final_duration": 75.29,
+  "integrated_lufs": -14.2,
+  "miniature_renderer": "egl",
+  "revision_de": "2026-12-08_EDU_TURBINA_PELTON",
+  "sha256_revision_de": "b7c6b37f20c399f0274a24ec37811b6bf70b2343489ea19340971b7bdcce1023",
+  "observaciones_visuales": {
+    "planos": [
+      {
+        "id": "SH01",
+        "visible": true,
+        "observacion": "Karlo señala la tubería ocre en la ladera y el canal de restitución.",
+        "lugar_visible": true,
+        "detalle_lugar": "Pasarela sobre el canal al pie de la cordillera con tubería ocre y nevados al fondo",
+        "reaccion_posterior": true
+      },
+      {
+        "id": "SH02",
+        "visible": true,
+        "observacion": "El marcador de agua desciende por la conducción entre el embalse y el pie de la montaña.",
+        "lugar_visible": true,
+        "detalle_lugar": "Perfil geológico del embalse y el pie de carga",
+        "reaccion_posterior": true
+      },
+      {
+        "id": "SH03",
+        "visible": true,
+        "observacion": "Se retira la aguja del inyector y aumenta el grosor del chorro libre con reflejos.",
+        "lugar_visible": true,
+        "detalle_lugar": "Galería del inyector, corte a la altura de la aguja con tuberías superiores",
+        "reaccion_posterior": true
+      },
+      {
+        "id": "SH04",
+        "visible": true,
+        "observacion": "El chorro tangente impacta en las cucharas del rodete con una marca roja.",
+        "lugar_visible": true,
+        "detalle_lugar": "Trampilla lateral de inspección del rodete",
+        "reaccion_posterior": true
+      },
+      {
+        "id": "SH05",
+        "visible": true,
+        "observacion": "Sección frontal ampliada donde el chorro se divide en dos cavidades.",
+        "lugar_visible": true,
+        "detalle_lugar": "Vitrina de sección de una cuchara doble",
+        "reaccion_posterior": true
+      },
+      {
+        "id": "SH06",
+        "visible": true,
+        "observacion": "El brazo de prueba se desplaza por la escala curva mostrando el par.",
+        "lugar_visible": true,
+        "detalle_lugar": "Banco dinamométrico con un sector de rueda y escala de arco",
+        "reaccion_posterior": true
+      },
+      {
+        "id": "SH07",
+        "visible": true,
+        "observacion": "El agua cae al canal mientras la chaveta gira sobre la barra hacia la carcasa.",
+        "lugar_visible": true,
+        "detalle_lugar": "Trinchera del canal y bancada del eje en la nave",
+        "reaccion_posterior": true
+      },
+      {
+        "id": "SH08",
+        "visible": true,
+        "observacion": "El rotor imantado gira entre bobinas fijas oscilando la aguja del instrumento.",
+        "lugar_visible": true,
+        "detalle_lugar": "Ventana frontal del alternador con el estator descubierto",
+        "reaccion_posterior": true
+      },
+      {
+        "id": "SH09",
+        "visible": true,
+        "observacion": "Karlo cierra el contacto y la lámpara se enciende con transmisión al fondo.",
+        "lugar_visible": true,
+        "detalle_lugar": "Mesa de señalización junto al cuadro eléctrico de la central",
+        "reaccion_posterior": true
+      }
+    ],
+    "portada_legible": true,
+    "repeticiones": [
+      "2026-12-08_EDU_INGENIERIA_MENTE_V2"
+    ],
+    "recomendacion": "ajustar",
+    "evidencia_de_repeticion": [
+      {
+        "plano_actual": "SH09",
+        "referencia": "2026-12-08_EDU_INGENIERIA_MENTE_V2",
+        "indicio_actual": "Mesa de trabajo de madera con maquetas y personaje de bloques con pasador turquesa",
+        "indicio_archivo": "Banco de demostraciones de sobremesa sobre fondo liso con el mismo personaje y mesa"
+      }
+    ],
+    "apertura_con_accion": true,
+    "escenario_reconocible": true,
+    "observacion_escenario": "El entorno alpino muestra cumbres nevadas y conducciones hidráulicas coherentes con una central Pelton de alta montaña en todos los planos exteriores e interiores.",
+    "escenarios_comparados": [
+      "Banco de demostraciones de sobremesa sobre fondo liso",
+      "2026-12-08_EDU_INGENIERIA_MENTE_V2",
+      "2026-12-08_EDU_ESPACIO_PARADOJAS",
+      "Emisora de radio en una manzana urbana",
+      "Pizarra de trazado matemático sobre fondo negro",
+      "2026-12-07_EDU_CIENCIA_CUERPO_R6",
+      "2026-12-07_EDU_CIENCIA_CUERPO_R5",
+      "2026-12-06_EDU_HISTORIA_SUPERVIVENCIA_R2",
+      "2026-12-06_EDU_HISTORIA_SUPERVIVENCIA",
+      "2026-12-06_EDU_CIENCIA_CUERPO_R4",
+      "2026-12-06_EDU_CIENCIA_CUERPO_R3",
+      "2026-12-06_EDU_CIENCIA_CUERPO_R2",
+      "2026-12-06_EDU_CIENCIA_CUERPO",
+      "2026-11-30_EDU_CIENCIA_CUERPO",
+      "2026-11-20_ESPACIO_V2",
+      "2026-11-17_AVIACION",
+      "2026-11-05_IA_ROBOTICA",
+      "2026-11-05_ESPACIO_CIENCIA",
+      "2026-11-05_CIBERATAQUES_HACKERS",
+      "2026-11-05_AVIACION_CATASTROFES_V2",
+      "2026-11-05_AVIACION_CATASTROFES",
+      "2026-11-04_IA_ROBOTICA_V2",
+      "2026-11-03_AUTONOMO"
+    ],
+    "referencias_ampliadas": [
+      "2026-12-08_EDU_INGENIERIA_MENTE_V2"
+    ],
+    "modelo": "gemini-flash-lite-latest",
+    "sha256_master": "c4b2a623058e0e39a75844abef6841501a9e9f875c8ff47199f8af8cc02c88f2",
+    "sha256_portada": "c3fd909a5b54b5532a8985990c8ab45ef43d285a6ccf2172c605cd8f9e7ff288",
+    "firma_editorial": "a64f141fe194783ff9ae48fca62a8a5b026dba10ec3b255797603080fa707a92"
+  },
+  "revision_lugar_por_plano": true
+}

@@ -53,7 +53,7 @@ function collectFiles(dir) {
 
 function computeSourceHash() {
   const hash = crypto.createHash("sha256");
-  const extra = [path.join(__dirname, "package.json"), path.join(__dirname, "package-lock.json")];
+  const extra = ["package.json", "package-lock.json", "MigaCamera.mjs"].map(name => path.join(__dirname, name));
   const allFiles = [
     ...collectFiles(SRC_DIR),
     ...collectFiles(PUBLIC_DIR),

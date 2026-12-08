@@ -36,12 +36,17 @@ function seriesReviewApproved(meta, review, deliveryDir) {
     const local = JSON.parse(fs.readFileSync(path.join(deliveryDir, 'REVISION_LOCAL.json'), 'utf8'));
     if (local.estado !== 'conservar' || local.sha256_master !== review.sha256_master) return false;
   }
+  if (!Array.isArray(review.planos)) return false;
+  const requiresLocation = meta.revision_lugar_por_plano === true ||
+    review.planos.some(row => 'lugar_visible' in row || 'detalle_lugar' in row);
+  if (requiresLocation && !review.planos.every(row => row.lugar_visible === true &&
+      typeof row.detalle_lugar === 'string' && row.detalle_lugar.trim())) return false;
   return review.recomendacion === 'conservar' && review.portada_legible === true &&
     (!('apertura_con_accion' in review) || review.apertura_con_accion === true) &&
     (!('escenario_reconocible' in review) || review.escenario_reconocible === true) &&
     Array.isArray(review.repeticiones) && review.repeticiones.length === 0 &&
     Array.isArray(meta.beats) && meta.beats.length > 0 &&
-    Array.isArray(review.planos) && review.planos.length === meta.beats.length &&
+    review.planos.length === meta.beats.length &&
     review.planos.every((row, index) => row.visible === true && row.id === meta.beats[index].shot_id &&
       (!('reaccion_posterior' in row) || row.reaccion_posterior === true));
 }

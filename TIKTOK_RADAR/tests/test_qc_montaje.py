@@ -1,3 +1,4 @@
+import json
 import subprocess
 import sys
 import tempfile
@@ -11,10 +12,38 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 
 from revision_miga import contact_sheet
 from video_qc_inspector import VideoQCInspector
-from visual_originality import MASTER
+from visual_originality import MASTER, digest
 
 
 class MontajeQCTests(unittest.TestCase):
+    def test_revision_reviews_the_verified_source_and_keeps_portable_paths(self):
+        from original_episode import certify
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source, target = root / "central", root / "central_R2"
+            for folder, color in ((source, "red"), (target, "blue")):
+                folder.mkdir()
+                subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i",
+                                f"color={color}:s=90x160:r=24:d=1", "-f", "lavfi", "-i", "sine=duration=1",
+                                "-c:v", "libx264", "-c:a", "aac", str(folder / MASTER)], check=True)
+            (source / "metadata.json").write_text(json.dumps({"script":"Agua y luz."}))
+            sha = digest(source / MASTER)
+            meta = dict(script="Agua y luz.", serie="ingenieria", presenter="Karlo",
+                        revision_de=source.name, sha256_revision_de=sha)
+            report = dict(verdict="PASS", score=100, artifacts={"json_report":str(target / "QC_AUDIT_REPORT.json")},
+                          stream_info={"duration":1}, audio_qc={"integrated_lufs":-14})
+            with patch("revision_miga.verify", return_value=True) as review, \
+                 patch.object(VideoQCInspector, "run_full_qc", return_value=report), patch("original_episode.preserve_master"):
+                certify(target, target, meta, [], None, [{"sha256":sha}])
+            self.assertEqual(review.call_args.args[2], [])
+            with Image.open(review.call_args.kwargs["origin_sheet"]) as sheet:
+                r, _, b = sheet.getpixel((100,180))
+                self.assertGreater(r, b + 100)
+            self.assertEqual(report["visual_originality"]["master_de_origen"], sha)
+            self.assertEqual((report["output_dir"], report["video_path"]), (".", MASTER))
+            self.assertEqual(report["artifacts"]["json_report"], "QC_AUDIT_REPORT.json")
+            self.assertTrue(json.loads((target / "metadata.json").read_text())["revision_lugar_por_plano"])
+
     def test_contact_sheet_samples_stay_within_each_cut_and_video(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)

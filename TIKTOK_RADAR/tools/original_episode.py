@@ -53,6 +53,22 @@ def revision_destination(delivery, history=()):
     return delivery.parent / f"{base}_R{latest + 1}"
 
 
+def history_for_revision(delivery, meta, history):
+    """Una corrección del mismo guion conserva el escenario de su máster de origen."""
+    base = meta.get("revision_de")
+    if not base:
+        return history
+    if not isinstance(base,str) or Path(base).name != base or base.startswith(".") or base == delivery.name:
+        raise ValueError("La revisión debe señalar otra entrega del archivo.")
+    source = delivery.parent / base
+    sha = meta.get("sha256_revision_de")
+    script = meta.get("script")
+    if (not isinstance(script, str) or not script.strip() or not sha or not (source / MASTER).is_file()
+            or digest(source / MASTER) != sha or read_json(source / "metadata.json").get("script") != script):
+        raise ValueError("El máster y el guion no corresponden al origen de la revisión.")
+    return [entry for entry in history if entry.get("sha256") != sha]
+
+
 def restore_visual_retry(delivery, destination, work, voice_name, source_sha, script):
     """Recupera como unidad las observaciones, la toma rechazada y sus marcas."""
     identity = json.dumps([destination.name, source_sha, script, voice_name], ensure_ascii=False)
@@ -190,7 +206,8 @@ def describe_episode(directory, meta, scenes, beats):
             }
         )
     meta.update(
-        render_engine="remotion_serie_miga" if meta.get("serie") else "original_3d_egl", shots_count=len(scenes), beats_count=len(beats)
+        render_engine=("egl_serie_karlo" if meta.get("miniature_renderer") == "egl" else "remotion_serie_miga")
+        if meta.get("serie") else "original_3d_egl", shots_count=len(scenes), beats_count=len(beats)
     )
     card = [
         f"# {meta['title']}",
@@ -214,6 +231,7 @@ def certify(directory, destination, meta, words, scenes, history, *, comparison_
     from video_qc_inspector import VideoQCInspector
 
     master = directory / MASTER
+    history = history_for_revision(destination, meta, history)
     subprocess.run(
         [
             "ffmpeg",
@@ -235,7 +253,11 @@ def certify(directory, destination, meta, words, scenes, history, *, comparison_
     )
     if meta.get("serie"):
         from revision_miga import verify
-        if not verify(directory, meta, history, comparison_stills=comparison_stills):
+        origin_sheet = None
+        if meta.get("revision_de") and not comparison_stills:
+            origin = destination.parent / meta["revision_de"] / MASTER
+            origin_sheet = VideoQCInspector(origin, output_dir=directory).generate_contact_sheet(directory / "PLANOS_DE_ORIGEN.jpg")
+        if not verify(directory, meta, history, comparison_stills=comparison_stills, origin_sheet=origin_sheet):
             revision = read_json(directory / "REVISION_VISUAL.json")
             request_visual_correction(directory, destination, meta, retry_packet, revision)
     entry = record(master, meta, words, scenes)
@@ -244,17 +266,20 @@ def certify(directory, destination, meta, words, scenes, history, *, comparison_
     qc = VideoQCInspector(master, output_dir=directory).run_full_qc()
     if qc["verdict"] == "FAIL":
         raise ValueError("La revisión técnica rechazó el máster: " + str(qc["errors"]))
-    qc.update(video_path=str(destination / MASTER), output_dir=str(destination))
-    qc["artifacts"] = {
-        k: str(destination / Path(v).name) for k, v in qc["artifacts"].items() if v
-    }
+    # El paquete se abre también en las otras copias, fuera del directorio de montaje.
+    qc.update(video_path=MASTER, output_dir=".")
+    qc["artifacts"] = {k: Path(v).name for k, v in qc["artifacts"].items() if v}
     qc["visual_originality"] = {
         "previous_masters": len(history),
         "shots": len(entry["shots"]),
         "sample_fps": 3,
         "sha256": entry["sha256"],
     }
+    if meta.get("revision_de"):
+        qc["visual_originality"]["master_de_origen"] = meta["sha256_revision_de"]
     save_json(directory / "QC_AUDIT_REPORT.json", qc)
+    if meta.get("serie") and meta.get("presenter") == "Karlo":
+        meta["revision_lugar_por_plano"] = True
     meta.update(
         qc_verdict=qc["verdict"],
         qc_score=qc["score"],
@@ -281,6 +306,12 @@ def assemble(delivery, legacy, render_engine):
         history = load_history(root)
         meta = read_json(delivery / "metadata.json")
         destination = revision_destination(delivery, history)
+        if destination == delivery:
+            history = history_for_revision(delivery, meta, history)
+        else:
+            # El origen declarado en un paquete terminado describe esa edición concreta.
+            meta.pop("revision_de", None)
+            meta.pop("sha256_revision_de", None)
         voice = delivery / meta.get("audio_file", "LOCUCION_NOTICIERO_62S.mp3")
         if voice.parent != delivery:
             raise ValueError("La voz debe pertenecer a esta entrega")
@@ -348,6 +379,8 @@ def assemble(delivery, legacy, render_engine):
             if meta.get("serie"):
                 from miga import render
                 render_options["cache"] = delivery / ".render_miga"
+                if meta.get("miniature_renderer"):
+                    render_options["backend"] = meta["miniature_renderer"]
             else:
                 from original_scene_renderer import render
 

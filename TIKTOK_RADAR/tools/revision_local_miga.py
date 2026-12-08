@@ -101,6 +101,11 @@ def inspect_master(folder, scenes, beats):
     for row,start,end in zip(report,starts,[*starts[1:],total]):
         pixels=samples[(start+3)//4:(end+3)//4]
         row["muestras_del_master"] = len(pixels)
+        if len(pixels):
+            rgb = pixels.astype(np.int16)
+            chroma = rgb.max(axis=-1)-rgb.min(axis=-1)
+            bright = rgb @ np.array([.2126,.7152,.0722]) >= 170
+            row["fraccion_clara_poco_saturada"] = round(float(((chroma<=32) & bright).mean()),4)
         if len(pixels)<3:
             continue
         delta=np.abs(np.diff(pixels.astype(np.int16),axis=0)).max(axis=-1)

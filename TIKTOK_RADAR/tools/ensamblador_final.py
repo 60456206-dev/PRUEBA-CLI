@@ -1849,7 +1849,7 @@ def verify_final_master(mp4_path: Path) -> Dict[str, Any]:
 def _scene_source_hash() -> str:
     engine_dir = Path(__file__).resolve().parents[1] / "motion_engine"
     digest = hashlib.sha256()
-    paths = [engine_dir / "package-lock.json", engine_dir / "render_batch.mjs"]
+    paths = [engine_dir / name for name in ("package.json", "package-lock.json", "render_batch.mjs", "MigaCamera.mjs")]
     for folder in ("src", "public"):
         paths.extend(sorted((engine_dir / folder).rglob("*")))
     for path in paths:

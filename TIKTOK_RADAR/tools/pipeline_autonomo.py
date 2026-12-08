@@ -281,6 +281,11 @@ def introduce_presenter(script: str) -> str:
     text = script.strip()
     if not text:
         raise ValueError("Falta el guion para la locución de Karlo.")
+    # El investigador puede entregar el saludo como segunda frase tras la pregunta del gancho.
+    # Retirar únicamente presentaciones autónomas en la apertura del narrador.
+    sentences = re.split(r"(?<=[.!?])\s+", text, maxsplit=4)
+    text = " ".join(s for i,s in enumerate(sentences) if not (0 < i < 4 and re.fullmatch(
+        r"(?:Yo\s+)?(?:soy|me llamo|mi nombre es)\s+(?:Karlo|Miga)[.!]?", s, re.I)))
     match = PRESENTER_INTRO.match(text)
     if match:
         hook = "¡Mira esto! " if "mira esto" in match.group().casefold() else ""

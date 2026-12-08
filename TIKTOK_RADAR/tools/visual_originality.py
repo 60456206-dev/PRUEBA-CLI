@@ -242,6 +242,11 @@ def validate_scene(scene):
         raise ValueError("Falta describir la acción del plano")
     if len(scene.get("sky", [])) != 2 or not all(map(pigment, scene["sky"])):
         raise ValueError("Falta paleta de fondo")
+    if "lighting" in scene:
+        light = scene["lighting"]
+        if (not isinstance(light, dict) or not all(pigment(light.get(k)) for k in ("key","fill","rim"))
+                or type(light.get("exposure")) not in (int,float) or not .7 <= light["exposure"] <= 1.25):
+            raise ValueError("La iluminación requiere tres colores y una exposición entre 0.7 y 1.25.")
     cam = scene["camera"]
     if (
         not vector(cam["pos"])
@@ -374,10 +379,17 @@ def design_scenes(meta, history, checkpoint=None, frame_counts=None):
                    "reacción corporal de Karlo. Conserva un objeto del entorno como referencia entre vistas. "
                    "Diseña la acción para este episodio con personajes y escenarios propios. Escoge este "
                    "recurso solo cuando aporte más que mostrar directamente el experimento.")
-    signature = hashlib.sha256(json.dumps(["escenarios-v1", lines, meta.get("observaciones_visuales"), sorted((e.get("sha256",""),e.get("setting","")) for e in history)],
-                                          ensure_ascii=False).encode()).hexdigest()
+    def signature_of(parts):
+        return hashlib.sha256(json.dumps(parts,ensure_ascii=False).encode()).hexdigest()
+    archive_entries = sorted((e.get("sha256",""),e.get("setting","")) for e in history)
+    archive_signature = signature_of(archive_entries)
+    notes = meta.get("observaciones_visuales")
+    signature = signature_of(["escenarios-v2",meta.get("title"),lines,notes,meta.get("serie"),
+                              meta.get("presenter"),meta.get("npc_suit")])
     saved = read_json(checkpoint) if checkpoint and checkpoint.exists() else {}
-    if saved.get("signature") != signature:
+    if saved.get("signature") == signature_of(["escenarios-v1",lines,notes,archive_entries]):
+        saved.update(signature=signature,archive_signature=archive_signature)
+    elif saved.get("signature") != signature:
         saved = {}
     list_per_shot = {"type":"ARRAY","items":{"type":"STRING"},"minItems":len(lines),"maxItems":len(lines)}
     schema = {"type":"OBJECT","properties":{"treatment":{"type":"STRING"},"setting":{"type":"STRING"},
@@ -400,12 +412,14 @@ def design_scenes(meta, history, checkpoint=None, frame_counts=None):
             print(f"[ARTE] Desglose incompleto; esperados {len(lines)}, recibidos {len(names) if isinstance(names,list) else 0}.", flush=True)
             prompt += f" Especifica el escenario físico en setting. locations y strategies deben tener {len(lines)} cadenas cada una."
             continue
-        conflicts = [] if result is saved else strategy_conflicts(names, history, treatment, setting, locations)
+        previously_checked = result is saved and saved.get("archive_signature")==archive_signature
+        conflicts = [] if previously_checked else strategy_conflicts(names, history, treatment, setting, locations)
         if not conflicts:
             meta["visual_treatment"] = treatment
             meta["setting"] = setting
             if result is not saved:
                 saved = dict(signature=signature, strategies=names, treatment=treatment, setting=setting, locations=locations, scenes=[])
+            saved["archive_signature"] = archive_signature
             break
         print(f"[ARTE] Ajustando el desglose: {str(conflicts)[:500]}", flush=True)
         prompt += " Corrige estas colisiones: " + str(conflicts)
@@ -520,6 +534,8 @@ unidades, que mantenga el sujeto dentro. Sin texto, URLs ni medios externos. Col
             try:
                 scenes[index] = task.result()
             except Exception as exc:
+                layout_feedback[str(index)] = str(exc)
+                save_progress()
                 if failure is None:
                     failure = exc
                     for pending in futures:

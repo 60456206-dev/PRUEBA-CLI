@@ -16,6 +16,8 @@ Terminar cada evaluación de vídeo con una recomendación clara: conservar/ofic
 
 ## Originalidad de los vídeos de TikTok Radar
 
+En TikTok Radar, el algoritmo revisa el montaje, los fotogramas y la portada. Usar su dictamen para entregar la versión o aplicar los ajustes señalados. La revisión visual manual de estos vídeos y sus imágenes se hace solo a petición expresa del usuario.
+
 Diseñar cada plano desde cero para su frase. Comparar la acción, el encuadre y la estrategia visual con los demás planos del vídeo y con el historial de entregas. Un cambio de ángulo, color o vestuario sobre la misma escena cuenta como repetición. Rediseñar cualquier coincidencia antes de entregar. Al terminar, liberar la memoria de trabajo y retirar los temporales de esa ejecución. Conservar los másteres, sus fuentes y las huellas necesarias para detectar repeticiones futuras.
 
 Cada vídeo lleva un escenario principal distinto, elegido por su relación con el suceso. Presentar el lugar en la apertura y recorrer espacios o detalles que expliquen las frases. Comparar la localización con el historial aunque cambien el experimento y el vestuario.

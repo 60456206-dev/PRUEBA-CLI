@@ -13,6 +13,10 @@ from pathlib import Path
 VECTOR = {"type":"ARRAY","items":{"type":"NUMBER"},"minItems":3,"maxItems":3}
 MATERIALS = ("paint", "rubber", "cloth", "metal", "glass", "ceramic", "wood", "signal")
 CAMERA_MOVES = ("locked", "arc", "dolly", "truck", "pedestal")
+LIGHTING = {"type":"OBJECT","properties":{
+    "key":{"type":"STRING"}, "fill":{"type":"STRING"}, "rim":{"type":"STRING"},
+    "exposure":{"type":"NUMBER","minimum":0.7,"maximum":1.25}},
+    "required":["key","fill","rim","exposure"]}
 PRIMITIVE = {"type":"OBJECT","properties":{
     "shape":{"type":"STRING","enum":["box","sphere","torus","cylinder","cone"]},
     "color":{"type":"STRING"}, "pos":VECTOR,"size":VECTOR,"rot":VECTOR,
@@ -22,6 +26,7 @@ PRIMITIVE = {"type":"OBJECT","properties":{
     "required":["shape","pos","size","color"]}
 SCENE_SCHEMA = {"type":"OBJECT","properties":{
     "sky":{"type":"ARRAY","items":{"type":"STRING"},"minItems":2,"maxItems":2},
+    "lighting":LIGHTING,
     "camera":{"type":"OBJECT","properties":{"pos":VECTOR,"at":VECTOR,"fov":{"type":"NUMBER"},"move":{"type":"STRING","enum":list(CAMERA_MOVES)}},
               "required":["pos","at","fov"]},
     "gesture":{"type":"STRING","enum":["rest","point","hold","react"]},
@@ -34,7 +39,7 @@ SCENE_SCHEMA = {"type":"OBJECT","properties":{
     "motion":{"type":"OBJECT","properties":{
         "nodeIndex":{"type":"INTEGER","minimum":0},"field":{"type":"STRING","enum":["pos","rot"]},
         "mid":VECTOR,"end":VECTOR},"required":["nodeIndex","field","end"]}},
-    "required":["sky","camera","nodes","subjectIndex","motion"]}
+    "required":["sky","lighting","camera","nodes","subjectIndex","motion"]}
 
 
 def author_scene(spec):
@@ -47,7 +52,10 @@ def author_scene(spec):
         "a la silueta del lugar. En un detalle, conserva una conexión visible con su instalación. "
         "Simplifica lo lejano y detalla la pieza que actúa. "
         "Todos los vectores son [x,y,z]. Elige uno o dos colores vivos para los objetos que explican la frase "
-        "y una paleta más tranquila para el fondo. Elige material por pieza. Usa glass para vidrio real y metal "
+        "y escoge los pigmentos de paredes, suelo y carpintería propios del lugar. En lighting define los colores "
+        "hexadecimales de la fuente principal (key), el relleno ambiental (fill) y el contraluz (rim), y la "
+        "exposición entre 0.7 y 1.25. Motívalos por el espacio y conserva detalle en piel y superficies claras. "
+        "Elige material por pieza. Usa glass para vidrio real y metal "
         "para superficies pulidas. En subjectIndex indica el índice de la pieza que explica la frase (la primera es 0). "
         "En motion indica el índice de la pieza que se mueve, el campo pos o rot y su valor final absoluto "
         "y, si el movimiento vuelve al inicio, su punto intermedio en mid. Esa acción debe verse mientras "
@@ -112,7 +120,8 @@ def location_geometry(setting, location, scene):
     from editorial_director import _call_gemini_json
 
     piece = {"type":"OBJECT","properties":{k:PRIMITIVE["properties"][k] for k in ("shape","color","pos","size","rot")}}
-    piece["properties"].update(count={"type":"INTEGER"},step=VECTOR)
+    piece["properties"].update(count={"type":"INTEGER"},step=VECTOR,
+                               material={"type":"STRING","enum":list(MATERIALS)})
     piece["required"] = ["shape","color","pos","size"]
     landmark = {"type":"OBJECT","properties":{"name":{"type":"STRING"},"pieces":{
         "type":"ARRAY","items":piece,"minItems":2}},"required":["name","pieces"]}
@@ -128,7 +137,8 @@ def location_geometry(setting, location, scene):
               "Deja aire tras el centro del mecanismo, reparte siluetas a ambos lados. "
               "ground es el pigmento del terreno. pos es el centro de la pieza, size su tamaño completo, "
               "rot en grados. count y step repiten postes, ventanas, plantas o gradas cuando corresponde. "
-              "Usa materiales de color hexadecimal, valores proporcionados y un máximo de 72 sólidos.")
+              "Elige colores de paredes, suelo, aberturas y carpintería por el lugar y su uso. Declara el "
+              "material de sus piezas, usa colores hexadecimales y un máximo de 72 sólidos.")
     cam = scene["camera"]
     target = cam["at"]
     dx, dy, dz = (e-t for e,t in zip(cam["pos"],target))
@@ -138,6 +148,10 @@ def location_geometry(setting, location, scene):
               "pos" in n and "size" in n and not n.get("keys") and not any(n.get("rot",[0,0,0])[::2])
               and n["size"][1]<min(n["size"][0],n["size"][2]) and n["size"][0]*n["size"][2]>.10*width**2]
     floor_y = min(floors,default=target[1]-.62*width)
+    for node in scene["nodes"]:
+        if node.get("character") in ("Karlo","Miga"):
+            feet = [p["pos"][1] for p in [node,*node.get("keys",[])] if "pos" in p]
+            floor_y = min([floor_y,*feet])
     for _ in range(3):
         design = _call_gemini_json(prompt,timeout_sec=90,response_schema=schema) or {}
         try:
@@ -168,7 +182,7 @@ def build_location(design):
             if len(piece["size"])!=3 or any(not -2.5<=v<=2.5 for v in pos) or any(not 0<v<=6 for v in piece["size"]):
                 raise ValueError("Las piezas deben caber en la localización indicada")
             for i in range(count):
-                parts.append({**{k:piece[k] for k in ("shape","color","size","rot") if k in piece},
+                parts.append({**{k:piece[k] for k in ("shape","color","size","rot","material") if k in piece},
                               "pos":[round(a+i*b,4) for a,b in zip(pos,step)]})
         if len(parts)<2 or not landmark["name"].strip():
             raise ValueError("Falta la forma reconocible de un elemento del lugar")
@@ -199,6 +213,13 @@ def contextual_outfit(label):
     if vest:
         for y in (.70,.98):
             pieces.append(block([0,y,.218],[.56,.05,.026],"#e9e9ae"))
+    elif "delantal" in label:
+        pieces.extend([dict(block([0,.67,.24],[.56,.34,.034],"#21847e"),material="cloth"),
+                       dict(block([0,.99,.24],[.31,.24,.033],"#21847e"),material="cloth"),
+                       block([0,.73,.268],[.56,.045,.026],"#edaf59"),
+                       block([.13,.80,.271],[.14,.10,.022],"#df7058")])
+        for x in (-.13,.13):
+            pieces.append(block([x,1.10,.19],[.045,.21,.045],"#edaf59"))
     elif space:
         pieces.extend([block([0,.85,-.23],[.38,.52,.18],"#586074"),
                        block([-.17,1.02,.22],[.12,.05,.035],"#ec884b")])
@@ -340,13 +361,24 @@ def render_shot(job, clip, frames, label):
     shutil.rmtree(parts)
 
 
-def render_shots(scenes, starts, total_frames, cache):
+def render_shots(scenes, starts, total_frames, cache, *, backend="remotion"):
     from ensamblador_final import _scene_source_hash
 
     if not scenes or len(starts) != len(scenes) or starts[0] != 0:
         raise ValueError("Cada escena necesita un inicio en la línea de montaje.")
     cache.mkdir(exist_ok=True)
-    engine_hash = _scene_source_hash()
+    if backend == "egl":
+        from original_scene_renderer import Studio, camera_tracks, render_silent_shot
+        from visual_originality import digest
+        engine = Path(__file__).resolve().parents[1] / "motion_engine"
+        # EGL dibuja la geometría declarada. Solo la cámara y sus dependencias provienen de Three.
+        inputs = (Path(__file__).with_name("original_scene_renderer.py"), engine / "MigaCamera.mjs",
+                  engine / "inspect_miga.mjs", engine / "package-lock.json")
+        engine_hash = "egl-" + "".join(digest(path) for path in inputs)
+    elif backend == "remotion":
+        engine_hash = _scene_source_hash()
+    else:
+        raise ValueError("Motor de miniaturas desconocido.")
     order = []
     for index, (scene, start, end) in enumerate(zip(scenes, starts, [*starts[1:], total_frames]), 1):
         frames = end - start
@@ -356,7 +388,20 @@ def render_shots(scenes, starts, total_frames, cache):
         job = dict(compositionId="SerieMiga", inputProps=props, crf=15)
         signature = hashlib.sha256(json.dumps([engine_hash, job], sort_keys=True).encode()).hexdigest()
         clip = cache / f"SH{index:02d}-{signature}.mp4"
-        render_shot(job, clip, frames, f"plano {index}/{len(scenes)}")
+        if backend == "egl" and not signed_clip(clip):
+            cameras = camera_tracks([scene],[frames])[0]
+            with tempfile.TemporaryDirectory(dir=cache) as staging:
+                staged = Path(staging)/clip.name
+                studio = Studio(1080,1920)
+                try:
+                    render_silent_shot(studio, scene, cameras, staged)
+                finally:
+                    studio.close()
+                sign_clip(staged,frames,f"plano {index}")
+                os.replace(staged,clip)
+                os.replace(staged.with_suffix(".sha256"),clip.with_suffix(".sha256"))
+        elif backend == "remotion":
+            render_shot(job, clip, frames, f"plano {index}/{len(scenes)}")
         print(f"[MIGA] Plano {index}/{len(scenes)} verificado ({frames} fotogramas).", flush=True)
         order.extend([f"file {clip.name}", f"duration {frames / 24:.9f}"])
     playlist = cache / "orden.ffconcat"
@@ -364,14 +409,14 @@ def render_shots(scenes, starts, total_frames, cache):
     return playlist
 
 
-def render(scenes, starts, duration, audio, captions, output, cover, *, cache=None):
+def render(scenes, starts, duration, audio, captions, output, cover, *, cache=None, backend="remotion"):
     from revision_local_miga import prepare_layout
     total_frames = round(duration*24)
     prepare_layout(scenes, starts, total_frames)
     silent = captions.parent / "remotion.mp4"
     workspace = nullcontext(cache) if cache is not None else tempfile.TemporaryDirectory(dir=captions.parent)
     with workspace as folder:
-        playlist = render_shots(scenes, starts, total_frames, Path(folder))
+        playlist = render_shots(scenes, starts, total_frames, Path(folder),backend=backend)
         subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "concat",
                         "-i", str(playlist), "-map", "0:v:0", "-c", "copy", str(silent)], check=True)
     subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-ss",str(max(0,starts[1]/72) if len(starts)>1 else 0),

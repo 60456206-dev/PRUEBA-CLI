@@ -151,7 +151,7 @@ def _reviewed_package_hashes(delivery_dir: Path):
             rows = report.get("planos")
             if (not isinstance(beats, list) or not beats or not isinstance(rows, list)
                     or [row["id"] for row in rows] != [beat["shot_id"] for beat in beats]
-                    or not approved(report)):
+                    or not approved(report, require_location=meta.get("revision_lugar_por_plano") is True)):
                 return None
             if meta.get("setting") and report.get("escenario_reconocible") is not True:
                 return None
