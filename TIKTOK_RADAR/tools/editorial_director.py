@@ -839,7 +839,18 @@ def _resolve_world_kind_for_edutainment(genre_label: str, news: Optional[Dict[st
 
 
 def _spoken_sentences(script: str) -> List[str]:
-    return [text for text in re.split(r"(?<=[.!?])\s+", script.strip()) if text]
+    sentences = [text for text in re.split(r"(?<=[.!?])\s+", script.strip()) if text]
+    # La presentación acompaña la primera acción visible dentro del mismo plano.
+    intro = r"(?:yo\s+)?(?:soy|me llamo|mi nombre es)\s+Karlo"
+    hook = r"¡?mira esto"
+    if re.match(rf"^(?:{hook}[!.:,]?\s+)?{intro}\b", script.strip(), re.I):
+        end = 0
+        while end < len(sentences) - 1 and re.fullmatch(
+            rf"(?:{intro}|{hook})(?:[,;:]\s*(?:{intro}|{hook}))?[.!?]*", sentences[end], re.I
+        ):
+            end += 1
+        sentences[:end + 1] = [" ".join(sentences[:end + 1])]
+    return sentences
 
 
 def build_edutainment_3d_shots(

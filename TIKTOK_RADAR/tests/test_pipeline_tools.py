@@ -374,6 +374,20 @@ class TestVideoQCAndCover(unittest.TestCase):
             verdict = qc.evaluate_verdict()
             self.assertEqual(verdict["verdict"], "FAIL")
 
+    def test_duration_warning_only_for_short_format(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "master.mp4"
+            path.touch()
+            qc = VideoQCInspector(path)
+            qc.results["stream_info"] = dict(width=1080, height=1920, fps=24, duration=93)
+            for mode, expected in [("edutainment_3d_npc", False), ("noticias_editorial_25d", True)]:
+                qc.metadata["content_mode"] = mode
+                warnings = qc.evaluate_verdict()["warnings"]
+                self.assertEqual(any("Duración" in warning for warning in warnings), expected)
+            qc.metadata["content_mode"] = "edutainment_3d_npc"
+            qc.results["stream_info"]["duration"] = 59
+            self.assertTrue(any("Duración" in msg for msg in qc.evaluate_verdict()["errors"]))
+
     def test_cover_non_aviation_disaster_badge(self):
         self.assertTrue(generador_portada._is_non_aviation_disaster("G1_CATASTROFES", "Terremoto magnitud 7.1 sacude zona urbana"))
         self.assertFalse(generador_portada._is_non_aviation_disaster("G1_AVIACION_CATASTROFES", "Boeing 737 declares Mayday"))
@@ -1024,7 +1038,11 @@ class TestRenderAndSyncUpgrades(unittest.TestCase):
                 encoding="utf-8",
             )
             with mock.patch.object(pipeline_autonomo, "generate_speech", return_value=66.8):
-                adj_dur = asyncio.run(pipeline_autonomo.synthesize_voiceover("Guion largo.", long_mp3))
+                natural = asyncio.run(pipeline_autonomo.synthesize_voiceover("Guion educativo.", long_mp3, compact=False))
+                self.assertGreaterEqual(natural, 66.8)
+                marks = json.loads((d / "WORD_BOUNDARIES.json").read_text())
+                self.assertEqual(marks[0]["end"], 66.5)
+                adj_dur = asyncio.run(pipeline_autonomo.synthesize_voiceover("Noticia.", long_mp3, compact=True))
             self.assertLessEqual(adj_dur, 65.0)
             self.assertGreaterEqual(adj_dur, 61.1)
             rescaled = json.loads((d / "WORD_BOUNDARIES.json").read_text(encoding="utf-8"))
@@ -1817,7 +1835,7 @@ class TestAutonomousResilienceAndSelfHealing(unittest.TestCase):
         )
         item = research._build_verified_edutainment_item(spacesuit_seed, fetch_remote=False)
         draft_1 = " ".join(["palabra"] * 222)
-        repaired = " ".join(["verificada"] * 224)
+        repaired = " ".join(["verificada"] * 305)
 
         calls = []
 
@@ -1901,7 +1919,8 @@ class TestAutonomousResilienceAndSelfHealing(unittest.TestCase):
                     "beats": [],
                 }
 
-            async def fake_vo(script, out_p, voice=None):
+            async def fake_vo(script, out_p, voice=None, *, compact):
+                self.assertFalse(compact)
                 out_p.write_bytes(b"mp3")
                 return 61.5
 

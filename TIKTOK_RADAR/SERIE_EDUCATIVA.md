@@ -3,20 +3,30 @@
 ## Plan de trabajo del 8 de diciembre de 2026
 
 1. Conectar AUTO, los dos turnos diarios y los pedidos temáticos al investigador y al auditor de guiones. Registrar la consulta, los artículos y su procedencia por episodio.
-2. Conservar las miniaturas 3D, la voz y los subtítulos. Animar geometría original en Remotion y dar a la presentadora una identidad reconocible.
+2. Conservar las miniaturas 3D, la voz y los subtítulos. Animar geometría original en Remotion y dar al personaje una identidad reconocible.
 3. Instalar un calendario en el servidor de Perú (AWS usa UTC), con entrega del documento por WhatsApp y control de fallos.
 4. Conservar las dos entregas recientes, sus fuentes y el historial visual. Retirar vídeos de distribución y cachés de montaje antiguos con una lista previa de afectados.
 5. Probar las rutas, revisar el render, sincronizar y dejar anotados los resultados.
 
 ## Dirección editorial
 
+La referencia de montaje para un tema sencillo es de 61 a 65 segundos. Cuando una explicación requiere encadenar conceptos, desarrollar un ejemplo o interpretar un resultado, el guion puede extenderse. La voz marca la duración del montaje. El control técnico conserva el mínimo superior al minuto y permite que los episodios educativos superen los 65 segundos.
+
 Una paradoja por episodio. El espectador hace una predicción, ve el resultado inesperado y descubre el supuesto que explica la sorpresa. El guion sitúa la pregunta en su contexto histórico si las fuentes lo permiten. Cierra con una idea que el espectador pueda aplicar a otro ejemplo.
 
 En ingeniería se construye una maqueta virtual por etapas. Cada intento cambia una cosa y muestra una consecuencia. Para un avión pueden entrar en juego el ala, el aire y la orientación. Para un cohete se visualizan el intercambio de movimiento y la diferencia entre empuje y dirección, al nivel de principios físicos.
 
-La presentadora se llama **Miga**. Tiene pelo oscuro con un mechón escalonado, ojos cuadrados y un pasador turquesa de dos bloques. Dice «¡Mira esto!» ligado a la pregunta de apertura. Viste una prenda relacionada con el trabajo del día y la menciona en contexto. El personaje puede repetirse. La acción, la puesta en escena y el encuadre se diseñan por frase y se comparan con las entregas anteriores.
+El personaje se llama **Karlo** y se presenta en voz alta al abrir cada vídeo. El primer plano ya muestra el tema mientras dice «Soy Karlo». Los subtítulos siguen esas mismas palabras. Tiene pelo oscuro con un mechón escalonado, ojos cuadrados y un pasador turquesa de dos bloques. Dice «¡Mira esto!» ligado a la pregunta de apertura. Viste una prenda relacionada con el trabajo del día y la menciona en contexto. El personaje puede repetirse. La acción, la puesta en escena y el encuadre se diseñan por frase y se comparan con las entregas anteriores.
 
 Cada episodio transcurre en un lugar distinto donde el fenómeno pueda observarse o explicarse. El desglose guarda el escenario principal y la localización de cada plano. La apertura permite reconocer el lugar. Después, la cámara puede seguir el proceso hacia otras zonas o acercarse hasta una pieza. La arquitectura, el terreno y los objetos de uso deben ayudar a entender qué ocurre. El historial conserva los lugares utilizados para detectar repeticiones aunque cambie el experimento. La revisión del máster contrasta las imágenes con ese recorrido.
+
+**@thevanroblox** se suma a las referencias visuales de la serie. En dos cortos se ve cómo el encuadre pasa de la plaza, la calle o la cancha a la postura de un personaje. Para Karlo, este recurso sirve cuando ver su reacción ayuda a interpretar el experimento. Por ejemplo, si una balanza se inclina hacia el lado inesperado, el encuadre puede reunir el platillo que baja y el gesto de Karlo justo después. El desglose decide en qué frase encaja y diseña el lugar y la acción para ese episodio. [Corto del pueblo](https://www.tiktok.com/@thevanroblox/video/7716275370185526548) · [Corto del partido](https://www.tiktok.com/@thevanroblox/video/7716362711138979073)
+
+La muestra V2 de la balanza dura 4,54 s. Una nueva toma de Puck pronuncia «Soy Karlo». El subtítulo permanece 15 fotogramas más para acompañarla. La balanza baja y Karlo abre los brazos después. La mesa y la pared lisa sirven para revisar el gesto. Al probar la muestra como apertura de una lonja, la revisión rechazó el escenario porque faltaban elementos que identificaran el lugar. V2 está pendiente de aceptación. [Ver V2](referencias_tiktok/Karlo_apertura_muestra_V2.mp4) · [Voz y reconstrucción V2](referencias_tiktok/Karlo_apertura_fuentes_V2.zip)
+
+La muestra V1 y sus fuentes se conservan. El subtítulo escribe «Karlo», pero una escucha comparativa identificó «Carlos» en esa toma. [Muestra V1](referencias_tiktok/Karlo_apertura_muestra.mp4) · [Fuentes V1](referencias_tiktok/Karlo_apertura_fuentes.zip)
+
+En la producción con Puck, las dos palabras de presentación proceden de la toma revisada. Se sintetiza el resto de cada guion y se desplazan sus marcas de voz por la duración del saludo y la pausa de 0,12 s. La revisión del máster exige que Karlo y la primera acción compartan plano. Si el desglose pide una reacción, contrasta el inicio, el resultado y el gesto posterior. [Toma de voz](audio_assets/Karlo_presentacion_Puck.wav)
 
 ## Operación
 
@@ -57,7 +67,7 @@ El punto de entrada es ESTADO_PROYECTO.md en la raíz del repositorio. Este docu
 
 La producción encontró saturación y límites de cuota en algunos modelos de Gemini. Se añadió un esquema de geometría más sencillo, reanudación del diseño de planos y validación de las escenas. Una prueba en AWS generó y validó diez grupos 3D con el esquema nuevo. Los desgloses usados para montar los dos pilotos se prepararon expresamente para las locuciones de Braess y del cohete. Comprobar siempre los recibos de entrega y aceptación al retomar.
 
-### Retomar un render de Miga interrumpido
+### Retomar un render de Karlo interrumpido
 
 Si la carpeta todavía carece de máster, se puede repetir el montaje con su voz y desglose originales. Desde la raíz de TikTok News, sustituir `CARPETA_DEL_EPISODIO` por el nombre de la entrega.
 
@@ -67,15 +77,15 @@ python3 tools/ejecutar_todo.py --dir entregas/CARPETA_DEL_EPISODIO --skip-flow -
 
 El render conserva los planos terminados en `.render_miga/` mientras el episodio está en curso. Comprueba los fotogramas al guardar cada plano y su SHA-256 al recuperarlo. Una modificación de la escena, su duración o el motor invalida el plano correspondiente. Tras verificar y archivar el máster, el ensamblador retira esa caché y los directorios de montaje abandonados de la misma entrega. El comando deja el vídeo disponible para revisión. Si ya existe el máster, consultar primero `QC_AUDIT_REPORT.json` y `REVISION_VISUAL.json`, ya que ensamblar de nuevo abre otra versión.
 
-Para una corrección visual, la ficha `entregas/<episodio>_AJUSTES.json` indica las acciones que necesitan rediseño. El ensamblador conserva la voz y las marcas de palabra del episodio al preparar esa revisión. La nueva versión incluye la ficha de investigación. El bot ofrece los episodios de Miga cuya revisión visual recomienda conservar todos los planos.
+Para una corrección visual, la ficha `entregas/<episodio>_AJUSTES.json` indica las acciones que necesitan rediseño. El ensamblador conserva la voz y las marcas de palabra del episodio al preparar esa revisión. La nueva versión incluye la ficha de investigación. El bot ofrece los episodios de la serie cuya revisión visual recomienda conservar todos los planos.
 
 ### Calidad visual de las maquetas
 
 El tiempo de render puede aumentar cuando la acción gana claridad. Cada frase necesita una causa que se vea, un cambio reconocible y una consecuencia que permanezca en campo. Una regla fija permite comparar desplazamientos. Un arco o un desplazamiento lateral sirve para descubrir profundidad o una pieza oculta. La cámara puede acercarse a un contacto cuando ese contacto explica la frase.
 
-SerieMiga admite acabados de pintura, goma, tela, madera, cerámica, metal pulido, vidrio y señales. El metal consulta la geometría de la escena para sus reflejos. El vidrio calcula la entrada y la salida del rayo y el color que hay detrás. Las otras superficies usan iluminación de estudio, sombras y, según el material, trama filtrada. La ropa y los gestos de Miga se articulan en hombros y cuello. En el desglose, `focus` identifica los objetos que tienen que caber juntos por encima de los subtítulos. Los giros de rueda, la deformación y el desplazamiento de las piezas secundarias deben tener una causa visible en el plano.
+SerieMiga admite acabados de pintura, goma, tela, madera, cerámica, metal pulido, vidrio y señales. El metal consulta la geometría de la escena para sus reflejos. El vidrio calcula la entrada y la salida del rayo y el color que hay detrás. Las otras superficies usan iluminación de estudio, sombras y, según el material, trama filtrada. La ropa y los gestos de Karlo se articulan en hombros y cuello. En el desglose, `focus` identifica los objetos que tienen que caber juntos por encima de los subtítulos. Los giros de rueda, la deformación y el desplazamiento de las piezas secundarias deben tener una causa visible en el plano.
 
-Las maquetas usan uno o dos acentos vivos para distinguir las piezas que explican la frase. El motor aumenta la saturación de sus pigmentos, con menor intensidad en Miga, la madera, el vidrio y el metal. El fondo conserva los colores del desglose. Una luz lateral dibuja las sombras de contacto sobre el banco, las ruedas y las piezas. El mapa de sombras es de 2048 × 2048. Revisar en el máster que el rostro conserve detalle y que las flechas y los subtítulos sigan siendo legibles en movimiento.
+Las maquetas usan uno o dos acentos vivos para distinguir las piezas que explican la frase. El motor aumenta la saturación de sus pigmentos, con menor intensidad en Karlo, la madera, el vidrio y el metal. El fondo conserva los colores del desglose. Una luz lateral dibuja las sombras de contacto sobre el banco, las ruedas y las piezas. El mapa de sombras es de 2048 × 2048. Revisar en el máster que el rostro conserve detalle y que las flechas y los subtítulos sigan siendo legibles en movimiento.
 
 La revisión compara tres instantes de cada plano con su frase y examina la portada. Para física conviene mirar también el fotograma de contacto o liberación y el último en el que se escucha la consecuencia. Se conservan los másteres, las fuentes y las huellas visuales. La rotación retira copias de inspección y cachés de montaje.
 

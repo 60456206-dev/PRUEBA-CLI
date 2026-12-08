@@ -15,6 +15,101 @@ from visual_originality import archive, fingerprint_scene, digest, save_json, MA
 
 
 class MigaTests(unittest.TestCase):
+    def test_karlo_introduction_is_in_the_script_and_the_first_action(self):
+        from pipeline_autonomo import introduce_presenter, generate_monetizable_storyboard
+        action = "La aguja gira al pasar el imán."
+        draft = f"¡Mira esto! {action} Ahora invierto el imán."
+        item = dict(genre="E3_INGENIERIA_MENTE", title="La aguja", source_name="Museo",
+                    content_mode="edutainment_3d_npc", visual_style="blocky_scholar_cinema", article_text=action)
+        with patch("pipeline_autonomo.generate_edutainment_3d_script", return_value=draft):
+            board = generate_monetizable_storyboard(item)
+        self.assertEqual(board["script"], f"Soy Karlo. {draft}")
+        self.assertEqual(board["beats"][0]["text"], f"Soy Karlo. ¡Mira esto! {action}")
+        self.assertEqual(board["shots"][0]["action"], board["beats"][0]["text"])
+        self.assertEqual(" ".join(b["text"] for b in board["beats"]), board["script"])
+        self.assertEqual(introduce_presenter(board["script"]), board["script"])
+        self.assertEqual(introduce_presenter("¡Mira esto! Soy Miga y traigo un imán."),
+                         "Soy Karlo. ¡Mira esto! Traigo un imán.")
+        news = dict(item, genre="G3_IA_HARDWARE", content_mode="news", visual_style="")
+        with patch("pipeline_autonomo.generate_dynamic_news_script", return_value=action):
+            self.assertEqual(generate_monetizable_storyboard(news)["script"], "Soy Karlo. " + action)
+
+        for opening in ("¡Mira esto! Soy Miga.", "Me llamo Karlo. ¡Mira esto!", "Yo soy Karlo.",
+                        "Soy Karlo, ¡mira esto!", "¡Mira esto! Soy Karlo y acerco el imán."):
+            with self.subTest(opening=opening), patch("pipeline_autonomo.generate_edutainment_3d_script",
+                                                      return_value=f"{opening} {action} Ahora lo retiro."):
+                board = generate_monetizable_storyboard(item)
+                first = board["beats"][0]["text"]
+                self.assertIn("Karlo", first)
+                self.assertIn("imán", first)
+                self.assertEqual(board["shots"][0]["action"], first)
+                self.assertEqual(" ".join(b["text"] for b in board["beats"]), board["script"])
+
+    def test_reaction_waits_for_the_result_and_is_optional(self):
+        from miga import SCENE_SCHEMA
+
+        def joints(**direction):
+            scene = {"nodes": [], "host": {"pos": [0,0,0]}, **direction}
+            place_host(scene)
+            return [part for part in scene["nodes"][0]["children"] if part.get("keys")]
+
+        self.assertIn("react", SCENE_SCHEMA["properties"]["gesture"]["enum"])
+        self.assertEqual(joints(), joints(gesture="rest"))
+        for cue in (None, 0, .99, True, "tarde"):
+            with self.subTest(cue=cue), self.assertRaisesRegex(ValueError,"reactionAt"):
+                joints(gesture="react", reactionAt=cue)
+        for cue in (.25, .85):
+            moving = joints(gesture="react", reactionAt=cue)
+            self.assertEqual(len(moving), 3)
+            for joint in moving:
+                hold, peak, settle = joint["keys"]
+                self.assertEqual(hold, {"t": cue, "rot": joint["rot"]})
+                self.assertTrue(cue < peak["t"] < settle["t"] == 1)
+                self.assertNotEqual(peak["rot"], hold["rot"])
+
+    def test_puck_greeting_and_subtitles_share_the_recorded_timeline(self):
+        import asyncio
+        import subprocess
+        from audio_generator import generate_presented_speech
+        from pipeline_autonomo import synthesize_voiceover
+
+        def render_body(text, path, **kwargs):
+            self.assertEqual(text,"Se inclina.")
+            subprocess.run(["ffmpeg","-v","error","-f","lavfi","-i","sine=frequency=440:duration=1",
+                            str(path)],check=True)
+            save_json(path.parent/"WORD_BOUNDARIES.json",
+                      [{"text":"Se","start":.12,"end":.4},{"text":"inclina.","start":.45,"end":.96}])
+            return 1
+
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)/"locucion.wav"
+            script = "Soy Karlo. Se inclina."
+            with patch("audio_generator.generate_speech",side_effect=render_body):
+                duration = generate_presented_speech(script,out)
+            self.assertAlmostEqual(duration,2.1805,places=2)
+            words = json.loads((out.parent/"WORD_BOUNDARIES.json").read_text())
+            self.assertEqual([w["text"] for w in words],script.split())
+            self.assertAlmostEqual(words[2]["start"],1.3005,places=2)
+            with patch("pipeline_autonomo.generate_presented_speech",return_value=64) as joined:
+                self.assertEqual(asyncio.run(synthesize_voiceover(script,out)),64)
+                joined.assert_called_once()
+
+    def test_location_repeats_physical_parts_without_moving_the_experiment(self):
+        from miga import location_geometry
+        stone = {"shape":"box","color":"#988470","pos":[-.6,.12,-.3],"size":[.1,.1,.1],
+                 "count":3,"step":[.15,0,0]}
+        design = {"ground":"#447733","landmarks":[{"name":name,"pieces":[stone]} for name in
+                                                ("Canal","Bancal","Muro de piedra")]}
+        scene = {"strategy":"Se abre la compuerta","camera":{"pos":[3,1,0],"at":[0,0,0],"fov":36},
+                 "nodes":[block([0,-.4,0],[3,.2,2],"#555555")]}
+        with patch("editorial_director._call_gemini_json",return_value=design):
+            group = location_geometry("Huerta","Canal",scene)
+        self.assertEqual(group["rot"],[0,90,0])
+        self.assertLess(group["pos"][0],0)
+        self.assertEqual(group["pos"][1],-.5)
+        self.assertEqual(len(scene["nodes"]),1)
+        self.assertEqual([p["pos"][0] for p in group["children"][1]["children"]],[-.6,-.45,-.3])
+
     def test_material_focus_and_two_phases_reach_the_render_plan(self):
         from visual_originality import validate_scene
         sphere = {"shape":"sphere","pos":[0,0,0],"size":[1,1,1],"color":"#66bbaa",
@@ -77,6 +172,56 @@ class MigaTests(unittest.TestCase):
                 local["planos"][0]["incidencias"]=["pelota oculta"]
                 self.assertFalse(verify(folder,meta))
                 self.assertEqual(network.call_count,2)
+                local["estado"]="conservar"
+                meta["setting"]="Presa del valle"
+                review.update(escenario_reconocible=False,observacion_escenario="Se ve una vitrina de estudio.")
+                reply=json.dumps({"candidates":[{"content":{"parts":[{"text":json.dumps(review)}]}}]}).encode()
+                self.assertFalse(verify(folder,meta))
+                checked=json.loads((folder/"REVISION_VISUAL.json").read_text())
+                self.assertEqual(checked["recomendacion"],"ajustar")
+
+    def test_karlo_review_requires_visible_opening_and_ordered_reaction(self):
+        import io
+        from PIL import Image
+        from revision_miga import verify
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)/"montaje"
+            folder.mkdir()
+            (folder/MASTER).write_bytes(b"karlo")
+            save_json(folder/"DIRECCION_VISUAL.json", [{"location":"Muelle", "reactionAt":.65}])
+            for name in ("PORTADA_TIKTOK_916.jpg","REVISION_PLANOS.jpg"):
+                Image.new("RGB",(160,284)).save(folder/name)
+            beat = dict(shot_id="SH01",text="Soy Karlo. Se inclina.",start_sec=0,end_sec=1)
+            meta = dict(serie="ingenieria",presenter="Karlo",setting="Puerto",beats=[beat])
+            local = dict(estado="conservar",sha256_master=digest(folder/MASTER),planos=[])
+            row = dict(id="SH01",visible=True)
+            review = dict(planos=[row],portada_legible=True,repeticiones=[],recomendacion="conservar",
+                          escenario_reconocible=True,observacion_escenario="Grúa y muelle.")
+            def response(*args, **kwargs):
+                data = {"candidates":[{"content":{"parts":[{"text":json.dumps(review)}]}}]}
+                return io.BytesIO(json.dumps(data).encode())
+            with patch("revision_miga.inspect_master",return_value=local), patch("revision_miga.contact_sheet"), \
+                 patch.dict(os.environ,{"GEMINI_API_KEY":"test"}), patch("urllib.request.urlopen",side_effect=response):
+                with self.assertRaisesRegex(RuntimeError,"revisión visual"):
+                    verify(folder,meta)
+                for opening, reaction in ((False, True),(True, False),(True, True)):
+                    (folder/"REVISION_VISUAL.json").unlink(missing_ok=True)
+                    review["apertura_con_accion"], row["reaccion_posterior"] = opening, reaction
+                    self.assertEqual(verify(folder,meta),opening and reaction)
+                self.assertFalse(verify(folder,dict(meta,setting="")))
+
+    def test_reference_strip_covers_older_and_unnamed_locations(self):
+        from revision_miga import setting_references
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            history = []
+            for i in range(9):
+                folder = root/f"episodio-{i}"
+                folder.mkdir()
+                (folder/"PORTADA_TIKTOK_916.jpg").touch()
+                history.append(dict(episode=folder.name,setting=f"Lugar {i}" if i else "",sha256=str(i)))
+            references = setting_references(root, history, "8")
+            self.assertEqual(set(references), {"episodio-0", *[f"Lugar {i}" for i in range(1,8)]})
 
     def test_visual_revision_keeps_recording_boundaries_and_research(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -210,7 +355,10 @@ class MigaTests(unittest.TestCase):
             value = {"nodes":[prop],"host":{"pos":[x,0,0],"outfit":[prop]}}
             place_host(value)
             return value
-        self.assertEqual(fingerprint_scene(scene(1)), fingerprint_scene(scene(-1)))
+        current, archived = scene(1), scene(-1)
+        self.assertEqual(current["nodes"][-1]["character"], "Karlo")
+        archived["nodes"][-1]["character"] = "Miga"
+        self.assertEqual(fingerprint_scene(current), fingerprint_scene(archived))
 
     def test_rotation_preserves_pending_recent_and_sources(self):
         with tempfile.TemporaryDirectory() as tmp:

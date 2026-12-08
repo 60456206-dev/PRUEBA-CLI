@@ -1,0 +1,932 @@
+[
+  {
+    "text": "¿Cómo",
+    "start": 0.0,
+    "end": 0.1075
+  },
+  {
+    "text": "dibujarías",
+    "start": 0.1075,
+    "end": 0.7744
+  },
+  {
+    "text": "una",
+    "start": 0.7744,
+    "end": 0.9679
+  },
+  {
+    "text": "resistencia",
+    "start": 0.9679,
+    "end": 1.5917
+  },
+  {
+    "text": "infinita",
+    "start": 1.5917,
+    "end": 2.2585
+  },
+  {
+    "text": "en",
+    "start": 2.2585,
+    "end": 2.4736
+  },
+  {
+    "text": "una",
+    "start": 2.4736,
+    "end": 2.6457
+  },
+  {
+    "text": "pantalla",
+    "start": 2.6457,
+    "end": 2.9684
+  },
+  {
+    "text": "que",
+    "start": 2.9684,
+    "end": 3.1835
+  },
+  {
+    "text": "cabe",
+    "start": 3.1835,
+    "end": 3.377
+  },
+  {
+    "text": "en",
+    "start": 3.377,
+    "end": 3.4846
+  },
+  {
+    "text": "tu",
+    "start": 3.4846,
+    "end": 3.5921
+  },
+  {
+    "text": "mano?",
+    "start": 3.5921,
+    "end": 3.8503
+  },
+  {
+    "text": "La",
+    "start": 4.3665,
+    "end": 4.4741
+  },
+  {
+    "text": "carta",
+    "start": 4.4741,
+    "end": 4.7107
+  },
+  {
+    "text": "de",
+    "start": 4.7107,
+    "end": 4.8827
+  },
+  {
+    "text": "Smith",
+    "start": 4.8827,
+    "end": 5.0548
+  },
+  {
+    "text": "lo",
+    "start": 5.0548,
+    "end": 5.2484
+  },
+  {
+    "text": "consigue.",
+    "start": 5.2484,
+    "end": 5.6356
+  },
+  {
+    "text": "Es",
+    "start": 5.8937,
+    "end": 6.0443
+  },
+  {
+    "text": "como",
+    "start": 6.0443,
+    "end": 6.2594
+  },
+  {
+    "text": "atrapar",
+    "start": 6.2594,
+    "end": 6.6896
+  },
+  {
+    "text": "el",
+    "start": 6.6896,
+    "end": 6.8401
+  },
+  {
+    "text": "infinito",
+    "start": 6.8401,
+    "end": 7.5715
+  },
+  {
+    "text": "en",
+    "start": 7.5715,
+    "end": 7.679
+  },
+  {
+    "text": "un",
+    "start": 7.679,
+    "end": 7.8296
+  },
+  {
+    "text": "círculo",
+    "start": 7.8296,
+    "end": 8.1737
+  },
+  {
+    "text": "finito.",
+    "start": 8.1737,
+    "end": 8.6685
+  },
+  {
+    "text": "Cada",
+    "start": 9.1632,
+    "end": 9.4643
+  },
+  {
+    "text": "punto",
+    "start": 9.4643,
+    "end": 9.7009
+  },
+  {
+    "text": "del",
+    "start": 9.7009,
+    "end": 9.9591
+  },
+  {
+    "text": "disco",
+    "start": 9.9591,
+    "end": 10.2172
+  },
+  {
+    "text": "representa",
+    "start": 10.2172,
+    "end": 10.6474
+  },
+  {
+    "text": "una",
+    "start": 10.6474,
+    "end": 10.927
+  },
+  {
+    "text": "impedancia",
+    "start": 10.927,
+    "end": 11.3572
+  },
+  {
+    "text": "pasiva.",
+    "start": 11.3572,
+    "end": 11.8089
+  },
+  {
+    "text": "La",
+    "start": 12.4542,
+    "end": 12.5833
+  },
+  {
+    "text": "impedancia",
+    "start": 12.5833,
+    "end": 13.0995
+  },
+  {
+    "text": "describe",
+    "start": 13.0995,
+    "end": 13.4867
+  },
+  {
+    "text": "cómo",
+    "start": 13.4867,
+    "end": 13.9169
+  },
+  {
+    "text": "responde",
+    "start": 13.9169,
+    "end": 14.3686
+  },
+  {
+    "text": "una",
+    "start": 14.3686,
+    "end": 14.5407
+  },
+  {
+    "text": "carga",
+    "start": 14.5407,
+    "end": 14.8633
+  },
+  {
+    "text": "a",
+    "start": 14.8633,
+    "end": 15.0569
+  },
+  {
+    "text": "una",
+    "start": 15.0569,
+    "end": 15.2075
+  },
+  {
+    "text": "señal",
+    "start": 15.2075,
+    "end": 15.5516
+  },
+  {
+    "text": "alterna.",
+    "start": 15.5516,
+    "end": 16.0033
+  },
+  {
+    "text": "Mira",
+    "start": 16.5411,
+    "end": 16.7562
+  },
+  {
+    "text": "el",
+    "start": 16.7562,
+    "end": 16.8852
+  },
+  {
+    "text": "centro.",
+    "start": 16.8852,
+    "end": 17.1219
+  },
+  {
+    "text": "Si",
+    "start": 17.6596,
+    "end": 17.7671
+  },
+  {
+    "text": "la",
+    "start": 17.7671,
+    "end": 17.9177
+  },
+  {
+    "text": "línea",
+    "start": 17.9177,
+    "end": 18.0683
+  },
+  {
+    "text": "tiene",
+    "start": 18.0683,
+    "end": 18.3909
+  },
+  {
+    "text": "cincuenta",
+    "start": 18.3909,
+    "end": 18.8642
+  },
+  {
+    "text": "ohmios",
+    "start": 18.8642,
+    "end": 19.2943
+  },
+  {
+    "text": "y",
+    "start": 19.2943,
+    "end": 19.4449
+  },
+  {
+    "text": "la",
+    "start": 19.4449,
+    "end": 19.574
+  },
+  {
+    "text": "carga",
+    "start": 19.574,
+    "end": 19.7891
+  },
+  {
+    "text": "también,",
+    "start": 19.7891,
+    "end": 20.1547
+  },
+  {
+    "text": "la",
+    "start": 20.4129,
+    "end": 20.5849
+  },
+  {
+    "text": "onda",
+    "start": 20.5849,
+    "end": 20.7355
+  },
+  {
+    "text": "llega",
+    "start": 20.7355,
+    "end": 21.0366
+  },
+  {
+    "text": "y",
+    "start": 21.0366,
+    "end": 21.4023
+  },
+  {
+    "text": "no",
+    "start": 21.4023,
+    "end": 21.5744
+  },
+  {
+    "text": "se",
+    "start": 21.5744,
+    "end": 21.725
+  },
+  {
+    "text": "refleja.",
+    "start": 21.725,
+    "end": 22.1337
+  },
+  {
+    "text": "Recorre",
+    "start": 22.6499,
+    "end": 22.994
+  },
+  {
+    "text": "el",
+    "start": 22.994,
+    "end": 23.1446
+  },
+  {
+    "text": "diámetro.",
+    "start": 23.1446,
+    "end": 23.4242
+  },
+  {
+    "text": "A",
+    "start": 23.8114,
+    "end": 23.876
+  },
+  {
+    "text": "la",
+    "start": 23.876,
+    "end": 23.9405
+  },
+  {
+    "text": "izquierda,",
+    "start": 23.9405,
+    "end": 24.3277
+  },
+  {
+    "text": "cero",
+    "start": 24.4352,
+    "end": 24.5643
+  },
+  {
+    "text": "ohmios:",
+    "start": 24.5643,
+    "end": 24.8654
+  },
+  {
+    "text": "un",
+    "start": 25.102,
+    "end": 25.2526
+  },
+  {
+    "text": "cortocircuito.",
+    "start": 25.2526,
+    "end": 26.07
+  },
+  {
+    "text": "A",
+    "start": 26.4141,
+    "end": 26.5217
+  },
+  {
+    "text": "la",
+    "start": 26.5217,
+    "end": 26.6077
+  },
+  {
+    "text": "derecha,",
+    "start": 26.6077,
+    "end": 26.9088
+  },
+  {
+    "text": "impedancia",
+    "start": 26.9088,
+    "end": 27.3175
+  },
+  {
+    "text": "infinita:",
+    "start": 27.3175,
+    "end": 27.7907
+  },
+  {
+    "text": "un",
+    "start": 28.0489,
+    "end": 28.1779
+  },
+  {
+    "text": "circuito",
+    "start": 28.1779,
+    "end": 28.6081
+  },
+  {
+    "text": "abierto.",
+    "start": 28.6081,
+    "end": 28.8662
+  },
+  {
+    "text": "Ahora",
+    "start": 29.4685,
+    "end": 29.8557
+  },
+  {
+    "text": "sigue",
+    "start": 29.8557,
+    "end": 30.1783
+  },
+  {
+    "text": "este",
+    "start": 30.1783,
+    "end": 30.4365
+  },
+  {
+    "text": "círculo.",
+    "start": 30.4365,
+    "end": 30.8451
+  },
+  {
+    "text": "En",
+    "start": 30.8451,
+    "end": 31.2753
+  },
+  {
+    "text": "toda",
+    "start": 31.2753,
+    "end": 31.512
+  },
+  {
+    "text": "la",
+    "start": 31.512,
+    "end": 31.7271
+  },
+  {
+    "text": "vuelta,",
+    "start": 31.7271,
+    "end": 31.9637
+  },
+  {
+    "text": "la",
+    "start": 31.9637,
+    "end": 32.1572
+  },
+  {
+    "text": "resistencia",
+    "start": 32.1572,
+    "end": 32.695
+  },
+  {
+    "text": "permanece",
+    "start": 32.695,
+    "end": 33.1897
+  },
+  {
+    "text": "constante.",
+    "start": 33.1897,
+    "end": 33.706
+  },
+  {
+    "text": "Los",
+    "start": 34.3082,
+    "end": 34.4588
+  },
+  {
+    "text": "arcos",
+    "start": 34.4588,
+    "end": 34.7815
+  },
+  {
+    "text": "indican",
+    "start": 34.7815,
+    "end": 35.2116
+  },
+  {
+    "text": "la",
+    "start": 35.2116,
+    "end": 35.3407
+  },
+  {
+    "text": "reactancia.",
+    "start": 35.3407,
+    "end": 35.8139
+  },
+  {
+    "text": "Arriba",
+    "start": 36.2226,
+    "end": 36.5883
+  },
+  {
+    "text": "es",
+    "start": 36.5883,
+    "end": 36.6743
+  },
+  {
+    "text": "inductiva;",
+    "start": 36.6743,
+    "end": 37.169
+  },
+  {
+    "text": "abajo,",
+    "start": 37.5132,
+    "end": 37.7713
+  },
+  {
+    "text": "capacitiva.",
+    "start": 37.7713,
+    "end": 38.4381
+  },
+  {
+    "text": "Leamos",
+    "start": 39.148,
+    "end": 39.4491
+  },
+  {
+    "text": "un",
+    "start": 39.4491,
+    "end": 39.6212
+  },
+  {
+    "text": "ejemplo.",
+    "start": 39.6212,
+    "end": 39.9008
+  },
+  {
+    "text": "Con",
+    "start": 40.5461,
+    "end": 40.6536
+  },
+  {
+    "text": "una",
+    "start": 40.6536,
+    "end": 40.8472
+  },
+  {
+    "text": "referencia",
+    "start": 40.8472,
+    "end": 41.342
+  },
+  {
+    "text": "de",
+    "start": 41.342,
+    "end": 41.471
+  },
+  {
+    "text": "cincuenta",
+    "start": 41.471,
+    "end": 41.7937
+  },
+  {
+    "text": "ohmios,",
+    "start": 41.7937,
+    "end": 42.3099
+  },
+  {
+    "text": "una",
+    "start": 42.4175,
+    "end": 42.568
+  },
+  {
+    "text": "resistencia",
+    "start": 42.568,
+    "end": 43.0627
+  },
+  {
+    "text": "de",
+    "start": 43.0627,
+    "end": 43.2133
+  },
+  {
+    "text": "cincuenta",
+    "start": 43.2133,
+    "end": 43.5145
+  },
+  {
+    "text": "se",
+    "start": 43.5145,
+    "end": 43.8586
+  },
+  {
+    "text": "marca",
+    "start": 43.8586,
+    "end": 44.0522
+  },
+  {
+    "text": "como",
+    "start": 44.0522,
+    "end": 44.4179
+  },
+  {
+    "text": "uno.",
+    "start": 44.4179,
+    "end": 44.719
+  },
+  {
+    "text": "Añade",
+    "start": 45.2137,
+    "end": 45.5364
+  },
+  {
+    "text": "cincuenta",
+    "start": 45.5364,
+    "end": 45.9021
+  },
+  {
+    "text": "ohmios",
+    "start": 45.9021,
+    "end": 46.3753
+  },
+  {
+    "text": "de",
+    "start": 46.3753,
+    "end": 46.4613
+  },
+  {
+    "text": "reactancia",
+    "start": 46.4613,
+    "end": 46.87
+  },
+  {
+    "text": "inductiva.",
+    "start": 46.87,
+    "end": 47.3647
+  },
+  {
+    "text": "Su",
+    "start": 47.8164,
+    "end": 47.967
+  },
+  {
+    "text": "arco",
+    "start": 47.967,
+    "end": 48.2036
+  },
+  {
+    "text": "también",
+    "start": 48.2036,
+    "end": 48.5047
+  },
+  {
+    "text": "vale",
+    "start": 48.5047,
+    "end": 48.7414
+  },
+  {
+    "text": "uno.",
+    "start": 48.7414,
+    "end": 48.978
+  },
+  {
+    "text": "El",
+    "start": 49.4512,
+    "end": 49.6017
+  },
+  {
+    "text": "cruce",
+    "start": 49.6017,
+    "end": 49.9029
+  },
+  {
+    "text": "de",
+    "start": 49.9029,
+    "end": 50.0319
+  },
+  {
+    "text": "ambas",
+    "start": 50.0319,
+    "end": 50.2686
+  },
+  {
+    "text": "curvas",
+    "start": 50.2686,
+    "end": 50.5912
+  },
+  {
+    "text": "sitúa",
+    "start": 50.5912,
+    "end": 50.9354
+  },
+  {
+    "text": "la",
+    "start": 50.9354,
+    "end": 51.0644
+  },
+  {
+    "text": "carga.",
+    "start": 51.0644,
+    "end": 51.3225
+  },
+  {
+    "text": "Compara",
+    "start": 51.9678,
+    "end": 52.269
+  },
+  {
+    "text": "la",
+    "start": 52.269,
+    "end": 52.4841
+  },
+  {
+    "text": "distancia",
+    "start": 52.4841,
+    "end": 52.8497
+  },
+  {
+    "text": "del",
+    "start": 52.8497,
+    "end": 53.0863
+  },
+  {
+    "text": "centro",
+    "start": 53.0863,
+    "end": 53.409
+  },
+  {
+    "text": "al",
+    "start": 53.409,
+    "end": 53.5165
+  },
+  {
+    "text": "cruce",
+    "start": 53.5165,
+    "end": 53.7962
+  },
+  {
+    "text": "con",
+    "start": 53.7962,
+    "end": 53.9467
+  },
+  {
+    "text": "el",
+    "start": 53.9467,
+    "end": 54.0973
+  },
+  {
+    "text": "radio.",
+    "start": 54.0973,
+    "end": 54.3554
+  },
+  {
+    "text": "Aquí",
+    "start": 54.8071,
+    "end": 54.9577
+  },
+  {
+    "text": "se",
+    "start": 54.9577,
+    "end": 55.1083
+  },
+  {
+    "text": "refleja",
+    "start": 55.1083,
+    "end": 55.4309
+  },
+  {
+    "text": "cerca",
+    "start": 55.4309,
+    "end": 55.689
+  },
+  {
+    "text": "del",
+    "start": 55.689,
+    "end": 55.8611
+  },
+  {
+    "text": "cuarenta",
+    "start": 55.8611,
+    "end": 56.2246
+  },
+  {
+    "text": "y",
+    "start": 56.2246,
+    "end": 56.3204
+  },
+  {
+    "text": "cinco",
+    "start": 56.3204,
+    "end": 56.558
+  },
+  {
+    "text": "por",
+    "start": 56.558,
+    "end": 56.6839
+  },
+  {
+    "text": "ciento",
+    "start": 56.6839,
+    "end": 56.9366
+  },
+  {
+    "text": "de",
+    "start": 56.9366,
+    "end": 57.1732
+  },
+  {
+    "text": "la",
+    "start": 57.1732,
+    "end": 57.2808
+  },
+  {
+    "text": "amplitud",
+    "start": 57.2808,
+    "end": 57.6249
+  },
+  {
+    "text": "de",
+    "start": 57.6249,
+    "end": 57.797
+  },
+  {
+    "text": "la",
+    "start": 57.797,
+    "end": 57.883
+  },
+  {
+    "text": "onda.",
+    "start": 57.883,
+    "end": 58.0766
+  },
+  {
+    "text": "Si",
+    "start": 58.7004,
+    "end": 58.894
+  },
+  {
+    "text": "compensas",
+    "start": 58.894,
+    "end": 59.3672
+  },
+  {
+    "text": "esa",
+    "start": 59.3672,
+    "end": 59.5608
+  },
+  {
+    "text": "reactancia,",
+    "start": 59.5608,
+    "end": 60.0771
+  },
+  {
+    "text": "el",
+    "start": 60.0771,
+    "end": 60.2491
+  },
+  {
+    "text": "punto",
+    "start": 60.2491,
+    "end": 60.4427
+  },
+  {
+    "text": "regresa",
+    "start": 60.4427,
+    "end": 60.8299
+  },
+  {
+    "text": "al",
+    "start": 60.8299,
+    "end": 61.002
+  },
+  {
+    "text": "centro.",
+    "start": 61.002,
+    "end": 61.2601
+  },
+  {
+    "text": "Así",
+    "start": 61.6258,
+    "end": 61.8839
+  },
+  {
+    "text": "ves",
+    "start": 61.8839,
+    "end": 62.0345
+  },
+  {
+    "text": "que",
+    "start": 62.0345,
+    "end": 62.1635
+  },
+  {
+    "text": "la",
+    "start": 62.1635,
+    "end": 62.2711
+  },
+  {
+    "text": "carga",
+    "start": 62.2711,
+    "end": 62.4862
+  },
+  {
+    "text": "ha",
+    "start": 62.4862,
+    "end": 62.7658
+  },
+  {
+    "text": "quedado",
+    "start": 62.7658,
+    "end": 63.0669
+  },
+  {
+    "text": "adaptada.",
+    "start": 63.0669,
+    "end": 63.5186
+  }
+]

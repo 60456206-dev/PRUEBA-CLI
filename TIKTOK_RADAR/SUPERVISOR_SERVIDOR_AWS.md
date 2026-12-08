@@ -1,6 +1,6 @@
 # MANUAL DE SUPERVISIÓN Y OPERACIÓN AUTÓNOMA EN SERVIDOR AWS (`TIKTOK-NEWS`)
 
-Este documento rige y supervisa todo el flujo de producción dentro del servidor AWS (`ubuntu@3.142.230.147` · directorio `~/TIKTOK-NEWS`). Está diseñado tanto para que tú ejecutes el sistema con un solo comando como para que **cualquier agente de IA que abras directamente dentro del servidor AWS** conozca al 100% la arquitectura, los selectores de Google Flow, las reglas de auto-curación y los controles de calidad.
+Este documento rige y supervisa todo el flujo de producción dentro del servidor AWS (`ubuntu@77.114.11.7` · directorio `~/TIKTOK-NEWS`). Está diseñado tanto para que tú ejecutes el sistema con un solo comando como para que **cualquier agente de IA que abras directamente dentro del servidor AWS** conozca al 100% la arquitectura, los selectores de Google Flow, las reglas de auto-curación y los controles de calidad.
 
 ---
 

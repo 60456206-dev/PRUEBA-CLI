@@ -80,7 +80,7 @@ def inspect_master(folder, scenes, beats):
         "ffprobe","-v","error","-select_streams","v:0","-show_entries","stream=nb_frames,r_frame_rate",
         "-of","json",str(master)],text=True))["streams"][0]
     if stream["r_frame_rate"] != "24/1":
-        raise ValueError("El control de Miga requiere el montaje de 24 fps.")
+        raise ValueError("El control de la serie requiere el montaje de 24 fps.")
     total = int(stream["nb_frames"])
     starts = [round(24*b["start_sec"]) for b in beats]
     report = inspect_layout(shot_jobs(scenes,starts,total))

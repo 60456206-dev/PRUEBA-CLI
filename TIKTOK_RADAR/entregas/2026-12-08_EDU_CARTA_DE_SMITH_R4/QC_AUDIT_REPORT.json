@@ -1,0 +1,151 @@
+{
+  "file": "NOTICIERO_FINAL_62S.mp4",
+  "video_path": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-08_EDU_CARTA_DE_SMITH_R4/NOTICIERO_FINAL_62S.mp4",
+  "output_dir": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-08_EDU_CARTA_DE_SMITH_R4",
+  "verdict": "WARN",
+  "score": 90,
+  "stream_info": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24.0,
+    "fps_str": "24/1",
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "audio_sample_rate": 48000,
+    "audio_channels": 2,
+    "duration": 82.01,
+    "size_mb": 14.11,
+    "bitrate_kbps": 1443.4
+  },
+  "audio_qc": {
+    "measurement_ok": true,
+    "integrated_lufs": -14.1,
+    "target_lufs_range": [
+      -15.5,
+      -13.5
+    ],
+    "lufs_pass": true,
+    "loudness_range_lra": 2.0,
+    "true_peak_dbfs": -1.3,
+    "true_peak_pass": true,
+    "silence_events": [],
+    "silence_count": 0
+  },
+  "visual_qc": {
+    "solid_scene_events": [],
+    "solid_check_error": false,
+    "freeze_events": [
+      {
+        "start": 44.25,
+        "end": 45.83,
+        "duration": 1.58
+      },
+      {
+        "start": 45.83,
+        "end": 47.21,
+        "duration": 1.38
+      }
+    ],
+    "freeze_count": 2,
+    "black_events": [],
+    "black_count": 0,
+    "clean_playback": false
+  },
+  "safezone_qc": {
+    "ass_present": true,
+    "capcut_margin_v": 560,
+    "capcut_y_est": 1360,
+    "capcut_safezone_ok": true,
+    "hook_margin_v": null,
+    "hook_safezone_ok": null,
+    "subtitle_events_count": 114,
+    "cover_present": true,
+    "render_engine": "remotion_serie_miga",
+    "editorial_issues": [],
+    "missing_flow_shots": []
+  },
+  "warnings": [
+    "Detectados 2 segmentos con frames congelados (>1.2s): 44.25s-45.83s (1.58s), 45.83s-47.21s (1.38s)."
+  ],
+  "errors": [],
+  "artifacts": {
+    "contact_sheet": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-08_EDU_CARTA_DE_SMITH_R4/CONTACT_SHEET_QC.jpg",
+    "safezone_video": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-08_EDU_CARTA_DE_SMITH_R4/VIDEO_QC_SAFEZONE.mp4",
+    "html_report": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-08_EDU_CARTA_DE_SMITH_R4/REPORTE_INSPECCION.html",
+    "json_report": "/home/ubuntu/TIKTOK-NEWS/entregas/2026-12-08_EDU_CARTA_DE_SMITH_R4/QC_AUDIT_REPORT.json"
+  },
+  "narration_cues": [
+    {
+      "shot": "SH01",
+      "text": "¡Mira esto! Conecto un cable a una resistencia y parte de la señal vuelve por donde vino. Me remango la camisa de cuadros. Vamos a seguirle el rastro.",
+      "start": 0.0,
+      "end": 8.02
+    },
+    {
+      "shot": "SH02",
+      "text": "En mi banco hay un cable de cincuenta ohmios. Ese número describe la relación entre tensión y corriente de una onda que viaja por él.",
+      "start": 8.56,
+      "end": 14.9
+    },
+    {
+      "shot": "SH03",
+      "text": "Al final pongo una resistencia de cien ohmios. Cuando la onda llega al conector, una parte de su energía regresa hacia la fuente.",
+      "start": 15.42,
+      "end": 21.4
+    },
+    {
+      "shot": "SH04",
+      "text": "¿Cómo se ve ese rebote? El analizador lo coloca en un mapa circular llamado carta de Smith. El centro representa una carga adaptada al cable.",
+      "start": 22.02,
+      "end": 29.0
+    },
+    {
+      "shot": "SH05",
+      "text": "Para leer el mapa, divido los cien ohmios de la carga entre los cincuenta de referencia. Obtengo dos. Busco esa marca en la línea horizontal, porque esta carga es puramente resistiva.",
+      "start": 29.0,
+      "end": 38.12
+    },
+    {
+      "shot": "SH06",
+      "text": "Su punto queda a un tercio del camino entre el centro y el borde derecho. Esa distancia indica qué fracción de la amplitud de tensión se refleja.",
+      "start": 38.58,
+      "end": 45.26
+    },
+    {
+      "shot": "SH07",
+      "text": "Ojo con la potencia. Hay que elevar ese tercio al cuadrado. De cada nueve partes de potencia que llegan, una vuelve y ocho se entregan a la resistencia.",
+      "start": 45.84,
+      "end": 52.88
+    },
+    {
+      "shot": "SH08",
+      "text": "¿Y si solo alargo el cable? En una línea ideal sin pérdidas, el punto gira alrededor del centro. Cambia la fase del reflejo, pero su tamaño sigue igual.",
+      "start": 53.58,
+      "end": 61.22
+    },
+    {
+      "shot": "SH09",
+      "text": "Pruebo otra cosa. Conecto una segunda resistencia de cien ohmios en paralelo con la primera. Juntas presentan cincuenta ohmios.",
+      "start": 61.82,
+      "end": 67.94
+    },
+    {
+      "shot": "SH10",
+      "text": "Vuelvo a medir. Ahora el punto está en el centro y la onda incidente entrega toda su potencia a las dos resistencias ideales.",
+      "start": 68.44,
+      "end": 74.18
+    },
+    {
+      "shot": "SH11",
+      "text": "Ese es el truco para leer la carta. Primero identifica la referencia. Después mira si el punto gira a la misma distancia o si realmente se acerca al centro.",
+      "start": 74.88,
+      "end": 81.56
+    }
+  ],
+  "visual_originality": {
+    "previous_masters": 25,
+    "shots": 11,
+    "sample_fps": 3,
+    "sha256": "0ae9bda4daf2bc0805af5c2a01c9fea89b03c84ddf25625fa5b1ddcb36351c42"
+  }
+}

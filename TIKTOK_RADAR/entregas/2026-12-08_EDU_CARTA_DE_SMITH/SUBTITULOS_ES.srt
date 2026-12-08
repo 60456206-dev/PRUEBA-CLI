@@ -1,0 +1,144 @@
+1
+00:00:00,000 --> 00:00:02,474
+¿Cómo dibujarías una resistencia infinita en
+
+2
+00:00:02,474 --> 00:00:03,592
+una pantalla que cabe en tu
+
+3
+00:00:03,592 --> 00:00:03,850
+mano?
+
+4
+00:00:04,366 --> 00:00:05,636
+La carta de Smith lo consigue.
+
+5
+00:00:05,894 --> 00:00:07,679
+Es como atrapar el infinito en
+
+6
+00:00:07,679 --> 00:00:08,668
+un círculo finito.
+
+7
+00:00:09,163 --> 00:00:10,927
+Cada punto del disco representa una
+
+8
+00:00:10,927 --> 00:00:13,917
+impedancia pasiva. La impedancia describe cómo
+
+9
+00:00:13,917 --> 00:00:15,552
+responde una carga a una señal
+
+10
+00:00:15,552 --> 00:00:16,003
+alterna.
+
+11
+00:00:16,541 --> 00:00:18,068
+Mira el centro. Si la línea
+
+12
+00:00:18,068 --> 00:00:19,789
+tiene cincuenta ohmios y la carga
+
+13
+00:00:19,789 --> 00:00:21,574
+también, la onda llega y no
+
+14
+00:00:21,574 --> 00:00:22,134
+se refleja.
+
+15
+00:00:22,650 --> 00:00:24,328
+Recorre el diámetro. A la izquierda,
+
+16
+00:00:24,435 --> 00:00:26,608
+cero ohmios: un cortocircuito. A la
+
+17
+00:00:26,608 --> 00:00:28,866
+derecha, impedancia infinita: un circuito abierto.
+
+18
+00:00:29,468 --> 00:00:31,512
+Ahora sigue este círculo. En toda
+
+19
+00:00:31,512 --> 00:00:33,706
+la vuelta, la resistencia permanece constante.
+
+20
+00:00:34,308 --> 00:00:36,588
+Los arcos indican la reactancia. Arriba
+
+21
+00:00:36,588 --> 00:00:38,438
+es inductiva; abajo, capacitiva.
+
+22
+00:00:39,148 --> 00:00:41,342
+Leamos un ejemplo. Con una referencia
+
+23
+00:00:41,342 --> 00:00:43,213
+de cincuenta ohmios, una resistencia de
+
+24
+00:00:43,213 --> 00:00:44,719
+cincuenta se marca como uno.
+
+25
+00:00:45,214 --> 00:00:47,365
+Añade cincuenta ohmios de reactancia inductiva.
+
+26
+00:00:47,816 --> 00:00:49,602
+Su arco también vale uno. El
+
+27
+00:00:49,602 --> 00:00:51,064
+cruce de ambas curvas sitúa la
+
+28
+00:00:51,064 --> 00:00:51,322
+carga.
+
+29
+00:00:51,968 --> 00:00:53,516
+Compara la distancia del centro al
+
+30
+00:00:53,516 --> 00:00:55,108
+cruce con el radio. Aquí se
+
+31
+00:00:55,108 --> 00:00:56,558
+refleja cerca del cuarenta y cinco
+
+32
+00:00:56,558 --> 00:00:57,797
+por ciento de la amplitud de
+
+33
+00:00:57,797 --> 00:00:58,077
+la onda.
+
+34
+00:00:58,700 --> 00:01:00,443
+Si compensas esa reactancia, el punto
+
+35
+00:01:00,443 --> 00:01:02,164
+regresa al centro. Así ves que
+
+36
+00:01:02,164 --> 00:01:03,519
+la carga ha quedado adaptada.
+

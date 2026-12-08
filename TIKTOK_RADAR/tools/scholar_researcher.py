@@ -625,21 +625,7 @@ def _adjust_script_word_count(
 ) -> str:
     words = txt.split()
     notes_clause = f"\nPrioridad solicitada por el usuario (solo con datos de las fuentes): {editorial_notes}\n" if editorial_notes else ""
-    if len(words) > 242:
-        c_prompt = (
-            "Ajusta este guion educativo en español peruano cercano (segunda persona 'tú') para que tenga entre 216 y 232 palabras.\n"
-            "REGLAS ESTRICTAS:\n"
-            "- Conserva únicamente hechos presentes en las REFERENCIAS (prohibido añadir datos externos).\n"
-            "- Si usas una comparación cotidiana, márcala explícitamente con 'como', 'imagina' o 'parece'.\n"
-            "- Escribe números de forma natural y entrega SOLO el texto de locución sin títulos ni acotaciones."
-            f"{notes_clause}\n"
-            f"REFERENCIAS:\n{reference_pack[:3600]}\n\n"
-            f"GUION A RECORTAR:\n{txt}"
-        )
-        cand = _clean_script_output(_request_script_text(model, c_prompt, api_key))
-        if 200 <= len(cand.split()) <= 242:
-            return cand
-    elif 95 <= len(words) < 212:
+    if 95 <= len(words) < 212:
         e_prompt = (
             "Amplía este guion educativo en español peruano cercano (segunda persona 'tú') para que tenga entre 220 y 234 palabras.\n"
             "REGLAS ESTRICTAS:\n"
@@ -651,7 +637,7 @@ def _adjust_script_word_count(
             f"GUION A AMPLIAR:\n{txt}"
         )
         cand = _clean_script_output(_request_script_text(model, e_prompt, api_key))
-        if 200 <= len(cand.split()) <= 242:
+        if len(cand.split()) >= 200:
             return cand
     return txt
 
@@ -664,7 +650,7 @@ def generate_feynman_sikelpa_script(
     """
     Traductor Feynman + Narrativa Educativa Contrastada:
     - Construye un paquete completo de fuentes verificadas (`scholar_dossier` + expediente enciclopédico).
-    - Redacta en español peruano cercano (`tú`, 216–234 palabras) explicando fácil sin jerga cruda.
+    - Redacta en español peruano cercano (`tú`, con extensión según el tema) explicando fácil sin jerga cruda.
     - Ejecuta auditoría factual contra las fuentes con bucle de autorreparación dirigida (hasta 2 correcciones
       por modelo indicando las frases exactas a depurar) a través de 5 modelos activos.
     """
@@ -691,7 +677,7 @@ Tema orientador: {question}
 {reference_pack}
 
 REGLAS OBLIGATORIAS DE VERACIDAD Y ESTILO:
-1. Extensión objetivo: entre 214 y 228 palabras divididas en 12 a 15 oraciones cortas separadas por punto seguido (máximo 18 palabras por oración, una sola acción visual por oración, para cuadrar en ~62 segundos dinámicos).
+1. Para una explicación sencilla, unas 220 palabras suelen bastar. Si la comprensión requiere varios conceptos encadenados, desarrolla cada paso con un ejemplo verificable y explica cómo se interpreta el resultado. Usa el espacio que necesites, sin repetir ni rellenar. Escribe oraciones cortas con una acción visual por frase.
 2. Explica ÚNICAMENTE hechos, cifras, lugares, fechas y mecanismos respaldados de forma directa por las "Fuentes verificadas disponibles".
 3. Si algún matiz secundario de la pregunta no aparece detallado en las fuentes, céntrate en lo que SÍ está documentado en las fuentes sin inventar ni completar con suposiciones.
 4. Toda analogía o comparación cotidiana para explicarlo sencillo DEBE marcarse explícitamente como comparación ("imagina que...", "funciona como...", "se parece a...").
@@ -719,10 +705,10 @@ GUION:
                 words = txt.split()
 
                 for repair_round in range(3):
-                    if not (198 <= len(words) <= 246):
+                    if len(words) < 198:
                         txt = _adjust_script_word_count(model, txt, reference_pack, key, editorial_notes=notes)
                         words = txt.split()
-                    if not (198 <= len(words) <= 246):
+                    if len(words) < 198:
                         print(f"[GUION] {model}: longitud fuera de rango ({len(words)} palabras).", flush=True)
                         break
 
@@ -758,7 +744,7 @@ OBSERVACIÓN A CORREGIR: {critique}
 
 REGLAS ESTRICTAS DE CORRECCIÓN:
 - Elimina o reescribe cualquier frase señalada usando ÚNICAMENTE datos explícitos de las REFERENCIAS.
-- Mantén entre 216 y 234 palabras totales (reemplaza lo eliminado con hechos reales que sí estén en las REFERENCIAS para conservar la duración).
+- Conserva los pasos y ejemplos respaldados que el público necesita para entender la explicación.
 - Si usas una comparación cotidiana, márcala con "como", "imagina" o "se parece a".
 - Entrega únicamente la locución final corregida, sin comentarios ni encabezados.
 

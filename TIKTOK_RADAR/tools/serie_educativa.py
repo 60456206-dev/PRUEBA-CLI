@@ -1,4 +1,4 @@
-"""Selección de temas, investigación y ficha editorial de Miga."""
+"""Selección de temas, investigación y ficha editorial de Karlo."""
 import json
 import re
 
@@ -15,7 +15,7 @@ CATALOGO = {
     ],
     "ingenieria": [
         ("¿Qué hace el aire cuando un ala sostiene un avión?", "Airfoil lift", "mono de túnel de viento"),
-        ("¿Cómo avanza un cohete en el vacío?", "Rocket propulsion momentum conservation", "overol de ingeniera espacial"),
+        ("¿Cómo avanza un cohete en el vacío?", "Rocket propulsion momentum conservation", "overol de ingeniería espacial"),
         ("¿Cómo sube el agua por un tornillo que gira?", "Archimedes screw pump", "peto de hidráulica"),
         ("¿Qué mantiene en pie un arco de piedra?", "Masonry arch thrust line", "chaleco de obra"),
         ("¿Cómo se lleva el calor una nevera?", "Vapor compression refrigeration cycle", "chaqueta de refrigeración"),
@@ -88,7 +88,8 @@ def research(series, topic, rank, used, fetch_remote, notes):
         dossier["brick_plaque"] = dossier["top_paper"]["journal"] or dossier["top_paper"]["provider"]
         dossier["combined_academic_context"] = "\n".join(p["evidence"] for p in dossier["papers"])
     directions = (
-        f"{PAUTA[series]} Eres Miga. Abre con «¡Mira esto!» unido al problema y "
+        f"{PAUTA[series]} Cuenta el suceso en un lugar donde tenga sentido observarlo. "
+        "Haz que una acción del lugar sea parte de la explicación. El personaje es Karlo. La producción añade «Soy Karlo» a la locución. Abre el texto del tema con «¡Mira esto!» unido al problema y "
         f"menciona tu {outfit} como parte de la acción inicial. Termina con algo que el público pueda aplicar. "
         "Cuenta la historia con acciones concretas. No leas instrucciones de producción como «presento la función», "
         "«consecuencia visible», «cambio una variable» o «supuesto oculto». Evita cifras y conclusiones de un modelo "
@@ -105,7 +106,7 @@ def research(series, topic, rank, used, fetch_remote, notes):
 
 def research_card(item):
     dossier = item["scholar_dossier"]
-    lines = [f"# Investigación · {item['title']}", "", f"Serie de {item['serie']}. Vestuario de Miga · {item['npc_suit']}.",
+    lines = [f"# Investigación · {item['title']}", "", f"Serie de {item['serie']}. Vestuario de Karlo · {item['npc_suit']}.",
              "", "## Consultas", "", *[f"- {q}" for q in dossier["queries"]],
              "", f"Google Scholar · {dossier['google_scholar_status']}", "", "## Evidencia seleccionada", ""]
     for paper in dossier["papers"]:

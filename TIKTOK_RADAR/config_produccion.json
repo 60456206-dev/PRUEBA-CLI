@@ -3,7 +3,7 @@
   "enfoque_contenido": {
     "modo_activo": "edutainment_3d_npc",
     "opciones_modo": {
-      "edutainment_3d_npc": "Paradojas científicas e ingeniería paso a paso con Miga, investigación académica por episodio y maquetas originales en Remotion.",
+      "edutainment_3d_npc": "Paradojas científicas e ingeniería paso a paso con Karlo, investigación académica por episodio y maquetas originales en Remotion.",
       "noticias_editorial_25d": "Modo legado de noticias diarias RSS con láminas documentales Editorial 2.5D."
     },
     "estilo_visual_3d": "toy_brick_scholar_3d",
@@ -22,12 +22,12 @@
         "mundo_3d_default": "history_arena"
       },
       "E3_INGENIERIA_MENTE": {
-        "nombre": "Ingeniería paso a paso con Miga",
+        "nombre": "Ingeniería paso a paso con Karlo",
         "soundtrack_categoria": "G3_IA_HARDWARE",
         "mundo_3d_default": "machine_core"
       },
       "E4_ESPACIO_PARADOJAS": {
-        "nombre": "Una paradoja científica con Miga",
+        "nombre": "Una paradoja científica con Karlo",
         "soundtrack_categoria": "G4_ESPACIO",
         "mundo_3d_default": "cosmos_planet"
       }

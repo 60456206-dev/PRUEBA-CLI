@@ -13,12 +13,22 @@ function findSentDocument(messages, fileHash, since = 0) {
 function hasApprovedVisualReview(deliveryDir) {
   const metadata = path.join(deliveryDir, 'metadata.json');
   try {
-    if (!fs.existsSync(metadata)) return true; // Entrega anterior a las series.
+    const visualPath = path.join(deliveryDir, 'REVISION_VISUAL.json');
+    const localPath = path.join(deliveryDir, 'REVISION_LOCAL.json');
+    // Las entregas anteriores a las series podían carecer de ficha y de ambos informes.
+    if (!fs.existsSync(metadata)) return !fs.existsSync(visualPath) && !fs.existsSync(localPath);
     const meta = JSON.parse(fs.readFileSync(metadata, 'utf8'));
-    if (!meta.serie) return true;
-    const review = JSON.parse(fs.readFileSync(path.join(deliveryDir, 'REVISION_VISUAL.json'), 'utf8'));
+    if (!meta.serie) return !fs.existsSync(visualPath) && !fs.existsSync(localPath);
+    const review = JSON.parse(fs.readFileSync(visualPath, 'utf8'));
+    if (meta.setting && review.escenario_reconocible !== true) return false;
+    if (meta.presenter === 'Karlo') {
+      if (!meta.setting?.trim() || !review.firma_editorial || review.apertura_con_accion !== true ||
+          !Array.isArray(meta.shots) || !meta.shots.length || meta.shots.length !== meta.beats?.length) return false;
+      if (!meta.shots.every((shot, i) => shot.id === meta.beats[i].shot_id && shot.location?.trim() &&
+          (shot.reactionAt == null || review.planos?.[i]?.reaccion_posterior === true))) return false;
+    }
     if (review.firma_editorial) {
-      const local = JSON.parse(fs.readFileSync(path.join(deliveryDir,'REVISION_LOCAL.json'),'utf8'));
+      const local = JSON.parse(fs.readFileSync(localPath,'utf8'));
       if (local.estado !== 'conservar' || !local.sha256_master || local.sha256_master !== review.sha256_master) return false;
     }
     if (review.sha256_master) {
@@ -255,10 +265,10 @@ function parseGenerateCommand(rawText, options = {}) {
     modeText = 'todos los pilares diarios de Edutainment 3D (4 vídeos)';
   } else if (/\bslot[\s_-]*1\b/.test(lower)) {
     args.push('--genre', 'SLOT_1');
-    modeText = 'Paradoja científica con Miga';
+    modeText = 'Paradoja científica con Karlo';
   } else if (/\bslot[\s_-]*2\b/.test(lower)) {
     args.push('--genre', 'SLOT_2');
-    modeText = 'Ingeniería paso a paso con Miga';
+    modeText = 'Ingeniería paso a paso con Karlo';
   } else if (/\b(e1|cuerpo|biologia|biología|medicina)\b/.test(lower)) {
     args.push('--genre', 'E1');
     modeText = 'Pilar E1 (🧬 Ciencia Extrema & Cuerpo Humano 3D)';

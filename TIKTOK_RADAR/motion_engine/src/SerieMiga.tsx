@@ -61,7 +61,7 @@ const Solid:React.FC<{node:Node;t:number;box:RoundedBoxGeometry;host?:boolean}> 
   const rotation = vector(node,"rot",t,[0,0,0]).map(MathUtils.degToRad) as Vec;
   const finish = node.material ?? "paint";
   const surface = useMemo(()=>surfacePattern(finish),[finish]);
-  const onHost = host || node.character === "Miga";
+  const onHost = host || node.character === "Karlo" || node.character === "Miga";
   const strength = onHost ? .18 : ["wood","metal","glass"].includes(finish) ? .38 : .96;
   const pigment = useMemo(()=>studioPigment(node.color ?? "#ffffff", strength),[node.color,strength]);
   return <group position={vector(node,"pos",t,[0,0,0])} rotation={rotation} scale={vector(node,"size",t,[1,1,1])}

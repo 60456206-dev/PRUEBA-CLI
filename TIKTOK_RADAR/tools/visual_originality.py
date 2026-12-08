@@ -60,7 +60,8 @@ def fingerprint_scene(scene):
         }
 
     return hashlib.sha256(
-        json.dumps([structure(n) for n in scene["nodes"] if n.get("character") != "Miga"], sort_keys=True).encode()
+        json.dumps([structure(n) for n in scene["nodes"]
+                    if not n.get("scenery") and n.get("character") not in ("Miga", "Karlo")], sort_keys=True).encode()
     ).hexdigest()
 
 
@@ -107,6 +108,7 @@ def record(video, meta, boundaries, scenes=None):
                 if scenes
                 else describe(by_id.get(beat["shot_id"], {})),
                 "geometry": fingerprint_scene(scenes[i]) if scenes else "",
+                "location": scenes[i].get("location", "") if scenes else "",
                 "frames": base64.b64encode(segment.tobytes()).decode("ascii"),
             }
         )
@@ -114,6 +116,7 @@ def record(video, meta, boundaries, scenes=None):
         "episode": video.parent.name,
         "title": meta.get("title", ""),
         "treatment": meta.get("visual_treatment", ""),
+        "setting": meta.get("setting", ""),
         "sha256": digest(video),
         "shots": shots,
     }
@@ -122,8 +125,14 @@ def record(video, meta, boundaries, scenes=None):
 def load_history(root):
     directory = root / "historial_visual"
     directory.mkdir(exist_ok=True)
-    archived = {p.stem: read_json(p) for p in directory.glob("*.json")}
+    archived = {}
+    for path in directory.glob("*.json"):
+        entry = read_json(path)
+        if not entry.get("episode", "").startswith("."):
+            archived[path.stem] = entry
     for video in sorted((root / "entregas").glob("*/" + MASTER)):
+        if video.parent.name.startswith("."):
+            continue
         sha = digest(video)
         if sha in archived:
             continue
@@ -293,7 +302,7 @@ def past_treatments(history):
     ]
 
 
-def strategy_conflicts(names, history, treatment=""):
+def strategy_conflicts(names, history, treatment="", setting="", locations=()):
     from editorial_director import _call_gemini_json
 
     past = sorted({s["strategy"] for e in history for s in e["shots"] if s["strategy"]})
@@ -308,17 +317,25 @@ def strategy_conflicts(names, history, treatment=""):
         normalized(t) for t in past_treatments(history)
     }:
         repeated.append(treatment)
+    settings = sorted({e["setting"] for e in history if e.get("setting")})
+    if setting and normalized(setting) in {normalized(place) for place in settings}:
+        repeated.append(f"Escenario ya utilizado: {setting}")
     if repeated:
         return repeated
     review_prompt = (
         "Audita únicamente los planos de propuestas, enumerados desde uno. El archivo es histórico y "
         "puede tener repeticiones internas. Una coincidencia exige el mismo mecanismo visual, acción y "
         "posición relativa, aunque se cambien colores o vestuario. Compartir un objeto, personaje, tema "
-        "o técnica no basta. Confronta también los tratamientos de episodio. Por cada repetición "
+        "o técnica no basta. Cuando se presenta un escenario, revísalo independientemente de los planos. "
+        "Rechaza una propuesta que repita el mismo lugar y disposición espacial aunque cambien el experimento, "
+        "el nombre, los colores o los muebles. Si el archivo carece de lugar explícito, usa lo que muestran "
+        "sus tratamientos y estrategias. Un detalle de instrumento puede aparecer dentro de distintos lugares. "
+        "Valora si el lugar propuesto explica el suceso narrado. Por cada repetición "
         "indica el número del plano NUEVO, el plano con que coincide y el motivo concreto. "
         "Si ninguno se repite responde approved=true y repeats=[]. "
         + json.dumps({"propuestas":list(enumerate(names,1)), "archivo":past, "tratamiento":treatment,
-                      "tratamientos_archivados":past_treatments(history)},ensure_ascii=False))
+                      "tratamientos_archivados":past_treatments(history), "escenario":setting,
+                      "recorrido":locations, "escenarios_archivados":settings},ensure_ascii=False))
     schema = {"type":"OBJECT","properties":{"approved":{"type":"BOOLEAN"},"repeats":{
         "type":"ARRAY","items":{"type":"STRING"}}},"required":["approved","repeats"]}
     review = _call_gemini_json(review_prompt,timeout_sec=55,response_schema=schema) or {}
@@ -335,7 +352,12 @@ def design_scenes(meta, history, checkpoint=None):
     past = sorted({s["strategy"] for e in history for s in e["shots"] if s["strategy"]})
     prompt = (
         f"Dirige un corto educativo 3D de miniaturas para {meta['title']}. Necesito exactamente {len(lines)} planos. No fusiones frases. Frases en orden: "
-        f'{json.dumps(lines, ensure_ascii=False)}. Devuelve {{"treatment":"concepto y progresión visual del episodio","strategies":["..."]}} con una puesta en escena concreta '
+        f'{json.dumps(lines, ensure_ascii=False)}. Devuelve treatment (progresión visual), setting (lugar físico principal), '
+        "locations (lugar o punto de vista físico de cada frase) y strategies (acción de cada frase). Elige un "
+        "escenario propio del suceso. Sitúa al espectador en la apertura mediante arquitectura, terreno, escala "
+        "u objetos que expliquen dónde ocurre. Traza un recorrido con continuidad entre espacios, vistas generales "
+        "y detalles de uso. La ciudad es una opción cuando interviene en la historia. Escenarios ya usados: "
+        f"{json.dumps(sorted({e['setting'] for e in history if e.get('setting')}), ensure_ascii=False)}. Una puesta en escena concreta "
         "por frase. Cada una tiene que usar una acción, objeto protagonista, composición y recurso narrativo "
         "distintos dentro del vídeo y frente al archivo. Cambiar colores, palabras, vestuario o cámara "
         f"no crea una estrategia nueva. Evita expositor frente a maqueta. Elige también un tratamiento global nuevo. Tratamientos anteriores: {json.dumps(past_treatments(history), ensure_ascii=False)}. Archivo: {json.dumps(past, ensure_ascii=False)}."
@@ -343,35 +365,47 @@ def design_scenes(meta, history, checkpoint=None):
     if meta.get("observaciones_visuales"):
         prompt += " Rediseña las acciones afectadas según la revisión del montaje anterior: " + json.dumps(meta["observaciones_visuales"], ensure_ascii=False)
     if meta.get("serie"):
-        prompt += (f" La presentadora Miga viste {meta['npc_suit']}. Integra su acción en la apertura "
+        prompt += (f" Karlo viste {meta['npc_suit']}. Integra su acción en la apertura "
                    "y en el descubrimiento central. El espectador debe ver el mecanismo al oírlo.")
-    signature = hashlib.sha256(json.dumps([lines, meta.get("observaciones_visuales"), sorted(e.get("sha256","") for e in history)],
+    if meta.get("serie") or meta.get("presenter") == "Karlo":
+        prompt += (" Karlo se presenta en primera persona mientras ya se ve el suceso en la apertura. "
+                   "Referencia visual complementaria: @thevanroblox. Si ayuda a explicar una frase, pasa "
+                   "de una vista del lugar a un encuadre más cercano en el que se lean el resultado y la "
+                   "reacción corporal de Karlo. Conserva un objeto del entorno como referencia entre vistas. "
+                   "Diseña la acción para este episodio con personajes y escenarios propios. Escoge este "
+                   "recurso solo cuando aporte más que mostrar directamente el experimento.")
+    signature = hashlib.sha256(json.dumps(["escenarios-v1", lines, meta.get("observaciones_visuales"), sorted((e.get("sha256",""),e.get("setting","")) for e in history)],
                                           ensure_ascii=False).encode()).hexdigest()
     saved = read_json(checkpoint) if checkpoint and checkpoint.exists() else {}
     if saved.get("signature") != signature:
         saved = {}
-    schema = {"type":"OBJECT","properties":{"treatment":{"type":"STRING"},"strategies":{
-        "type":"ARRAY","items":{"type":"STRING"},"minItems":len(lines),"maxItems":len(lines)}},
-        "required":["treatment","strategies"]}
+    list_per_shot = {"type":"ARRAY","items":{"type":"STRING"},"minItems":len(lines),"maxItems":len(lines)}
+    schema = {"type":"OBJECT","properties":{"treatment":{"type":"STRING"},"setting":{"type":"STRING"},
+              "locations":list_per_shot,"strategies":list_per_shot},"required":["treatment","setting","locations","strategies"]}
     for attempt in range(4):
         result = saved if attempt == 0 and saved else _call_gemini_json(prompt, timeout_sec=75,response_schema=schema) or {}
         names = result.get("strategies")
         treatment = result.get("treatment")
+        setting, locations = result.get("setting"), result.get("locations")
         if (
             not isinstance(treatment, str)
             or not treatment.strip()
             or not isinstance(names, list)
             or len(names) != len(lines)
             or not all(isinstance(n, str) and n.strip() for n in names)
+            or not isinstance(setting, str) or not setting.strip()
+            or not isinstance(locations, list) or len(locations) != len(lines)
+            or not all(isinstance(place,str) and place.strip() for place in locations)
         ):
             print(f"[ARTE] Desglose incompleto; esperados {len(lines)}, recibidos {len(names) if isinstance(names,list) else 0}.", flush=True)
-            prompt += f" Corrige el esquema. strategies debe ser una lista de {len(lines)} cadenas, sin objetos."
+            prompt += f" Especifica el escenario físico en setting. locations y strategies deben tener {len(lines)} cadenas cada una."
             continue
-        conflicts = [] if result is saved else strategy_conflicts(names, history, treatment)
+        conflicts = [] if result is saved else strategy_conflicts(names, history, treatment, setting, locations)
         if not conflicts:
             meta["visual_treatment"] = treatment
+            meta["setting"] = setting
             if result is not saved:
-                saved = dict(signature=signature, strategies=names, treatment=treatment, scenes=[])
+                saved = dict(signature=signature, strategies=names, treatment=treatment, setting=setting, locations=locations, scenes=[])
             break
         print(f"[ARTE] Ajustando el desglose: {str(conflicts)[:500]}", flush=True)
         prompt += " Corrige estas colisiones: " + str(conflicts)
@@ -393,22 +427,33 @@ keys es una lista en orden con t de 0.01 a 1, y pos, rot o size absolutas. Escen
 no solo la cámara. 12 a 35 piezas bien colocadas. Encuadre vertical 9:16 de ancho visible aproximado 2.8
 unidades, que mantenga el sujeto dentro. Sin texto, URLs ni medios externos. Color en formato #rrggbb."""
         needs_host = bool(meta.get("serie")) and (index in (0, len(lines)//2) or meta["npc_suit"].casefold() in line.casefold())
+        if index == 0 and meta.get("presenter") == "Karlo":
+            needs_host = True
+            spec += " Reserva espacio para Karlo junto a la acción. Su figura se añade al montar la escena."
         if meta.get("serie"):
-            from miga import author_scene
+            from miga import author_scene, location_geometry
             spec = (f"Construye una miniatura 3D vertical que ilustre esta voz: {line}. Acción: {name}. "
                     f"Tratamiento: {treatment}. Eje Y vertical, frente +Z. Usa suficientes piezas diferenciadas para "
                     "reconocer el sujeto y su acción. La cámara vertical debe mantener la demostración dentro de campo. "
-                    "Si la narración incluye una prenda, Miga ya viene vestida para la acción.")
+                    "Si la narración incluye una prenda, Karlo ya lleva esa prenda para la acción.")
+        spec += (f" El episodio transcurre en {setting}. Este plano se sitúa en {locations[index]}. "
+                 "Construye en nodes los elementos que identifican ese lugar y usa al menos uno en la acción. "
+                 "Integra el sujeto en el espacio: una conexión, un borde, un apoyo o una abertura reales. "
+                 "Distingue distancias por escala, silueta y oclusión. Deja legibles el mecanismo y los subtítulos.")
         for _ in range(3):
             scene = author_scene(spec) if meta.get("serie") else _call_gemini_json(spec, timeout_sec=75) or {}
             scene["strategy"] = name
+            scene["location"] = locations[index]
             try:
                 if meta.get("serie") and not any(n.get("focus") or n.get("proof") for n in scene.get("nodes",[])):
                     raise ValueError("Marca con focus=true el objeto que explica la frase o nombra en proof su parte indispensable.")
-                if needs_host:
+                if needs_host or (meta.get("serie") and scene.get("gesture") == "react"):
                     from miga import place_host
-                    place_host(scene, meta["npc_suit"])
+                    place_host(scene, meta.get("npc_suit") or "chaleco")
                 validate_scene(scene)
+                if meta.get("serie"):
+                    scene["nodes"].append(location_geometry(setting, locations[index], scene))
+                    validate_scene(scene)
                 check_strategies((previous or []) + [scene], history)
                 break
             except (ValueError, KeyError, TypeError) as exc:

@@ -1,0 +1,326 @@
+{
+  "sha256_master": "fc8ee101974c95290c26fa787093848e7eba01fa60c9163e664689fa939d7cc6",
+  "fotogramas": 1968,
+  "planos": [
+    {
+      "id": "SH01",
+      "fotogramas": 205,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "Miga",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 679
+        },
+        {
+          "sujeto": "2",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 237
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 52,
+      "fraccion_en_movimiento_maxima": 0.01339
+    },
+    {
+      "id": "SH02",
+      "fotogramas": 165,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "1",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 581
+        },
+        {
+          "sujeto": "2",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 5,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 484
+        },
+        {
+          "sujeto": "3",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 404
+        },
+        {
+          "sujeto": "4",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 267
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 41,
+      "fraccion_en_movimiento_maxima": 0.04911
+    },
+    {
+      "id": "SH03",
+      "fotogramas": 158,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "4",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 90
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 39,
+      "fraccion_en_movimiento_maxima": 0.00939
+    },
+    {
+      "id": "SH04",
+      "fotogramas": 168,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "1",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 832
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 42,
+      "fraccion_en_movimiento_maxima": 0.01618
+    },
+    {
+      "id": "SH05",
+      "fotogramas": 230,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "9",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 363
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 58,
+      "fraccion_en_movimiento_maxima": 0.02344
+    },
+    {
+      "id": "SH06",
+      "fotogramas": 174,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "7",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 154
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 43,
+      "fraccion_en_movimiento_maxima": 0.00716
+    },
+    {
+      "id": "SH07",
+      "fotogramas": 186,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "0",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 907
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 47,
+      "fraccion_en_movimiento_maxima": 0.0386
+    },
+    {
+      "id": "SH08",
+      "fotogramas": 198,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "1.0",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 840
+        },
+        {
+          "sujeto": "2",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 189
+        },
+        {
+          "sujeto": "4",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 401
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 49,
+      "fraccion_en_movimiento_maxima": 0.01423
+    },
+    {
+      "id": "SH09",
+      "fotogramas": 159,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "5",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 777
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 40,
+      "fraccion_en_movimiento_maxima": 0.11988
+    },
+    {
+      "id": "SH10",
+      "fotogramas": 154,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "0.96",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 101
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 39,
+      "fraccion_en_movimiento_maxima": 0.01042
+    },
+    {
+      "id": "SH11",
+      "fotogramas": 171,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "Miga",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 479
+        },
+        {
+          "sujeto": "4",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 129
+        },
+        {
+          "sujeto": "6",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 7,
+          "muestras_comprobadas": 7,
+          "mayor_dimension_px": 54
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 42,
+      "fraccion_en_movimiento_maxima": 0.00958
+    }
+  ],
+  "estado": "conservar"
+}

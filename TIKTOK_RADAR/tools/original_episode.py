@@ -118,6 +118,8 @@ def describe_episode(directory, meta, scenes, beats):
                 "type": "Animación 3D original",
                 "render_mode": "original_3d",
                 "action": scene["strategy"],
+                "location": scene.get("location", ""),
+                **({"reactionAt": scene["reactionAt"]} if scene.get("reactionAt") is not None else {}),
                 "dur": beat["duration_sec"],
                 "sec": f"{beat['start_sec']:.2f}–{beat['end_sec']:.2f} s",
             }
@@ -132,7 +134,9 @@ def describe_episode(directory, meta, scenes, beats):
         f"Fuente: {meta.get('url') or meta.get('source', '')}",
         "## Planos",
     ]
-    card.extend(f"- {s['id']} · {s['sec']} · {s['action']}" for s in meta["shots"])
+    if meta.get("setting"):
+        card.insert(-1, f"Escenario · {meta['setting']}")
+    card.extend(" · ".join(filter(None, [f"- {s['id']}", s["sec"], s["location"], s["action"]])) for s in meta["shots"])
     (directory / "PAQUETE_NOTICIERO_LISTO.md").write_text(
         "\n\n".join(card) + "\n", encoding="utf-8"
     )
@@ -141,7 +145,7 @@ def describe_episode(directory, meta, scenes, beats):
     save_json(directory / "metadata.json", meta)
 
 
-def certify(directory, destination, meta, words, scenes, history):
+def certify(directory, destination, meta, words, scenes, history, *, comparison_stills=()):
     from video_qc_inspector import VideoQCInspector
 
     master = directory / MASTER
@@ -166,7 +170,7 @@ def certify(directory, destination, meta, words, scenes, history):
     )
     if meta.get("serie"):
         from revision_miga import verify
-        if not verify(directory, meta):
+        if not verify(directory, meta, history, comparison_stills=comparison_stills):
             revision = read_json(directory / "REVISION_VISUAL.json")
             save_json(destination.parent / (destination.name + "_AJUSTES.json"), revision)
             raise VisualCorrectionRequired("La revisión visual pide ajustes.")
@@ -221,7 +225,8 @@ def assemble(delivery, legacy, render_engine):
             from pipeline_autonomo import synthesize_voiceover
 
             voice = work / voice.name
-            asyncio.run(synthesize_voiceover(meta["script"], voice))
+            compact = meta.get("content_mode") != "edutainment_3d_npc"
+            asyncio.run(synthesize_voiceover(meta["script"], voice, compact=compact))
         else:
             for source in [
                 voice,
@@ -269,10 +274,15 @@ def assemble(delivery, legacy, render_engine):
             authored = delivery / PLAN
             if authored.exists() and not feedback.exists() and not (delivery / MASTER).exists():
                 scenes = read_json(authored)
+                if meta.get("serie") and (not meta.get("setting") or not all(s.get("location") for s in scenes)):
+                    scenes = None
+            if scenes is not None:
                 conflicts = strategy_conflicts(
                     [s["strategy"] for s in scenes],
                     history,
                     meta.get("visual_treatment", ""),
+                    meta.get("setting", ""),
+                    [s.get("location","") for s in scenes],
                 )
                 if conflicts:
                     raise ValueError(

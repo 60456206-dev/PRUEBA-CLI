@@ -14,6 +14,24 @@ import visual_originality as visual
 
 
 class OriginalityTests(unittest.TestCase):
+    def test_review_copy_cannot_become_its_own_predecessor(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            draft = root / "entregas" / ".revision_pendiente" / visual.MASTER
+            draft.parent.mkdir(parents=True)
+            draft.write_bytes(b"candidate")
+            sha = visual.digest(draft)
+            visual.archive(root, {"sha256": sha, "episode": draft.parent.name})
+            with mock.patch.object(visual, "record") as record:
+                self.assertEqual(visual.load_history(root), [])
+                record.assert_not_called()
+                final = draft.parent.with_name("emisora")
+                draft.parent.rename(final)
+                entry = {"sha256": sha, "episode": final.name}
+                record.return_value = entry
+                self.assertEqual(visual.load_history(root), [entry])
+                self.assertEqual(visual.read_json(root / "historial_visual" / (sha + ".json")), entry)
+
     def test_camera_palette_and_name_do_not_make_another_shot(self):
         scene = {
             "strategy": "El peldaño se desprende",
@@ -22,6 +40,7 @@ class OriginalityTests(unittest.TestCase):
         other = copy.deepcopy(scene)
         other.update(strategy="La escalera que cae", camera={"pos": [1, 8, 4]})
         other["nodes"][0]["color"] = "#220000"
+        other["nodes"].append({"scenery":"Un andén distinto","children":[{"shape":"cylinder"}]})
         for history, plan in [
             ([], [scene, other]),
             (
@@ -78,11 +97,13 @@ class OriginalityTests(unittest.TestCase):
         responses = [
             {
                 "treatment": "Presentador delante de una vitrina",
+                "setting": "Museo técnico", "locations": ["Vitrina"],
                 "strategies": ["Otra maqueta con presentador"],
             },
             {"approved": False, "repeats": ["presentador"]},
             {
                 "treatment": "Teatro de origami",
+                "setting": "Teatro de papel", "locations": ["Bambalinas de origami"],
                 "strategies": ["Una pieza de papel se despliega"],
             },
             {"approved": True, "repeats": []},
@@ -95,7 +116,16 @@ class OriginalityTests(unittest.TestCase):
                 {"title": "Ejemplo", "beats": [{"text": "Un doblez."}]}, []
             )
         self.assertEqual(plan[0]["strategy"], "Una pieza de papel se despliega")
+        self.assertEqual(plan[0]["location"], "Bambalinas de origami")
+        self.assertIn("Teatro de papel",call.call_args_list[-1].args[0])
         self.assertIn("presentador", call.call_args_list[2].args[0])
+
+    def test_new_experiment_cannot_reuse_the_setting(self):
+        history = [{"setting":"Estación de bombeo","treatment":"Recorrer los depósitos","shots":[]}]
+        with mock.patch("editorial_director._call_gemini_json", side_effect=AssertionError("Lugar ya registrado")):
+            conflicts = visual.strategy_conflicts(["Se abre una compuerta"], history, "Seguir el caudal",
+                                                   "ESTACION de BOMBEO", ["Tubo de descarga"])
+        self.assertIn("Escenario ya utilizado",conflicts[0])
 
     def test_failed_render_releases_its_workspace_and_preserves_previous_master(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -134,7 +164,7 @@ class OriginalityTests(unittest.TestCase):
                 ],
             }
 
-            async def fresh_voice(script, path):
+            async def fresh_voice(script, path, *, compact):
                 path.write_bytes(b"new recording")
                 visual.save_json(
                     path.parent / "WORD_BOUNDARIES.json",

@@ -1,0 +1,15 @@
+{
+  "sha256_master": "fc8ee101974c95290c26fa787093848e7eba01fa60c9163e664689fa939d7cc6",
+  "recomendacion": "ajustar",
+  "revision_editorial": {
+    "SH03": "Entre 18,6 y 19,1 s el pulso ámbar aparece a mitad de la pista inferior. Mantenerlo en el borne de la resistencia hasta que llegue el pulso incidente y mostrar allí el inicio del retorno."
+  },
+  "planos": [
+    {
+      "id": "SH03",
+      "visible": false,
+      "observacion": "Entre 18,6 y 19,1 s el pulso ámbar aparece a mitad de la pista inferior. Mantenerlo en el borne de la resistencia hasta que llegue el pulso incidente y mostrar allí el inicio del retorno."
+    }
+  ],
+  "version_corregida": "2026-12-08_EDU_CARTA_DE_SMITH_R3"
+}

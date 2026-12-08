@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-06T19:48:58.038598+00:00",
+  "updated_at": "2026-12-08T04:58:10.950215+00:00",
   "produced": [
     {
       "topic_id": "e1_rayo_30000_grados_cuerpo",
@@ -48,6 +48,14 @@
       "source_name": "JOURNAL OF NEU… · 2015",
       "link": "https://doi.org/10.4103/0976-3147.158797",
       "produced_at": "2026-12-06T19:48:58.038593+00:00"
+    },
+    {
+      "topic_id": "ingenieria_carta_de_smith",
+      "title": "Carta de Smith: el infinito en un círculo finito",
+      "pillar": "E3_INGENIERIA_MENTE",
+      "source_name": "Michael Steer · Keysight Technologies",
+      "link": "https://helpfiles.keysight.com/csg/e5080a/s1_settings/data_format.htm",
+      "produced_at": "2026-12-08T04:58:10.950211+00:00"
     }
   ]
 }

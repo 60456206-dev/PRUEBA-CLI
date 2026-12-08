@@ -28,6 +28,7 @@ from news_radar import enrich_news_item, scan_all_sources, kw_match
 from audio_generator import (
     DEFAULT_COSTA_RICA_STYLE,
     generate_speech,
+    generate_presented_speech,
     load_locucion_config,
     probe_duration,
 )
@@ -94,7 +95,7 @@ def generate_edutainment_3d_script(
     """
     Genera el guión narrativo infantil respaldado obligatoriamente por estudios de Google Scholar /
     OpenAlex / PubMed (`scholar_dossier`), combinando narrativa vivida estilo @Sikelpa/@Chetitowcc
-    con analogías sencillas estilo @shirusekaii (Método Feynman para niños, 218-234 palabras en «tú»).
+    con analogías sencillas estilo @shirusekaii (Método Feynman para niños, en «tú»).
     """
     notes = editorial_notes or str(item.get("editorial_notes") or "")
     return generate_feynman_sikelpa_script(item, pillar_key=genre_label, editorial_notes=notes)
@@ -272,9 +273,28 @@ REGLAS DE ESTILO PERUANO COLOQUIAL Y FAMILIARIZACIÓN (MUY IMPORTANTE):
     )
 
 
+PRESENTER_INTRO = re.compile(r"^(?:¡?Mira esto[!.:,]?\s+)?(?:Yo\s+)?(?:soy|me llamo|mi nombre es)\s+(Karlo|Miga)\b", re.I)
+
+
+def introduce_presenter(script: str) -> str:
+    """Añade la presentación antes de calcular los planos, la locución y sus marcas."""
+    text = script.strip()
+    if not text:
+        raise ValueError("Falta el guion para la locución de Karlo.")
+    match = PRESENTER_INTRO.match(text)
+    if match:
+        hook = "¡Mira esto! " if "mira esto" in match.group().casefold() else ""
+        rest = text[match.end():].lstrip(" .!,:;")
+        if rest.casefold().startswith("y "):
+            rest = rest[2:].lstrip()
+        text = hook + rest[:1].upper() + rest[1:]
+        return ("Soy Karlo. " + text).strip()
+    return "Soy Karlo. " + text
+
+
 def generate_monetizable_storyboard(news: Dict[str, Any]) -> Dict[str, Any]:
     """
-    Genera el desglose completo para 61–65 segundos:
+    Genera el desglose completo según el modo editorial:
     - Si `news` pertenece a `edutainment_3d_npc` (`E1..E4`), produce guión educativo 3D verificado,
       9 planos Flow 3D con NPC animado + 4 cortes internos 3D en Remotion (Clean 3D Cinema, cero cajas).
     - Si `news` pertenece al modo legado `G1..G4`, conserva intacto el flujo Editorial 2.5D.
@@ -306,7 +326,7 @@ def generate_monetizable_storyboard(news: Dict[str, Any]) -> Dict[str, Any]:
             "fetched_ok": bool(news_enriched.get("fetched_ok", False)),
         }
 
-        script = generate_edutainment_3d_script(news_enriched, pillar_key)
+        script = introduce_presenter(generate_edutainment_3d_script(news_enriched, pillar_key))
         words = script.split()
         word_count = len(words)
         est_duration = round(word_count / 3.6, 1)
@@ -445,7 +465,7 @@ def generate_monetizable_storyboard(news: Dict[str, Any]) -> Dict[str, Any]:
         "fetched_ok": bool(news_enriched.get("fetched_ok", False)),
     }
 
-    script = generate_dynamic_news_script(news_enriched, genre_label)
+    script = introduce_presenter(generate_dynamic_news_script(news_enriched, genre_label))
     words = script.split()
     word_count = len(words)
     est_duration = round(word_count / 3.6, 1)
@@ -549,11 +569,13 @@ def _rescale_sentence_boundaries(audio_path: Path, factor: float) -> None:
         print(f"[PIPELINE] ✅ Marcas temporales reescaladas x{scale:.4f} para mantener sincronía.", flush=True)
 
 
-async def synthesize_voiceover(script: str, output_path: Path, voice: Optional[str] = None) -> float:
+async def synthesize_voiceover(
+    script: str, output_path: Path, voice: Optional[str] = None, *, compact: bool = True,
+) -> float:
     """
     Sintetiza la voz del locutor con calidad humana peruana coloquial (Gemini TTS `Puck` por defecto,
     fallback automático a Edge-TTS) preservando la agilidad natural y garantizando duración
-    monetizable de TikTok Creator Rewards (>61.1s, ideal <= 65.0s).
+    superior al minuto. El montaje breve de noticias puede compactar la voz.
     """
     loc_cfg = load_locucion_config()
     motor = str(loc_cfg.get("motor_principal", "gemini")).lower()
@@ -564,17 +586,10 @@ async def synthesize_voiceover(script: str, output_path: Path, voice: Optional[s
     voice_gemini = str(voice or loc_cfg.get("voz_gemini") or loc_cfg.get("voz_gemini_fallback", "Puck"))
     tighten = bool(loc_cfg.get("tighten_silencios", False))
 
-    dur = generate_speech(
-        script,
-        output_path,
-        voice_gemini=voice_gemini,
-        voice_edge=voice_edge,
-        style=DEFAULT_COSTA_RICA_STYLE,
-        tighten=tighten,
-        prefer_edge=prefer_edge,
-        rate_edge=rate_edge,
-        pitch_edge=pitch_edge,
-    )
+    synthesize = generate_presented_speech if voice_gemini.casefold() == "puck" and script.startswith("Soy Karlo. ") else generate_speech
+    dur = synthesize(script, output_path, voice_gemini=voice_gemini, voice_edge=voice_edge,
+                     style=DEFAULT_COSTA_RICA_STYLE, tighten=tighten, prefer_edge=prefer_edge,
+                     rate_edge=rate_edge, pitch_edge=pitch_edge)
 
     # Si queda por debajo de 61.1s, aplicar ajuste máximo 0.96 (imperceptible, sin volverla lenta) y pad de cierre
     if 0 < dur < 61.1:
@@ -608,7 +623,7 @@ async def synthesize_voiceover(script: str, output_path: Path, voice: Optional[s
             dur = probe_duration(output_path)
 
         print(f"[PIPELINE] ✅ Duración final monetizable asegurada: {dur:.2f}s", flush=True)
-    elif dur > 65.2:
+    elif compact and dur > 65.2:
         factor = min(1.06, dur / 63.8)
         if factor >= 1.01:
             print(f"[PIPELINE] Compactación sutil ({factor:.3f}) para mantener rango óptimo <=65.0s...", flush=True)
@@ -795,7 +810,7 @@ def run_pipeline(
     audio_file = delivery_dir / "LOCUCION_NOTICIERO_62S.mp3"
     loc_cfg = load_locucion_config()
     print("\n3. Sintetizando locución peruana coloquial hiperhumana (Gemini Puck)...", flush=True)
-    real_dur = asyncio.run(synthesize_voiceover(storyboard["script"], audio_file))
+    real_dur = asyncio.run(synthesize_voiceover(storyboard["script"], audio_file, compact=not use_edutainment_3d))
     mon_status = "Cumple >60s para TikTok Monetización" if real_dur >= 60.1 else f"⚠️ Bajo mínimo 60.1s ({real_dur:.2f}s)"
     print(f"   Audio generado con éxito: {audio_file.name} ({real_dur:.2f} s | {mon_status})")
 
@@ -858,6 +873,7 @@ def run_pipeline(
         "scholar_dossier": storyboard.get("scholar_dossier", {}),
         "reviewed_sources": top_news.get("reviewed_sources", []),
         "editorial_notes": top_news.get("editorial_notes", ""),
+        "presenter": "Karlo",
         "topic_id": storyboard.get("topic_id", ""),
         "serie": top_news.get("serie", ""),
         "world_kind": storyboard.get("world_kind", ""),

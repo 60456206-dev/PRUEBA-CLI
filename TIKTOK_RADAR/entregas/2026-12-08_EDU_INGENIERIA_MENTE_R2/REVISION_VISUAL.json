@@ -1,0 +1,65 @@
+{
+  "planos": [
+    {
+      "id": "SH01",
+      "visible": true,
+      "observacion": "Miga aparece junto al puerto de prueba conectando el cable y se enciende el piloto rojo correctamente."
+    },
+    {
+      "id": "SH02",
+      "visible": true,
+      "observacion": "La sección coaxial se despliega mostrando claramente el conductor, aislante y blindaje junto al número 50."
+    },
+    {
+      "id": "SH03",
+      "visible": true,
+      "observacion": "Se distinguen la cresta turquesa avanzando y la cresta ámbar de retorno hacia la fuente."
+    },
+    {
+      "id": "SH04",
+      "visible": true,
+      "observacion": "El analizador muestra con claridad el punto de la carga en la carta de Smith."
+    },
+    {
+      "id": "SH05",
+      "visible": true,
+      "observacion": "La calculadora muestra la división y revela el número 2 en su ventanilla de salida."
+    },
+    {
+      "id": "SH06",
+      "visible": true,
+      "observacion": "El calibrador extiende la mordaza para indicar la distancia correspondiente a la fracción reflejada."
+    },
+    {
+      "id": "SH07",
+      "visible": true,
+      "observacion": "La bandeja separa claramente las fichas de potencia reflejada y entregada."
+    },
+    {
+      "id": "SH08",
+      "visible": true,
+      "observacion": "El brazo de radio fijo gira en el tambor de fase mientras se libera el cable inferior."
+    },
+    {
+      "id": "SH09",
+      "visible": true,
+      "observacion": "La segunda resistencia desciende y se conecta en paralelo formando las ramas correctamente."
+    },
+    {
+      "id": "SH10",
+      "visible": true,
+      "observacion": "El punto de medida se sitúa exactamente en la diana central del medidor."
+    },
+    {
+      "id": "SH11",
+      "visible": true,
+      "observacion": "Miga compara los dos indicadores mostrando claramente el movimiento pivotante frente al deslizante."
+    }
+  ],
+  "portada_legible": true,
+  "repeticiones": [],
+  "recomendacion": "conservar",
+  "modelo": "gemini-flash-lite-latest",
+  "sha256_master": "fc8ee101974c95290c26fa787093848e7eba01fa60c9163e664689fa939d7cc6",
+  "firma_editorial": "ae35e612db06662dbaa365f727a572802a7ab09bb2c35f4832352e8529e31829"
+}

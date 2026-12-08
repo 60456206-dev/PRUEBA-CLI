@@ -346,7 +346,7 @@ class VideoQCInspector:
         if dur < 60.05:
             errors.append(f"Duración {dur}s es inferior a 60.1s. NO califica para TikTok Creator Rewards (>60s).")
             score -= 40
-        elif dur > 65.0:
+        elif dur > 65.0 and self.metadata.get("content_mode") != "edutainment_3d_npc":
             warnings.append(f"Duración {dur}s por encima del objetivo de montaje de 61–65 s.")
             score -= 5
 

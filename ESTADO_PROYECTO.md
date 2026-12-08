@@ -2,11 +2,29 @@
 
 Actualizado: 2026-12-08.
 
+## TikTok News · Karlo y referencia visual @thevanroblox
+
+El usuario eligió **Karlo** como nombre del personaje. Cada vídeo nuevo incluye su presentación en la voz y los subtítulos de apertura. Para la serie educativa, la presentación comparte plano con la primera acción del tema. @thevanroblox se suma a las referencias para el paso del lugar a una reacción corporal cuando ayuda a entender el resultado. Los ejemplos consultados están en `SERIE_EDUCATIVA.md`.
+
+[Muestra de Karlo V2](TIKTOK_RADAR/referencias_tiktok/Karlo_apertura_muestra_V2.mp4) generada y revisada, 4,54 s, SHA-256 `7dfc87efcdd7…`. Una comparación de voz distinguió «Carlo» en V2 y «Carlos» en V1. El subtítulo escribe «Karlo». Se prolongó 15 fotogramas para la nueva toma. V2 está pendiente de aceptación. Se recomienda conservar su voz y su gesto como referencia.
+
+Verificación en AWS del 8 de diciembre. La producción con Puck usa la toma revisada de «Soy Karlo» y conserva las marcas de la narración posterior. La revisión exige que la presentación comparta plano con la primera acción y comprueba el orden del gesto. En una prueba sobre el MP4 de la balanza aprobó la acción y rechazó el escenario propuesto de lonja porque solo veía una mesa y una pared lisa. Se contrastaron 23 referencias visuales del historial de 26 másteres. WhatsApp exige que los controles correspondan al MP4 de la serie. En AWS se comprobó la pista de voz y el subtítulo con una narración de prueba. Pasaron 91 pruebas de Python y 13 del bot en cada copia. La primera entrega de Karlo por turno automático sigue pendiente.
+
+Acceso de producción vigente desde el 8 de diciembre: `ubuntu@77.114.11.7`, directorio `~/TIKTOK-NEWS`. Identidad SSH cotejada con la clave histórica. El historial recuperado del servidor contiene siete temas, incluida la carta de Smith.
+
 ## TikTok News · Escenarios y entrega de «La carta de Smith» R4
 
 - Cada vídeo nuevo lleva un escenario principal distinto, ligado al tema y reconocible en la apertura. Cada plano se diseña para su frase y se compara con el historial. Solo para R4 el usuario pidió conservar las animaciones de R3 y trasladar las demostraciones a una emisora urbana.
 - Máster R4 generado, revisado y entregado por WhatsApp el 8 de diciembre a las 09:11 UTC (acuse 2, SHA-256 `0ae9bda4daf2…`). Verificados los once planos, la portada, los 30 grupos animados y el audio de R3. Se contrastaron la emisora con 25 aperturas anteriores y el conector y los dos indicadores con fotogramas ampliados de ambas versiones. El máster y el recibo están en AWS en `~/TIKTOK-NEWS/entregas/2026-12-08_EDU_CARTA_DE_SMITH_R4/`. [Huella visual de la emisora](https://github.com/60456206-dev/TIKTOK-NEWS/blob/main/historial_visual/0ae9bda4daf2bc0805af5c2a01c9fea89b03c84ddf25625fa5b1ddcb36351c42.json)
 - 82,01 s, 1080×1920 a 24 fps y −14,1 LUFS. El control técnico marcó dos pausas de lectura entre 44,25 y 47,21 s, ya presentes en R3. La revisión recomienda conservar R4. Pendientes la aceptación del usuario y la publicación en TikTok.
+- Retoma del 8 de diciembre: los 29 archivos de R4 coinciden por SHA-256 en las dos copias locales y AWS. El [máster R4](TIKTOK_RADAR/entregas/2026-12-08_EDU_CARTA_DE_SMITH_R4/NOTICIERO_FINAL_62S.mp4) decodifica completo. Se retiraron 242 MiB de caché del ensayo de la carta de Smith.
+
+## TikTok Radar · Carta de Smith
+
+
+- R3 con Miga generada, revisada y entregada por WhatsApp el 8 de diciembre a las 07:40 UTC (acuse del servidor 1, SHA-256 `757c918a75b1…`). [Máster R3](TIKTOK_RADAR/entregas/2026-12-08_EDU_CARTA_DE_SMITH_R3/NOTICIERO_FINAL_62S.mp4). Pendientes la aceptación del usuario y la publicación.
+- La primera versión entregada, de 64 s y fondo negro, motivó el cambio al estilo de la serie. R2 queda como fuente de montaje. En R3 el pulso ámbar nace en el borne de la resistencia al oír «llega al conector». Comprobados el contacto, tres muestras por plano y la portada. Los otros 1.810 fotogramas y la pista de audio coinciden con R2. Comparación con 23 másteres y con los otros diez planos de R2.
+- 82,01 s, 1080×1920 a 24 fps, −14,1 LUFS. QC 90/100 por dos pausas de lectura entre 44,25 y 47,21 s. Permiten leer un tercio del radio y contar nueve fichas. Recomendación editorial de conservar R3. El ejemplo de 100 Ω sobre 50 Ω se verificó con scikit-rf.
 
 ## TikTok Radar · Cohete V4 entregado y turnos verificados en AWS
 
@@ -32,7 +50,7 @@ Las entregas audiovisuales están en [PRUEBA-CLI · entregas](https://github.com
 
 ## TikTok Radar · Retoma al cambiar de cuenta
 
-- Proyecto activo en AWS: ubuntu@3.137.158.128, carpeta ~/TIKTOK-NEWS. Plan, decisiones y operación en [SERIE_EDUCATIVA.md](TIKTOK_RADAR/SERIE_EDUCATIVA.md).
+- El usuario comunicó el 8 de diciembre la nueva IP del servidor de producción de TikTok Radar en AWS. El acceso previsto es `ubuntu@18.216.208.199` y la carpeta del proyecto es `~/TIKTOK-NEWS`. Plan, decisiones y operación en [SERIE_EDUCATIVA.md](TIKTOK_RADAR/SERIE_EDUCATIVA.md).
 - Google Scholar vía SerpApi verificado a las 02:20 UTC. Tres artículos con enlaces para Braess y tres para propulsión. La clave es privada y se conserva en AWS. Para verificar desde esa máquina, ejecutar `python3 ~/TIKTOK-NEWS/tools/conectar_scholar.py`.
 - Cron y WhatsApp activos. Los turnos de paradojas e ingeniería arrancan a las 16:30 y 19:00 de Perú. Ventanas propuestas para publicar a las 18:00 y 20:30. Reintento de adjuntos pendientes cada 15 minutos. Rotación aplicada en AWS (2421,8 MiB retirados, 18 huellas preservadas).
 - Verificado el 7 de diciembre a las 21:44 de Perú en AWS. Cron instalado, bot conectado y cero adjuntos pendientes. Se corrigió una prueba que había escrito una incidencia simulada en el estado de producción. Verificada en el servidor sin alterar ese estado. El primer envío de los nuevos turnos diarios sigue pendiente de comprobación.

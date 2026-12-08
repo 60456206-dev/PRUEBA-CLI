@@ -18,6 +18,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import unicodedata
 import urllib.error
@@ -489,6 +490,56 @@ def _finalize_voice_audio(raw_wav: bytes, output_path: Path) -> None:
         tmp_wav.unlink(missing_ok=True)
 
 
+def generate_presented_speech(script: str, output_path: Path, **voice_options) -> float:
+    """Monta la toma revisada de Puck y traslada las marcas originales del cuerpo del episodio."""
+    intro = "Soy Karlo."
+    body = script[len(intro):].strip()
+    if not script.startswith(intro) or not body:
+        return generate_speech(script, output_path, **voice_options)
+    greeting = Path(__file__).resolve().parents[1] / "audio_assets" / "Karlo_presentacion_Puck.wav"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output_path.parent) as folder:
+        work = Path(folder)
+        body_dir = work / "cuerpo"
+        body_dir.mkdir()
+        narration = body_dir / "locucion.wav"
+        generate_speech(body, narration, **voice_options)
+        offset = probe_duration(greeting) + .12
+        mixed = work / output_path.name
+        layout = "stereo" if output_path.suffix.lower() == ".wav" else "mono"
+        audio_filter = (f"[0:a]aresample=48000,aformat=channel_layouts={layout},volume=0.92,"
+                        "afade=t=out:st=1.04:d=0.020,apad=pad_dur=0.12[a];"
+                        f"[1:a]aresample=48000,aformat=channel_layouts={layout}[b];"
+                        "[a][b]concat=n=2:v=0:a=1")
+        subprocess.run(["ffmpeg","-nostdin","-v","error","-i",str(greeting),"-i",str(narration),
+                        "-filter_complex",audio_filter,"-b:a","256k",str(mixed)],check=True)
+        words_path = body_dir / "WORD_BOUNDARIES.json"
+        if not words_path.exists():
+            if not extract_word_boundaries_whisper(narration, script=body):
+                extract_word_boundaries_acoustic(narration, body)
+        words = json.loads(words_path.read_text(encoding="utf-8"))
+        if not words:
+            raise ValueError("Faltan las marcas de la narración que sigue a Karlo.")
+        shifted = [{"text":"Soy","start":0.0,"end":.36},{"text":"Karlo.","start":.55,"end":round(offset-.12,3)}]
+        for word in words:
+            shifted.append({**word, "start":round(word["start"]+offset,3), "end":round(word["end"]+offset,3)})
+        sentence_marks = body_dir / "SENTENCE_BOUNDARIES.json"
+        sentences = _reconstruct_sentences_from_words(shifted)
+        if sentence_marks.is_file():
+            body_sentences = json.loads(sentence_marks.read_text(encoding="utf-8"))
+            if body_sentences:
+                sentences = [{"text":intro, "start":0.0, "end":shifted[1]["end"]}]
+                sentences.extend({**s,"start":round(s["start"]+offset,3),"end":round(s["end"]+offset,3)}
+                                 for s in body_sentences)
+        for filename, rows in (("WORD_BOUNDARIES.json", shifted), ("SENTENCE_BOUNDARIES.json", sentences)):
+            (work/filename).write_text(json.dumps(rows,ensure_ascii=False),encoding="utf-8")
+        duration = probe_duration(mixed)
+        for filename in ("WORD_BOUNDARIES.json","SENTENCE_BOUNDARIES.json"):
+            (work/filename).replace(output_path.parent/filename)
+        mixed.replace(output_path)
+        return duration
+
+
 def generate_speech_gemini(
     text: str,
     output_path: Path,
@@ -506,6 +557,11 @@ def generate_speech_gemini(
 
     if not style:
         style = DEFAULT_COSTA_RICA_STYLE
+    if re.search(r"\bKarlo\b", clean_text[:55], re.IGNORECASE):
+        # Grafía fonética solo para el sintetizador. Las marcas y los subtítulos usan el guion original.
+        clean_text = re.sub(r"\bKarlo\b", "Kár-lo", clean_text, flags=re.IGNORECASE)
+        style += (" En la presentación, el nombre tiene dos sílabas con acento en la primera, "
+                  "y termina con la vocal o, como el nombre italiano Carlo. Haz una breve pausa ahí.")
 
     loc_cfg = load_locucion_config()
     models_to_try = list(

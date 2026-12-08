@@ -47,6 +47,27 @@ test('la entrega de Miga requiere la revisión favorable de sus propios planos',
   assert.equal(hasApprovedVisualReview(folder), false);
   write('REVISION_LOCAL.json', {estado:'conservar', sha256_master:signed.sha256_master});
   assert.equal(hasApprovedVisualReview(folder), true);
+  write('metadata.json', {serie:'ingenieria', setting:'Estación de bombeo', beats:[{shot_id:'SH01'}]});
+  assert.equal(hasApprovedVisualReview(folder), false);
+  write('REVISION_VISUAL.json', {...signed, escenario_reconocible:true});
+  assert.equal(hasApprovedVisualReview(folder), true);
+  const actual = {serie:'ingenieria', presenter:'Karlo', setting:'Lonja', beats:[{shot_id:'SH01'}],
+    shots:[{id:'SH01',location:'Muelle',reactionAt:.65}]};
+  write('metadata.json', actual);
+  assert.equal(hasApprovedVisualReview(folder), false);
+  const checked = {...review, escenario_reconocible:true, apertura_con_accion:true,
+    planos:[{id:'SH01',visible:true,reaccion_posterior:true}]};
+  write('REVISION_VISUAL.json', checked);
+  assert.equal(hasApprovedVisualReview(folder), false);
+  write('REVISION_VISUAL.json', {...signed,...checked,planos:[{id:'SH01',visible:true,reaccion_posterior:false}]});
+  assert.equal(hasApprovedVisualReview(folder), false);
+  write('REVISION_VISUAL.json', {...signed,...checked});
+  assert.equal(hasApprovedVisualReview(folder), true);
+  fs.unlinkSync(path.join(folder,'metadata.json'));
+  assert.equal(hasApprovedVisualReview(folder), false);
+  write('metadata.json', {...actual,setting:''});
+  assert.equal(hasApprovedVisualReview(folder), false);
+  write('metadata.json', actual);
   fs.writeFileSync(path.join(folder,'NOTICIERO_FINAL_62S.mp4'), 'otro montaje');
   assert.equal(hasApprovedVisualReview(folder), false);
   write('REVISION_VISUAL.json', {...review, recomendacion: 'ajustar'});

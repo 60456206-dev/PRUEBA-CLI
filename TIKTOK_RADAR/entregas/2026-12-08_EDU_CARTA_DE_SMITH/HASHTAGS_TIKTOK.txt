@@ -1,0 +1,3 @@
+¿Dónde cabe una resistencia infinita? Sigue el punto en la carta de Smith. En una línea de 50 Ω, la carga de 50 + j50 Ω devuelve cerca del 45 % de la amplitud de tensión.
+
+#CartaDeSmith #Radiofrecuencia #Ingeniería #Electrónica #Telecomunicaciones

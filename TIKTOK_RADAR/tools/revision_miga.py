@@ -8,6 +8,7 @@ import subprocess
 import shutil
 import tempfile
 import urllib.request
+from pathlib import Path
 
 from PIL import Image, ImageDraw
 
@@ -15,14 +16,16 @@ from visual_originality import MASTER, PLAN, digest, read_json, save_json
 from revision_local_miga import inspect_master
 
 
-def contact_sheet(folder, beats):
+def contact_sheet(folder, beats, scenes=None):
     tile_w, tile_h = 160, 284
     sheet = Image.new("RGB", (tile_w*9, ((len(beats)+2)//3)*(tile_h+20)), "#21252b")
     draw = ImageDraw.Draw(sheet)
     for index, beat in enumerate(beats):
         x, y = index%3*tile_w*3, index//3*(tile_h+20)
         draw.text((x+3,y+2), beat["shot_id"],fill="white")
-        for column, fraction in enumerate((0.10,0.52,0.90)):
+        cue = scenes[index].get("reactionAt") if scenes else None
+        fractions = (0.10,0.52,0.90) if cue is None else (min(.10,cue/2), cue, cue+.12)
+        for column, fraction in enumerate(fractions):
             time = beat["start_sec"] + fraction*(beat["end_sec"] - beat["start_sec"])
             pixels = subprocess.check_output(["ffmpeg","-nostdin","-v","error","-ss",str(time),
                 "-i",str(folder/MASTER),"-frames:v","1","-vf",f"scale={tile_w}:{tile_h}",
@@ -46,19 +49,65 @@ def preserve_preview(folder):
 
 def approved(review):
     return (all(r.get("visible") is True for r in review["planos"]) and review.get("portada_legible") is True
-            and review.get("repeticiones")==[] and review.get("recomendacion")=="conservar")
+            and review.get("repeticiones")==[] and review.get("recomendacion")=="conservar"
+            and review.get("escenario_reconocible",True) is True
+            and review.get("apertura_con_accion",True) is True
+            and all(r.get("reaccion_posterior",True) is True for r in review["planos"]))
 
 
-def verify(folder, meta):
+def setting_references(deliveries, history, master_sha):
+    references = {}
+    for entry in sorted(history, key=lambda e: e.get("episode", ""), reverse=True):
+        name = entry.get("episode")
+        if not name or Path(name).name != name or entry.get("sha256") == master_sha:
+            continue
+        place = entry.get("setting") or name
+        if place in references:
+            continue
+        for filename in ("PORTADA_AI_BASE.jpg", "PORTADA_TIKTOK_916.jpg"):
+            path = deliveries / name / filename
+            if path.is_file():
+                references[place] = path
+                break
+    return references
+
+
+def verify(folder, meta, history=(), comparison_stills=()):
     beats = meta["beats"]
     expected = [b["shot_id"] for b in beats]
     plan_path = folder/PLAN
-    local = inspect_master(folder, read_json(plan_path), beats)
+    scenes = read_json(plan_path)
+    locations = [s.get("location", "") for s in scenes]
+    local = inspect_master(folder, scenes, beats)
     save_json(folder/"REVISION_LOCAL.json",local)
     audit_path = folder/"REVISION_VISUAL.json"
-    signature = hashlib.sha256(json.dumps([local["sha256_master"], digest(plan_path),
+    karlo = meta.get("presenter") == "Karlo" and bool(meta.get("serie"))
+    if karlo and (not (meta.get("setting") or "").strip() or len(locations) != len(beats)
+                  or not all(isinstance(place,str) and place.strip() for place in locations)):
+        save_json(audit_path, {"recomendacion":"ajustar", "motivo":"Falta el escenario o el lugar de un plano.",
+                               "sha256_master":local["sha256_master"]})
+        preserve_preview(folder)
+        return False
+    reactions = [beat["shot_id"] for beat, scene in zip(beats, scenes) if scene.get("reactionAt") is not None]
+
+    def complete(review):
+        rows = review.get("planos")
+        return (isinstance(rows, list) and all(isinstance(r, dict) for r in rows)
+                and [r.get("id") for r in rows] == expected
+                and (not karlo or isinstance(review.get("apertura_con_accion"), bool))
+                and (not meta.get("setting") or (isinstance(review.get("escenario_reconocible"), bool)
+                     and isinstance(review.get("observacion_escenario"), str)
+                     and bool(review["observacion_escenario"].strip())))
+                and all(isinstance(r.get("reaccion_posterior"), bool) for r in rows if r["id"] in reactions))
+    references = setting_references(Path(__file__).resolve().parents[1]/"entregas", history, local["sha256_master"]) if meta.get("setting") else {}
+    signature_parts = [local["sha256_master"], digest(plan_path),
         digest(folder/"PORTADA_TIKTOK_916.jpg"), [(b["shot_id"],b["text"],b["start_sec"],b["end_sec"]) for b in beats],
-        [(s["id"],s.get("action","")) for s in meta.get("shots",[])], "miga-editorial-3"],ensure_ascii=False).encode()).hexdigest()
+        [(s["id"],s.get("action","")) for s in meta.get("shots",[])],
+        meta.get("setting",""), locations, [(place,digest(path)) for place,path in references.items()],
+        karlo, "miga-editorial-5"]
+    if comparison_stills:
+        signature_parts.append([(p.name, digest(p)) for p in comparison_stills])
+    signature = hashlib.sha256(json.dumps(signature_parts,ensure_ascii=False).encode()).hexdigest()
     if local["estado"]!="conservar":
         save_json(audit_path,{"recomendacion":"ajustar","control":"local","sha256_master":local["sha256_master"],
                               "planos":[r for r in local["planos"] if r["incidencias"]]})
@@ -72,23 +121,20 @@ def verify(folder, meta):
             review = read_json(path)
         except (OSError, ValueError):
             continue
-        if (isinstance(review,dict) and review.get("firma_editorial")==signature and
-                isinstance(review.get("planos"),list) and
-                all(isinstance(r,dict) for r in review["planos"]) and
-                [r.get("id") for r in review["planos"]]==expected):
+        if isinstance(review,dict) and review.get("firma_editorial")==signature and complete(review):
             if not (folder/"REVISION_PLANOS.jpg").exists():
-                contact_sheet(folder,beats)
+                contact_sheet(folder,beats,scenes)
             if path!=audit_path:
                 save_json(audit_path,review)
             return approved(review)
-    contact_sheet(folder,beats)
+    contact_sheet(folder,beats,scenes)
     actions = {shot["id"]: shot.get("action", "") for shot in meta.get("shots", [])}
     prompt = ("Examina de izquierda a derecha los tres instantes de cada plano y la portada. "
               "Juzga por lo que aparece en pantalla si un espectador que ve el episodio una vez puede identificar "
               "qué cambia, qué lo provoca y cuál es el resultado. Comprueba que los subtítulos, el brillo del vidrio, "
               "las sombras, los movimientos secundarios y la cámara dejan ver la acción principal. "
               "Evalúa que el objeto principal sea "
-              "reconocible, la imagen explique su frase, la presentadora de bloques y su pasador turquesa "
+              "reconocible, la imagen explique su frase, el personaje de bloques y su pasador turquesa "
               "aparezcan en la apertura, el vestuario cuadre con el episodio y no haya planos repetidos. "
               "Compara la frase y la acción prevista con lo que se distingue dentro del encuadre. "
               "Marca visible=false si falta la parte que explica la acción (por ejemplo, la punta que "
@@ -101,6 +147,20 @@ def verify(folder, meta):
               +json.dumps([{"id":b["shot_id"], "frase":b["text"], "accion":actions.get(b["shot_id"], "")}
                            for b in beats],ensure_ascii=False))
     parts = [{"text":prompt}]
+    if karlo:
+        parts.append({"text":"Devuelve apertura_con_accion (booleano). Karlo se presenta con el fenómeno "
+                      "ya en cuadro y la primera acción del tema ocurre en ese mismo plano. Un saludo aislado falla."})
+    if reactions:
+        parts.append({"text":"En " + ", ".join(reactions) + " las tres muestras corresponden al inicio, al "
+                      "resultado previsto y al gesto posterior. En cada una de esas filas devuelve "
+                      "reaccion_posterior (booleano). Comprueba que el resultado se ve y que Karlo "
+                      "reacciona después. Si se anticipa o la secuencia es ilegible, marca false."})
+    if meta.get("setting"):
+        parts.append({"text": "Comprueba en las imágenes si la apertura permite identificar el lugar y si el "
+                      "entorno participa en el suceso a lo largo del recorrido. Describe dos pistas visibles en "
+                      "observacion_escenario. Devuelve escenario_reconocible (booleano) y recomienda ajustar si "
+                      "sólo ves objetos expuestos sobre la misma mesa o un fondo intercambiable. Escenario y recorrido previstos: "
+                      + json.dumps([meta["setting"],locations],ensure_ascii=False)})
     def append_image(im):
         buf=io.BytesIO()
         im.convert("RGB").save(buf,format="JPEG",quality=89)
@@ -113,17 +173,59 @@ def verify(folder, meta):
     with Image.open(folder/"PORTADA_TIKTOK_916.jpg") as cover:
         cover.thumbnail((810,1440))
         append_image(cover)
-    body=json.dumps({"contents":[{"parts":parts}],"generationConfig":{"responseMimeType":"application/json"}}).encode()
-    for model in ("gemini-4-hydrogen","gemini-flash-lite-latest","gemini-3.5-flash"):
+    if comparison_stills:
+        parts.append({"text": "Las hojas siguientes amplían fotogramas decodificados en los mismos tiempos "
+                      "de la revisión anterior (fila superior) y del máster actual (fila inferior). "
+                      "Examina el contacto, el desplazamiento y el resultado en la fila inferior. "
+                      "Valora la visibilidad de la acción también en el encuadre completo."})
+        for path in comparison_stills:
+            parts.append({"text": path.stem})
+            with Image.open(path) as still:
+                append_image(still)
+    if references:
+        parts.append({"text":"Estas son referencias visuales archivadas, algunas con el titular de portada. "
+                      "Contrasta los lugares visibles con el nuevo vídeo. Registra en repeticiones cualquier "
+                      "escenario equivalente. Compartir solo un instrumento o personaje es válido."})
+        items = list(references.items())
+        for start in range(0, len(items), 5):
+            group = items[start:start+5]
+            parts.append({"text":"De izquierda a derecha: "+json.dumps([place for place,_ in group],ensure_ascii=False)})
+            strip = Image.new("RGB", (180*len(group),320))
+            for i, (_, path) in enumerate(group):
+                with Image.open(path) as still:
+                    strip.paste(still.convert("RGB").resize((180,320)),(180*i,0))
+            append_image(strip)
+    boolean = {"type":"BOOLEAN"}
+    string = {"type":"STRING"}
+    row = {"id":string, "visible":boolean, "observacion":string}
+    if reactions:
+        row["reaccion_posterior"] = boolean
+        parts.append({"text":"En los planos que no tienen gesto de reacción previsto, indica reaccion_posterior=true."})
+    fields = {"planos":{"type":"ARRAY","items":{"type":"OBJECT","properties":row,"required":list(row)}},
+              "portada_legible":boolean, "repeticiones":{"type":"ARRAY","items":string},
+              "recomendacion":{"type":"STRING","enum":["conservar","ajustar"]}}
+    if karlo:
+        fields["apertura_con_accion"] = boolean
+    if meta.get("setting"):
+        fields.update(escenario_reconocible=boolean, observacion_escenario=string)
+    schema = {"type":"OBJECT","properties":fields,"required":list(fields)}
+    body=json.dumps({"contents":[{"parts":parts}],"generationConfig":{
+        "responseMimeType":"application/json","responseSchema":schema}}).encode()
+    attempts = {}
+    for model in ("gemini-4-hydrogen","gemini-flash-lite-latest","gemini-3.5-flash","gemini-3.5-flash-lite"):
         req=urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
             headers={"Content-Type":"application/json","x-goog-api-key":os.environ["GEMINI_API_KEY"]},data=body)
         try:
             with urllib.request.urlopen(req,timeout=90) as resp:
                 answer=json.load(resp)["candidates"][0]["content"]["parts"]
             review=json.loads("".join(p.get("text","") for p in answer if not p.get("thought")))
-            rows=review["planos"]
-            if [r["id"] for r in rows] != expected:
+            if not isinstance(review,dict) or not complete(review):
+                attempts[model] = "Respuesta incompleta o planos fuera de orden"
                 continue
+            if meta.get("setting"):
+                review["escenarios_comparados"] = list(references)
+            if not approved(review):
+                review["recomendacion"]="ajustar"
             review["modelo"]=model
             review["sha256_master"]=local["sha256_master"]
             review["firma_editorial"]=signature
@@ -132,8 +234,9 @@ def verify(folder, meta):
             if not ok:
                 preserve_preview(folder)
             return ok
-        except (OSError,ValueError,KeyError,IndexError,TypeError):
-            continue
-    save_json(folder/"REVISION_VISUAL.json", {"estado":"pendiente de revisión", "motivo":"Servicio visual sin respuesta verificable"})
+        except (OSError,ValueError,KeyError,IndexError,TypeError) as error:
+            attempts[model] = f"HTTP {error.code}" if hasattr(error,"code") else type(error).__name__
+    save_json(folder/"REVISION_VISUAL.json", {"estado":"pendiente de revisión",
+              "motivo":"Servicio visual sin respuesta verificable","intentos":attempts})
     preserve_preview(folder)
     raise RuntimeError("No se pudo comprobar la revisión visual de cada plano.")

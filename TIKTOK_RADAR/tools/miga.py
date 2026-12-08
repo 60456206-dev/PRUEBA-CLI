@@ -1,4 +1,4 @@
-"""Identidad de la presentadora y composición de los planos originales en Remotion."""
+"""Identidad del personaje y composición de los planos originales en Remotion."""
 import hashlib
 import json
 import math
@@ -22,7 +22,8 @@ SCENE_SCHEMA = {"type":"OBJECT","properties":{
     "sky":{"type":"ARRAY","items":{"type":"STRING"}},
     "camera":{"type":"OBJECT","properties":{"pos":VECTOR,"at":VECTOR,"fov":{"type":"NUMBER"},"move":{"type":"STRING","enum":list(CAMERA_MOVES)}},
               "required":["pos","at","fov"]},
-    "gesture":{"type":"STRING","enum":["rest","point","hold"]},
+    "gesture":{"type":"STRING","enum":["rest","point","hold","react"]},
+    "reactionAt":{"type":"NUMBER","minimum":0.05,"maximum":0.85},
     "nodes":{"type":"ARRAY","items":PRIMITIVE}},
     "required":["sky","camera","nodes"]}
 
@@ -30,7 +31,12 @@ SCENE_SCHEMA = {"type":"OBJECT","properties":{
 def author_scene(spec):
     from editorial_director import _call_gemini_json
     instruction = (
-        " Construye entre 10 y 30 piezas con volumen, uniones y detalles funcionales. "
+        " Modela las piezas del mecanismo y sus conexiones inmediatas. Construye sus detalles funcionales "
+        "con unas 10 a 30 piezas cuando la acción lo requiera. El entorno más lejano se modela después. "
+        "Usa las piezas necesarias para distinguir la escala, "
+        "las superficies de apoyo y el entorno a distintas distancias. En un general, dedica geometría "
+        "a la silueta del lugar. En un detalle, conserva una conexión visible con su instalación. "
+        "Simplifica lo lejano y detalla la pieza que actúa. "
         "Todos los vectores son [x,y,z]. Elige uno o dos colores vivos para los objetos que explican la frase "
         "y una paleta más tranquila para el fondo. Elige material por pieza. Usa glass para vidrio real y metal "
         "para superficies pulidas. Marca con focus=true las piezas que deben verse juntas para explicar la frase. "
@@ -40,7 +46,9 @@ def author_scene(spec):
         "Anima al menos una respuesta secundaria motivada: giro de rueda, articulación, aguja o pieza que se libera. "
         "Elige un movimiento de cámara que revele la acción. Usa locked si el espectador compara posiciones. "
         "Reserva debajo de la acción el espacio de subtítulos. sky son dos colores hexadecimales. "
-        "Deja sitio para Miga si participa. Elige su gesto en gesture. Su cuerpo se añade por separado.")
+        "Deja sitio para Karlo si participa. Elige su gesto en gesture. Su cuerpo se añade por separado. "
+        "Usa react solo si la acción del desglose pide que Karlo reaccione a un resultado visible. En reactionAt indica "
+        "la fracción del plano en que se revela ese resultado (0.05 a 0.85). Mantén la evidencia a la vista.")
     scene = _call_gemini_json(spec + instruction, timeout_sec=100, response_schema=SCENE_SCHEMA) or {}
     for node in scene.get("nodes", []):
         keys = []
@@ -52,6 +60,82 @@ def author_scene(spec):
         if keys:
             node["keys"] = keys
     return scene
+
+
+def location_geometry(setting, location, scene):
+    """Construye el lugar alrededor de la acción en unidades de ancho de encuadre."""
+    from editorial_director import _call_gemini_json
+
+    piece = {"type":"OBJECT","properties":{k:PRIMITIVE["properties"][k] for k in ("shape","color","pos","size","rot")}}
+    piece["properties"].update(count={"type":"INTEGER"},step=VECTOR)
+    piece["required"] = ["shape","color","pos","size"]
+    landmark = {"type":"OBJECT","properties":{"name":{"type":"STRING"},"pieces":{
+        "type":"ARRAY","items":piece,"minItems":2}},"required":["name","pieces"]}
+    schema = {"type":"OBJECT","properties":{"ground":{"type":"STRING"},"landmarks":{
+        "type":"ARRAY","items":landmark,"minItems":3,"maxItems":5}},"required":["ground","landmarks"]}
+    prompt = (f"Escenografía de miniaturas para {setting}. Localización concreta: {location}. "
+              f"Acción que ya existe en primer término: {scene['strategy']}. Diseña de tres a cinco elementos "
+              "reconocibles que sólo tengan sentido allí. Construye cada silueta con varias piezas. "
+              "Distribuye estructuras cercanas, intermedias y lejanas. Modela el terreno y los límites del "
+              "lugar; en interiores incluye paredes o aberturas. Evita una tarima sobre un degradado vacío. "
+              "La escena se mira desde +Z. Coordenadas [x,y,z], suelo y=0, un ancho de encuadre=1. "
+              "Zona principal x entre -0.65 y 0.65, y entre 0 y 1.5, z entre -1.8 y 0. "
+              "Deja aire tras el centro del mecanismo, reparte siluetas a ambos lados. "
+              "ground es el pigmento del terreno. pos es el centro de la pieza, size su tamaño completo, "
+              "rot en grados. count y step repiten postes, ventanas, plantas o gradas cuando corresponde. "
+              "Usa materiales de color hexadecimal, valores proporcionados y un máximo de 72 sólidos.")
+    cam = scene["camera"]
+    target = cam["at"]
+    dx, dy, dz = (e-t for e,t in zip(cam["pos"],target))
+    width = 2*math.sqrt(dx*dx+dy*dy+dz*dz)*math.tan(math.radians(cam.get("fov",36)/2))*9/16
+    angle = math.atan2(dx,dz)
+    floors = [n["pos"][1]-n["size"][1]/2 for n in scene["nodes"] if n.get("shape")=="box" and
+              "pos" in n and "size" in n and not n.get("keys") and not any(n.get("rot",[0,0,0])[::2])
+              and n["size"][1]<min(n["size"][0],n["size"][2]) and n["size"][0]*n["size"][2]>.10*width**2]
+    floor_y = min(floors,default=target[1]-.62*width)
+    for _ in range(3):
+        design = _call_gemini_json(prompt,timeout_sec=90,response_schema=schema) or {}
+        try:
+            group = build_location(design)
+            group.update(pos=[target[0]-.85*width*math.sin(angle),floor_y,
+                              target[2]-.85*width*math.cos(angle)],
+                         rot=[0,math.degrees(angle),0],size=[width]*3,scenery=location)
+            return group
+        except (KeyError,TypeError,ValueError) as error:
+            prompt += f" Corrige la geometría del lugar: {error}."
+    raise ValueError(f"No se pudo construir el escenario {location}.")
+
+
+def build_location(design):
+    from visual_originality import validate_scene
+    ground = block([0,-.18,-1],[10,.32,7],design["ground"])
+    features = []
+    total = 0
+    for landmark in design["landmarks"]:
+        parts = []
+        for piece in landmark["pieces"]:
+            count = piece.get("count",1)
+            if type(count) is not int or not 1 <= count <= 12:
+                raise ValueError("Repetición de piezas fuera de rango")
+            pos,step = piece["pos"],piece.get("step",[0,0,0])
+            if len(pos)!=3 or len(step)!=3 or (count>1 and not any(step)):
+                raise ValueError("Posición o separación de piezas inválida")
+            if len(piece["size"])!=3 or any(not -2.5<=v<=2.5 for v in pos) or any(not 0<v<=6 for v in piece["size"]):
+                raise ValueError("Las piezas deben caber en la localización indicada")
+            for i in range(count):
+                parts.append({**{k:piece[k] for k in ("shape","color","size","rot") if k in piece},
+                              "pos":[round(a+i*b,4) for a,b in zip(pos,step)]})
+        if len(parts)<2 or not landmark["name"].strip():
+            raise ValueError("Falta la forma reconocible de un elemento del lugar")
+        features.append(dict(landmark=landmark["name"],children=parts))
+        total+=len(parts)
+    if not 3<=len(features)<=5 or not 9<=total<=72:
+        raise ValueError("Construye de tres a cinco elementos con entre 9 y 72 sólidos en total")
+    group = dict(children=[ground,*features])
+    # Comprobar pigmentos, tamaños y formas antes de añadir el decorado al plano animado.
+    validate_scene(dict(strategy="Comprobar decorado",sky=["#ffffff","#ffffff"],
+                        camera=dict(pos=[0,1,4],at=[0,0,0],keys=[dict(t=1,pos=[0,1,4])]),nodes=[group]))
+    return group
 
 
 def block(pos, size, color):
@@ -120,9 +204,18 @@ def place_host(scene, label="chaleco"):
                           dict(t=.57,size=[1,.12,1]),dict(t=.607,size=[1,1,1])],
                           children=[part([0,0,.012],[.096,.105,.033],ink),
                                     part([-.018,.026,.032],[.024,.022,.012],"#fff7df")])])
-    parts = [dict(pos=[0,1.12,0], rot=[0,-3,0], keys=[dict(t=.65,rot=[1,3,0]),dict(t=1,rot=[0,2,0])],
-                  children=head), part([0,.85,0],[.53,.53,.36],"#475671","cloth")]
     gesture = pose.get("gesture", scene.pop("gesture", "rest"))
+    head_keys = [dict(t=.65,rot=[1,3,0]),dict(t=1,rot=[0,2,0])]
+    cue = scene.pop("reactionAt", None)
+    if gesture == "react":
+        cue = pose.get("reactionAt", cue)
+        if type(cue) not in (int, float) or not .05 <= cue <= .85:
+            raise ValueError("Para react, indica en reactionAt el instante en que se ve el resultado (0.05–0.85).")
+        scene["reactionAt"] = cue
+        peak = min(cue + .12, .97)
+        head_keys = [dict(t=cue, rot=[0,-3,0]), dict(t=peak, rot=[-12,0,7]), dict(t=1, rot=[-5,0,3])]
+    parts = [dict(pos=[0,1.12,0], rot=[0,-3,0], keys=head_keys,
+                  children=head), part([0,.85,0],[.53,.53,.36],"#475671","cloth")]
     base = outfit[0].get("color","#71848e")
     for side in (-1,1):
         lift = (68 if gesture=="hold" or (gesture=="point" and side==1) else 9)
@@ -131,12 +224,15 @@ def place_host(scene, label="chaleco"):
                    children=[part([0,-.10,0],[.166,.24,.20],base,"cloth"),
                              part([0,-.235,0],[.157,.055,.193],"#536479","cloth"),
                              part([0,-.314,.02],[.148,.145,.18],skin)])
+        if gesture == "react":
+            arm["keys"] = [dict(t=cue, rot=arm["rot"]), dict(t=peak, rot=[-32,0,side*48]),
+                           dict(t=1, rot=[-15,0,side*24])]
         parts.extend([arm,part([side*.15,.31,0],[.215,.52,.30],"#37465d","cloth"),
                       part([side*.15,.08,.035],[.24,.16,.39],ink,"rubber"),
                       part([side*.15,.033,.052],[.248,.042,.405],"#66727d","rubber")])
     parts.extend(outfit)
     scene["nodes"].append({**{k:pose[k] for k in ("pos","rot","size","keys") if k in pose},
-                           "children":parts,"focus":True,"character":"Miga"})
+                           "children":parts,"focus":True,"character":"Karlo"})
 
 
 def render_shots(scenes, starts, total_frames, cache):
