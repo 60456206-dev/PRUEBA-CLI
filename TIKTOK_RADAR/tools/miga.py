@@ -3,11 +3,26 @@ import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import tempfile
+import time
 from contextlib import nullcontext
 from pathlib import Path
+
+
+def _normalize_hex_color(value):
+    if not isinstance(value, str):
+        return value
+    raw = value.strip()
+    if raw.lower().startswith("0x"):
+        raw = "#" + raw[2:]
+    elif re.fullmatch(r"[0-9a-fA-F]{6}|[0-9a-fA-F]{3}", raw):
+        raw = "#" + raw
+    if re.fullmatch(r"#[0-9a-fA-F]{3}", raw):
+        raw = "#" + "".join(ch * 2 for ch in raw[1:])
+    return raw.lower() if re.fullmatch(r"#[0-9a-fA-F]{6}", raw) else value
 
 
 VECTOR = {"type":"ARRAY","items":{"type":"NUMBER"},"minItems":3,"maxItems":3}
@@ -76,6 +91,18 @@ def author_scene(spec):
     nodes = scene.get("nodes")
     if not isinstance(nodes, list) or not nodes or not all(isinstance(n, dict) for n in nodes):
         raise ValueError("Faltan las piezas de la maqueta.")
+    if isinstance(scene.get("sky"), list):
+        scene["sky"] = [_normalize_hex_color(c) for c in scene["sky"]]
+    if isinstance(scene.get("lighting"), dict):
+        for k in ("key", "fill", "rim"):
+            if k in scene["lighting"]:
+                scene["lighting"][k] = _normalize_hex_color(scene["lighting"][k])
+        exp = scene["lighting"].get("exposure")
+        if type(exp) in (int, float) and not isinstance(exp, bool):
+            scene["lighting"]["exposure"] = round(min(1.25, max(0.7, float(exp))), 3)
+    for node in nodes:
+        if "color" in node:
+            node["color"] = _normalize_hex_color(node["color"])
     def selected(index):
         if type(index) is not int or not 0 <= index < len(nodes):
             raise ValueError("El índice debe señalar una pieza existente, empezando en cero.")
@@ -98,11 +125,15 @@ def author_scene(spec):
         initial = moving.get(field, [0,0,0])
         mid_field = "mid" + field.title()
         mid = motion.get("mid", moving.get(mid_field, initial))
-        if not isinstance(end, list) or len(end) != 3 or (end == initial and mid == initial):
+        has_other_anim = any(
+            any(k in n for k in ("midPos", "endPos", "midRot", "endRot")) for n in nodes
+        )
+        if not isinstance(end, list) or len(end) != 3 or (end == initial and mid == initial and not has_other_anim):
             raise ValueError("La pieza elegida necesita un desplazamiento o giro visible.")
-        if "mid" in motion:
-            moving[mid_field] = mid
-        moving["end" + field.title()] = end
+        if end != initial or mid != initial:
+            if "mid" in motion:
+                moving[mid_field] = mid
+            moving["end" + field.title()] = end
     for node in nodes:
         keys = []
         for prefix, time in (("mid", .48), ("end", 1)):
@@ -167,12 +198,14 @@ def location_geometry(setting, location, scene):
 
 def build_location(design):
     from visual_originality import validate_scene
-    ground = block([0,-.18,-1],[10,.32,7],design["ground"])
+    ground = block([0,-.18,-1],[10,.32,7],_normalize_hex_color(design["ground"]))
     features = []
     total = 0
     for landmark in design["landmarks"]:
         parts = []
         for piece in landmark["pieces"]:
+            if "color" in piece:
+                piece = {**piece, "color": _normalize_hex_color(piece["color"])}
             count = piece.get("count",1)
             if type(count) is not int or not 1 <= count <= 12:
                 raise ValueError("Repetición de piezas fuera de rango")
@@ -237,7 +270,7 @@ def place_host(scene, label="chaleco"):
         distance = math.sqrt(dx*dx+dy*dy+dz*dz)
         horizontal = max(.01,math.hypot(dx,dz))
         height = 2*distance*math.tan(math.radians(cam.get("fov",36))/2)
-        side, step = -.13*height, .16*distance
+        side, step = -.21*height, .05*distance
         x = target[0] + (side*dz+step*dx)/horizontal
         z = target[2] + (-side*dx+step*dz)/horizontal
         scale = .28*height
@@ -380,6 +413,12 @@ def render_shots(scenes, starts, total_frames, cache, *, backend="remotion"):
     else:
         raise ValueError("Motor de miniaturas desconocido.")
     order = []
+    render_t0 = time.monotonic()
+    frames_done = 0
+    try:
+        from whatsapp_monitor import update_live_progress
+    except Exception:
+        update_live_progress = None
     for index, (scene, start, end) in enumerate(zip(scenes, starts, [*starts[1:], total_frames]), 1):
         frames = end - start
         if frames <= 0:
@@ -402,6 +441,23 @@ def render_shots(scenes, starts, total_frames, cache, *, backend="remotion"):
                 os.replace(staged.with_suffix(".sha256"),clip.with_suffix(".sha256"))
         elif backend == "remotion":
             render_shot(job, clip, frames, f"plano {index}/{len(scenes)}")
+        frames_done += frames
+        if update_live_progress is not None and total_frames > 0:
+            frac = min(1.0, frames_done / total_frames)
+            pct = min(87, max(45, round(45 + frac * 42)))
+            elapsed = max(0.1, time.monotonic() - render_t0)
+            rem_frames = max(0, total_frames - frames_done)
+            eta = round((elapsed / max(1, frames_done)) * rem_frames + 35)
+            update_live_progress({
+                "progress_pct": pct,
+                "phase": f"3/3 Renderizando planos 3D ({index}/{len(scenes)})",
+                "step_detail": f"Plano {index}/{len(scenes)} listo ({frames_done}/{total_frames} fotogramas)",
+                "shots_rendered": index,
+                "shots_total": len(scenes),
+                "frames_done": frames_done,
+                "frames_total": total_frames,
+                "eta_sec": eta,
+            })
         print(f"[MIGA] Plano {index}/{len(scenes)} verificado ({frames} fotogramas).", flush=True)
         order.extend([f"file {clip.name}", f"duration {frames / 24:.9f}"])
     playlist = cache / "orden.ffconcat"

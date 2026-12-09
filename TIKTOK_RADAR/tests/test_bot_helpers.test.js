@@ -7,6 +7,7 @@ const {createHash} = require('node:crypto');
 
 const {
   findSentDocument,
+  findSentCover,
   serializedMessageId,
   hasApprovedVisualReview,
   readApprovedDelivery,
@@ -17,6 +18,7 @@ const {
   resolveWorkspaceDir,
   resolveChromePath,
   normalizePhone,
+  extractRequestedVideoCount,
   isDirectUserChat,
   isSelfChatMessage,
   authorizeMessage,
@@ -26,6 +28,7 @@ const {
 } = require('../whatsapp_bot/bot_helpers');
 const {
   DEFAULT_TRANSCRIPTION_MODELS,
+  loadEnvVarsFromFiles,
   normalizeAudioMimeType,
   transcribeAudioBase64,
 } = require('../whatsapp_bot/audio_transcriber');
@@ -561,4 +564,85 @@ test('POST /send-delivery envía los bytes revisados y reanuda los dos adjuntos 
   sent[1].ack = 1;
   assert.equal((await request()).messageId,sent[1].id.id);
   assert.equal(sent.length,2);
+});
+
+test('deliverReviewedCover recupera la portada desde recentCover cuando WhatsApp (@lid) devuelve undefined en sendMessage', async t => {
+  const deliveryDir = fs.mkdtempSync(path.join(os.tmpdir(), 'radar-lid-cover-'));
+  t.after(() => fs.rmSync(deliveryDir, { recursive: true, force: true }));
+  const chatHistory = [];
+  let coverSends = 0;
+  const coverHash = createHash('sha256').update('portada-bytes').digest('hex');
+  const coverTitleTag = '📌 *Titular:* Turbina Pelton';
+
+  const receipt = await deliverReviewedCover({
+    deliveryDir,
+    targetWid: '26014734409817@lid',
+    masterHash: 'master-sha',
+    coverHash,
+    reuseSent: true,
+    sendCover: async () => {
+      coverSends++;
+      chatHistory.push({
+        fromMe: true,
+        type: 'image',
+        ack: 1,
+        timestamp: Math.floor(Date.now() / 1000),
+        body: `🖼️ *PORTADA OFICIAL 9:16*\n${coverTitleTag}`,
+        id: { fromMe: true, remote: '26014734409817@lid', id: 'LID_IMG_99' },
+        // WhatsApp recomprime imágenes JPEG, por lo que filehash difiere del original
+        rawData: { filehash: 'hash-recomprimido-por-whatsapp' },
+      });
+      return undefined; // Comportamiento real observado en @lid
+    },
+    lookup: async () => null,
+    recentCover: async (since = 0) => findSentCover(chatHistory, 'base64-original', since, coverTitleTag),
+  });
+
+  assert.equal(coverSends, 1);
+  assert.equal(receipt.portada_messageId, 'LID_IMG_99');
+  assert.equal(receipt.portada_ack, 1);
+});
+
+test('clasificador y extractor manejan pedidos multi-video, porcentaje/avance con typos y bloquean secuestro a server_status', () => {
+  // Mensajes reales del log de producción
+  const multiReq = classifyWhatsAppIntent('Mako mandem los dos ultimos video genrafos');
+  assert.equal(multiReq.intent, 'send_video');
+  assert.equal(multiReq.count, 2);
+
+  const followUpVid = classifyWhatsAppIntent('Oket manonpero el video?');
+  assert.equal(followUpVid.intent, 'send_video');
+  assert.equal(followUpVid.count, 1);
+
+  assert.deepEqual(classifyWhatsAppIntent('!video 3'), { intent: 'send_video', count: 3 });
+  assert.equal(extractRequestedVideoCount('pasame los 2 ultimos videos'), 2);
+
+  // Preguntas de progreso/ETA con typos reales NUNCA deben caer en server_status
+  assert.equal(
+    classifyWhatsAppIntent('Mano una dud el umtimo video mandado a gerar se sguligue generandom').intent,
+    'project_condition'
+  );
+  assert.equal(
+    classifyWhatsAppIntent('Mano quiero saber cubto tiempo falta para que temrine de renderizar').intent,
+    'project_condition'
+  );
+  assert.equal(
+    classifyWhatsAppIntent('Te esotoy preguntado en porcentaje del avanze y lo unico que me constestas es estado del servidor aws').intent,
+    'project_condition'
+  );
+  assert.equal(
+    classifyWhatsAppIntent('Mano por que esooss erroed manoo').intent,
+    'failure_report'
+  );
+});
+
+test('loadEnvVarsFromFiles extrae variables con prefijo export de .api_keys.env', t => {
+  const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'radar-env-home-'));
+  t.after(() => fs.rmSync(fakeHome, { recursive: true, force: true }));
+  fs.writeFileSync(
+    path.join(fakeHome, '.api_keys.env'),
+    'export GEMINI_API_KEY="clave-secreta-123"\nexport EPIDEMIC_SOUND=ep-token-456\n'
+  );
+  const vars = loadEnvVarsFromFiles('/no-existe', fakeHome);
+  assert.equal(vars.GEMINI_API_KEY, 'clave-secreta-123');
+  assert.equal(vars.EPIDEMIC_SOUND, 'ep-token-456');
 });

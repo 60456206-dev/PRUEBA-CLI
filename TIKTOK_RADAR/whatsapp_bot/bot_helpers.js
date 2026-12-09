@@ -4,10 +4,23 @@ const path = require('path');
 const os = require('os');
 const { loadGeminiApiKey } = require('./audio_transcriber');
 
-function findSentDocument(messages, fileHash, since = 0) {
-  return messages.find(message => message?.fromMe && message.type === 'document' &&
+function findSentDocument(messages, fileHash, since = 0, expectedTitle = '') {
+  return (messages || []).find(message => message?.fromMe && message.type === 'document' &&
     message.id?.id && Number.isInteger(message.ack) && message.ack >= 1 && message.timestamp >= since &&
-    message.rawData?.filehash === fileHash);
+    (message.rawData?.filehash === fileHash ||
+      (Boolean(expectedTitle) && !message.rawData?.filehash &&
+        String(message.body || message.rawData?.caption || '').includes(expectedTitle))));
+}
+
+function findSentCover(messages, coverFileHash, since = 0, expectedCaption = '') {
+  return (messages || []).find(message => {
+    if (!message?.fromMe || message.type !== 'image' || !message.id?.id) return false;
+    if (!Number.isInteger(message.ack) || message.ack < 0) return false;
+    if (typeof message.timestamp === 'number' && message.timestamp < since) return false;
+    if (coverFileHash && message.rawData?.filehash === coverFileHash) return true;
+    const caption = String(message.body || message.rawData?.caption || '');
+    return Boolean(expectedCaption && caption.includes(expectedCaption));
+  });
 }
 
 function serializedMessageId(id) {
@@ -106,7 +119,7 @@ function writeReceipt(filename, record) {
   }
 }
 
-async function deliverReviewedCover({deliveryDir, targetWid, masterHash, coverHash, reuseSent, sendCover, lookup}) {
+async function deliverReviewedCover({deliveryDir, targetWid, masterHash, coverHash, reuseSent, sendCover, lookup, recentCover}) {
   const filename = path.join(deliveryDir, 'WHATSAPP_PORTADA_RECIBO.json');
   const recipientHash = createHash('sha256').update(targetWid).digest('hex');
   const record = {sha256_master:masterHash, sha256_portada:coverHash, destinatario_sha256:recipientHash};
@@ -120,11 +133,30 @@ async function deliverReviewedCover({deliveryDir, targetWid, masterHash, coverHa
     if (confirmsMessage(saved.portada_messageId, saved.portada_ack)) return saved;
     if (saved.portada_id_serializado && saved.portada_ack !== -1) {
       Object.assign(record, saved);
-      message = await lookup(record.portada_id_serializado);
+      try {
+        message = await lookup(record.portada_id_serializado);
+      } catch (err) {
+        if (typeof recentCover !== 'function') throw err;
+      }
+      if (!message && typeof recentCover === 'function') {
+        message = await recentCover(0);
+      }
     }
   }
   if (!record.portada_id_serializado || message?.ack === -1) {
+    const since = Math.floor(Date.now() / 1000) - 2;
     message = await sendCover();
+    if ((!message?.fromMe || message.type !== 'image' || !message.id?.id || !serializedMessageId(message?.id)) &&
+        typeof recentCover === 'function') {
+      for (const delay of [0, 800, 2000, 4000]) {
+        if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+        const recovered = await recentCover(since);
+        if (recovered && serializedMessageId(recovered.id)) {
+          message = recovered;
+          break;
+        }
+      }
+    }
     const key = serializedMessageId(message?.id);
     if (!message?.fromMe || message.type !== 'image' || !message.id?.id || !key) {
       throw new Error('WhatsApp no devolvió el identificador de la portada enviada.');
@@ -141,7 +173,19 @@ async function deliverReviewedCover({deliveryDir, targetWid, masterHash, coverHa
   for (const delay of [0, 1000, 2500, 5000]) {
     if (isConfirmed()) break;
     if (delay) await new Promise(resolve => setTimeout(resolve, delay));
-    message = await lookup(record.portada_id_serializado);
+    let refreshed = null;
+    try {
+      refreshed = await lookup(record.portada_id_serializado);
+    } catch (err) {
+      if (typeof recentCover !== 'function') throw err;
+    }
+    if ((!refreshed || !confirmsMessage(refreshed.id?.id, refreshed.ack)) && typeof recentCover === 'function') {
+      const fromChat = await recentCover(0);
+      if (fromChat && (!record.portada_messageId || fromChat.id?.id === record.portada_messageId)) {
+        refreshed = fromChat;
+      }
+    }
+    if (refreshed) message = refreshed;
   }
   if (!isConfirmed()) throw new Error('WhatsApp aún no confirma la portada enviada.');
   if (record.portada_ack !== message.ack) {
@@ -424,10 +468,32 @@ function normalizeLooseSpanish(text) {
     .trim();
 }
 
-/**
- * Clasificador determinista tolerante a errores de tipeo en móvil y blindado contra falsos
- * positivos por subcadena (ej. "ultimo video" dentro de una petición de nueva versión).
- */
+const SPANISH_SMALL_COUNTS = {
+  un: 1, uno: 1, una: 1,
+  dos: 2, ambos: 2,
+  tres: 3,
+  cuatro: 4,
+  cinco: 5,
+};
+
+function extractRequestedVideoCount(normText) {
+  const norm = normalizeLooseSpanish(normText);
+  const cmdNum = norm.match(/^!(?:video|mp4)s?\s+(\d+)\b/);
+  if (cmdNum) {
+    return Math.min(5, Math.max(1, parseInt(cmdNum[1], 10) || 1));
+  }
+  const digitMatch = norm.match(/\b(?:los\s+|las\s+)?(\d+)\s+(?:ultimos?\s+)?(?:videos?|mp4|masters?|entregas?)\b/) ||
+    norm.match(/\b(?:ultimos?)\s+(\d+)\s*(?:videos?|mp4|masters?)?\b/);
+  if (digitMatch) {
+    return Math.min(5, Math.max(1, parseInt(digitMatch[1], 10) || 1));
+  }
+  const wordMatch = norm.match(/\b(?:los\s+)?(dos|ambos|tres|cuatro|cinco)\s+(?:ultimos?\s+)?(?:videos?|mp4|masters?|entregas?)?\b/) ||
+    norm.match(/\b(?:ultimos?)\s+(dos|tres|cuatro|cinco)\b/);
+  if (wordMatch && SPANISH_SMALL_COUNTS[wordMatch[1]]) {
+    return SPANISH_SMALL_COUNTS[wordMatch[1]];
+  }
+  return 1;
+}
 function classifyWhatsAppIntent(rawText) {
   const raw = String(rawText || '').trim();
   const norm = normalizeLooseSpanish(raw);
@@ -451,18 +517,30 @@ function classifyWhatsAppIntent(rawText) {
   if (/^!(?:condicion|proyecto|avance|progreso)\b/.test(norm) || norm === 'condicion' || norm === 'proyecto') {
     return { intent: 'project_condition' };
   }
-  if (/^!(?:video|mp4)\b/.test(norm) || norm === 'video') {
-    return { intent: 'send_video' };
+  if (/^!(?:video|mp4)s?\b/.test(norm) || norm === 'video') {
+    return { intent: 'send_video', count: extractRequestedVideoCount(norm) };
   }
   if (norm.startsWith('!generar')) {
     return { intent: 'generate', command: parseGenerateCommand(raw) };
   }
 
+  // Detectar si pide reenviar vídeos YA generados (ej. "mandem los dos ultimos video genrafos", "pero el video?")
+  const asksToSendExistingVideo =
+    /\b(?:enviar|enviame|mand\w*|pasam\w*|dam\w*|reenvi\w*)\b.*\b(?:ultimos?\s+)?(?:videos?|mp4|masters?)\b/.test(norm) &&
+    !/\b(?:sobre|acerca\s+de|explicando|nuev[oa]\s+versi\w*|complementari\w*|mas\s+plano\w*|otro\s+video|hacer|haz)\b/.test(norm);
+
   // Detectar si el mensaje pide CREAR / MODIFICAR / AGREGAR PLANOS / NUEVA VERSIÓN (bloquea secuestro de !video)
+  // Nota: ignorar participios pasados ("generados"/"genrafos"/"mandado a generar") cuando solo consulta avance o pide envío
+  const normWithoutPastParticiple = norm
+    .replace(/\b(?:mandad[oa]s?\s+a\s+)?(?:generad[oa]s?|genrad[oa]s?|genraf[oa]s?|gnerad[oa]s?)\b/g, 'ya_hechos')
+    .replace(/\b(?:se\s+(?:sigue|sguligue|siguen)|sigue)\s+(?:generand\w*|renderizand\w*)\b/g, 'en_progreso');
+
   const hasCreationOrRevisionCue =
-    /\b(?:gener\w*|genr\w*|gner\w*|produc\w*|saca(?:r|te|me)?|lanza(?:r|te)?|armar|arma(?:te)?)\b/.test(norm) ||
-    /\b(?:haz(?:me|te)?|hacer|haga(?:s|n)?|crea(?:r|me)?)\b.*\b(?:otro|video|version|plano|episodio|corto)\b/.test(norm) ||
-    /\b(?:nuev[oa]\s+versi\w*|complementari\w*|mas\s+plano\w*|segrega\w*\s+mas|agrega\w*\s+mas|falta\s+contexto|poco\s+contexto|dile\s+al\s+mot(?:or|ro))\b/.test(norm);
+    !asksToSendExistingVideo && (
+      /\b(?:gener\w*|genr\w*|gner\w*|produc\w*|saca(?:r|te|me)?|lanza(?:r|te)?|armar|arma(?:te)?)\b/.test(normWithoutPastParticiple) ||
+      /\b(?:haz(?:me|te)?|hacer|haga(?:s|n)?|crea(?:r|me)?)\b.*\b(?:otro|video|version|plano|episodio|corto)\b/.test(normWithoutPastParticiple) ||
+      /\b(?:nuev[oa]\s+versi\w*|complementari\w*|mas\s+plano\w*|segrega\w*\s+mas|agrega\w*\s+mas|falta\s+contexto|poco\s+contexto|dile\s+al\s+mot(?:or|ro))\b/.test(normWithoutPastParticiple)
+    );
 
   // Evitar que "generame un chiste" dispare producción de vídeo
   const isJokeOrPureText = /\b(?:chiste|broma|poema|adivinanza)\b/.test(norm);
@@ -476,42 +554,51 @@ function classifyWhatsAppIntent(rawText) {
     return { intent: 'stop' };
   }
 
-  // 3. Progreso / cuánto falta / condición en lenguaje natural ("cuantonfalta para que termine", "como va el proyecto")
-  if (
-    raw.length <= 130 &&
-    !hasCreationOrRevisionCue &&
-    (/\b(?:cuanto\s*n?\s*falta|cuantonfalta|como\s+va(?:\s+el\s+(?:video|render|proyecto))?|estado\s+del\s+proyecto|ya\s+(?:termino|acabo|salio|esta\s+listo)|reporta\s+la\s+condi\w*|rrppsrta\s+la\s+condi\w*)\b/.test(norm))
-  ) {
-    if (/\b(?:dame|mandame|pasame|enviame)\s+el\s+video\b/.test(norm)) {
-      return { intent: 'send_video' };
+  // 3. Progreso / porcentaje / cuánto tiempo falta / si sigue generando en lenguaje natural con typos
+  const asksProgressOrEta =
+    /\b(?:cuant[oa]s?|cubt[oa]s?|cuan\w*)\s*(?:tiempo\s+)?n?\s*falta\b/.test(norm) ||
+    /\b(?:cuantonfalta|porcentaje|porcentaj\w*|avanze|avance|progreso)\b/.test(norm) ||
+    /\b(?:como\s+va(?:\s+el\s+(?:video|render|proyecto|motor))?|estado\s+del\s+(?:proyecto|video|render))\b/.test(norm) ||
+    /\b(?:en_progreso|sigue\s+renderiz\w*|falta\s+para\s+que\s+t[er]{1,2}m[ri]{1,2}n\w*|ya\s+(?:termino|acabo|salio|esta\s+listo)|reporta\s+la\s+condi\w*|rrppsrta\s+la\s+condi\w*)\b/.test(normWithoutPastParticiple);
+
+  if (raw.length <= 180 && !hasCreationOrRevisionCue && asksProgressOrEta) {
+    if (asksToSendExistingVideo) {
+      return { intent: 'send_video', count: extractRequestedVideoCount(norm) };
     }
     return { intent: 'project_condition' };
   }
 
-  // 4. Estado físico del servidor AWS
-  if (raw.length <= 90 && !hasCreationOrRevisionCue && /\b(?:estado\s+del\s+servidor|cuanta\s+ram|espacio\s+en\s+disco|uso\s+de\s+cpu)\b/.test(norm)) {
+  // 4. Estado físico del servidor AWS (NUNCA si pregunta por avance/porcentaje/render o se queja de esa respuesta)
+  if (
+    raw.length <= 90 &&
+    !hasCreationOrRevisionCue &&
+    !asksProgressOrEta &&
+    !/\b(?:unico\s+que\s+me\s+contestas|no\s+me\s+contestes)\b/.test(norm) &&
+    /\b(?:estado\s+del\s+servidor|cuanta\s+ram|espacio\s+en\s+disco|uso\s+de\s+cpu)\b/.test(norm)
+  ) {
     return { intent: 'server_status' };
   }
 
-  // 5. Reporte de fallas ("hubo fallas", "reporte de fallas", "que errores dio")
+  // 5. Reporte de fallas ("hubo fallas", "reporte de fallas", "que errores dio", "por que esos errores")
   if (
-    raw.length <= 110 &&
+    raw.length <= 130 &&
     !hasCreationOrRevisionCue &&
-    /\b(?:reporte\s+de\s+fallas|hubo\s+fallas|que\s+errores\s+hubo|ver\s+errores)\b/.test(norm)
+    /\b(?:reporte\s+de\s+fallas|hubo\s+fallas|que\s+errores\s+hubo|ver\s+errores|por\s+que\s+eso+s+\s+err\w*|que\s+fallo)\b/.test(norm)
   ) {
     return { intent: 'failure_report' };
   }
 
-  // 6. Envío del último vídeo YA generado (solo si pide enviarlo/pasarlo y NO crear una versión nueva)
+  // 6. Envío de 1 o varios vídeos YA generados (incluye "mandem los dos ultimos video genrafos", "pero el video?")
   if (
     !hasCreationOrRevisionCue &&
-    raw.length <= 140 &&
+    raw.length <= 150 &&
     (
       norm === 'ultimo video' ||
-      /\b(?:enviar|enviame|mandame|pasame|dame|reenviame)\s+(?:el\s+)?(?:ultimo\s+)?(?:video|mp4|master)\b/.test(norm)
+      asksToSendExistingVideo ||
+      /pero\s+(?:y\s+)?el\s+(?:video|mp4)\??$/.test(norm)
     )
   ) {
-    return { intent: 'send_video' };
+    return { intent: 'send_video', count: extractRequestedVideoCount(norm) };
   }
 
   // 7. Pedido directo de "otro vídeo" automático con tolerancia a typos ("anda genrabdo otro mano", "okey anda genrando otro mientras subo ese")
@@ -570,21 +657,30 @@ async function resolveNaturalIntentWithGemini(rawText, historyContext = '', work
     return null;
   }
 
+  const liveStatusBlock = options.liveStatusSummary
+    ? `\nTelemetría en vivo del motor en este instante:\n${options.liveStatusSummary}\n`
+    : '';
+
   const prompt = [
     'Eres el enrutador autónomo de TikTok Radar 3D en WhatsApp (Perú).',
-    'El usuario escribe rápido desde el celular (puede tener errores ortográficos como "genrabdo", "olanode", "motro", "compleementaria").',
+    'El usuario escribe rápido desde el celular (puede tener errores ortográficos como "genrabdo", "genrafos", "cubto", "sguligue", "avanze", "motro").',
     'Clasifica su mensaje en JSON estricto con estas claves:',
     '{',
     '  "intent": "generate_auto" | "generate_topic" | "send_video" | "project_condition" | "failure_report" | "server_status" | "stop" | "chat",',
-    '  "topic": "Si intent es generate_topic, redacta en español claro la pregunta educativa central a investigar (ej: ¿Dónde quedaba Pompeya en Europa y cómo ocurrió paso a paso su destrucción?). Vacío en otros casos.",',
-    '  "editorial_notes": "Si el usuario pidió detalles específicos (ubicación geográfica, continente, más contexto, cómo pasó, enfoque complementario), resúmelos aquí en 1-2 oraciones claras. Vacío si no aplica.",',
-    '  "pillar": "AUTO" | "E1" | "E2" | "E3" | "E4" (E1=cuerpo humano/biología/salud, E2=historia/arqueología/Pompeya/sucesos históricos, E3=ingeniería paso a paso, cómo funciona una máquina, cohetes y aviones; E4=una paradoja científica por episodio; usa AUTO para un nuevo vídeo sin tema y conserva el tema concreto solicitado),',
-    '  "direct_reply": "Si intent es chat (saludo, broma, chiste, duda general que NO requiere tocar código del servidor), responde aquí de forma breve, cálida y natural en español peruano. Si requiere inspeccionar código profundo del servidor deja vacío."',
+    '  "count": 1,',
+    '  "topic": "Si intent es generate_topic, redacta en español claro la pregunta educativa central a investigar. Vacío en otros casos.",',
+    '  "editorial_notes": "Si el usuario pidió detalles específicos, resúmelos aquí en 1-2 oraciones claras. Vacío si no aplica.",',
+    '  "pillar": "AUTO" | "E1" | "E2" | "E3" | "E4",',
+    '  "direct_reply": "Si intent es chat (saludo, broma, duda conversacional o aclaración rápida), responde aquí SIEMPRE de forma breve, útil y natural en español peruano usando la telemetría en vivo si aplica. Solo deja vacío si pide auditar código fuente profundo del servidor."',
     '}',
     'REGLAS CLAVE:',
+    '- CUALQUIER pregunta sobre si un vídeo se sigue generando, cuánto tiempo falta para terminar de renderizar, porcentaje de avance o cómo va la producción DEBE ser "project_condition" (PROHIBIDO usar "server_status" para eso; "server_status" es SOLO cuando pide RAM, CPU, disco o uptime de Linux).',
+    '- Si pide que le mandes/envíes los últimos N vídeos ya generados (ej. "mándame los dos últimos videos"), usa "send_video" y pon "count": N (entre 1 y 5).',
+    '- Si pregunta qué errores hubo o por qué falló algo, usa "failure_report".',
     '- Si el usuario menciona "el último video" para criticarlo o pedir que el motor haga una nueva versión complementaria o agregue más contexto/planos, el intent DEBE ser "generate_topic" (NUNCA "send_video").',
     '- Si pide "anda generando otro", "saca otro video", "haz otro mientras subo este" sin tema específico, usa "generate_auto".',
-    '- Si pide un chiste o conversa normal, usa "chat" y llena "direct_reply".',
+    '- Si usa "chat", llena SIEMPRE "direct_reply" para responder al instante sin dejar al usuario esperando.',
+    liveStatusBlock,
     historyContext ? `\nHistorial reciente:\n${historyContext}` : '',
     `\nMensaje actual del usuario: ${JSON.stringify(String(rawText || '').slice(0, 1200))}`,
   ]
@@ -619,8 +715,11 @@ async function resolveNaturalIntentWithGemini(rawText, historyContext = '', work
       if (!rawJson) continue;
       const parsed = JSON.parse(rawJson);
       if (parsed && typeof parsed.intent === 'string') {
+        const rawCount = Number(parsed.count);
+        const safeCount = Number.isFinite(rawCount) && rawCount >= 1 ? Math.min(5, Math.round(rawCount)) : 1;
         return {
           intent: parsed.intent,
+          count: safeCount,
           topic: String(parsed.topic || '').trim(),
           editorialNotes: String(parsed.editorial_notes || '').trim(),
           pillar: String(parsed.pillar || 'AUTO').trim().toUpperCase(),
@@ -696,6 +795,7 @@ function buildAgyWhatsAppPrompt(cleanBody, historyContext = '') {
 
 module.exports = {
   findSentDocument,
+  findSentCover,
   serializedMessageId,
   hasApprovedVisualReview,
   readApprovedDelivery,
@@ -711,6 +811,7 @@ module.exports = {
   resolveChromePath,
   normalizePhone,
   normalizeLooseSpanish,
+  extractRequestedVideoCount,
   isDirectUserChat,
   isSelfChatMessage,
   authorizeMessage,

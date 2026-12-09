@@ -24,6 +24,7 @@ const { exec, spawn } = require('child_process');
 
 const {
   findSentDocument,
+  findSentCover,
   serializedMessageId,
   hasApprovedVisualReview,
   readApprovedDelivery,
@@ -41,7 +42,7 @@ const {
   classifyWhatsAppIntent,
   resolveNaturalIntentWithGemini,
 } = require('./bot_helpers');
-const { transcribeAudioBase64 } = require('./audio_transcriber');
+const { loadEnvVarsFromFiles, transcribeAudioBase64 } = require('./audio_transcriber');
 
 const PORT = process.env.PORT || 5050;
 const AUTH_DIR = path.join(os.homedir(), '.wwebjs_auth');
@@ -87,21 +88,21 @@ function isProductionProcessRunning() {
 // Funciones de Inspección del Proyecto y Servidor
 // -----------------------------------------------------------------------------
 
-function findLatestVideo() {
+function findLatestVideos(limit = 1) {
   const entregasDir = path.join(WORKSPACE_DIR, 'entregas');
-  if (!fs.existsSync(entregasDir)) return null;
+  if (!fs.existsSync(entregasDir)) return [];
 
   let candidates = [];
   function walk(dir, depth = 0) {
     try {
       const items = fs.readdirSync(dir);
       for (const item of items) {
-        if (item === '_build_nle' || item === 'shots' || item.startsWith('.')) continue;
+        if (item === '_build_nle' || item === 'shots' || item === 'fuentes' || item.startsWith('.')) continue;
         const full = path.join(dir, item);
         const stat = fs.statSync(full);
-        if (stat.isDirectory() && depth < 2) {
+        if (stat.isDirectory() && depth < 1) {
           walk(full, depth + 1);
-        } else if (item.endsWith('.mp4') && !item.includes('_QC_')) {
+        } else if (!stat.isDirectory() && item.endsWith('.mp4') && !item.includes('_QC_')) {
           candidates.push({ path: full, size: stat.size, mtime: stat.mtimeMs, name: item });
         }
       }
@@ -109,7 +110,7 @@ function findLatestVideo() {
   }
   walk(entregasDir);
 
-  if (candidates.length === 0) return null;
+  if (candidates.length === 0) return [];
 
   // Priorizar NOTICIERO_FINAL_62S.mp4 si existe, luego *FINAL*.mp4, luego más reciente
   candidates.sort((a, b) => {
@@ -119,7 +120,23 @@ function findLatestVideo() {
     return b.mtime - a.mtime;
   });
 
-  return candidates.find(video => hasApprovedVisualReview(path.dirname(video.path))) || null;
+  const approved = [];
+  const seenDirs = new Set();
+  const maxItems = Math.max(1, Math.min(10, Number(limit) || 1));
+  for (const video of candidates) {
+    const dir = path.dirname(video.path);
+    if (seenDirs.has(dir)) continue;
+    if (hasApprovedVisualReview(dir)) {
+      seenDirs.add(dir);
+      approved.push(video);
+      if (approved.length >= maxItems) break;
+    }
+  }
+  return approved;
+}
+
+function findLatestVideo() {
+  return findLatestVideos(1)[0] || null;
 }
 
 function readProductionStatus() {
@@ -212,9 +229,24 @@ async function deliverPackage(targetWid, deliveryDir, reuseSent) {
 
   const sizeMb = (master.length / (1024 * 1024)).toFixed(1);
   const fileHash = Buffer.from(masterHash, 'hex').toString('base64');
-  const chat = new Chat(client, { id: { _serialized: targetWid } });
+  const coverFileHash = Buffer.from(coverHash, 'hex').toString('base64');
+  const coverTitleTag = `📌 *Titular:* ${newsTitle}`;
+  let chat = null;
+  if (typeof client.getChatById === 'function') {
+    try {
+      chat = await client.getChatById(targetWid);
+    } catch (e) {
+      chat = null;
+    }
+  }
+  if (!chat) {
+    chat = new Chat(client, { id: { _serialized: targetWid } });
+  }
   const recentDocument = async (since = 0) => findSentDocument(
-    await chat.fetchMessages({ limit: 24, fromMe: true }), fileHash, since
+    await chat.fetchMessages({ limit: 24, fromMe: true }), fileHash, since, `🎬 *${newsTitle}*`
+  );
+  const recentCover = async (since = 0) => findSentCover(
+    await chat.fetchMessages({ limit: 24, fromMe: true }), coverFileHash, since, coverTitleTag
   );
   const coverReceipt = await deliverReviewedCover({
     deliveryDir, targetWid, masterHash, coverHash, reuseSent,
@@ -223,8 +255,11 @@ async function deliverPackage(targetWid, deliveryDir, reuseSent) {
       waitUntilMsgSent: true,
     }),
     lookup: id => client.getMessageById(id),
+    recentCover,
   });
   const ownerReceiptPath = reuseSent && targetWid === ownerWid
+    ? path.join(deliveryDir, 'WHATSAPP_RECIBO.json') : null;
+  const fallbackOwnerReceiptPath = !reuseSent && targetWid === ownerWid
     ? path.join(deliveryDir, 'WHATSAPP_RECIBO.json') : null;
   function receiptFor(messageId, ack, serializedId) {
     const record = {messageId, ack, sha256_master: masterHash, sha256_portada: coverHash,
@@ -233,6 +268,8 @@ async function deliverPackage(targetWid, deliveryDir, reuseSent) {
     if (serializedId) record.documento_id_serializado = serializedId;
     if (ownerReceiptPath) {
       writeReceipt(ownerReceiptPath, {...record, comprobado_utc: new Date().toISOString()});
+    } else if (fallbackOwnerReceiptPath && confirmsMessage(messageId, ack) && !fs.existsSync(fallbackOwnerReceiptPath)) {
+      writeReceipt(fallbackOwnerReceiptPath, {...record, comprobado_utc: new Date().toISOString()});
     }
     return record;
   }
@@ -315,12 +352,35 @@ async function deliverPackage(targetWid, deliveryDir, reuseSent) {
   return receipt;
 }
 
+function formatProgressBar(pct) {
+  const clamped = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+  const filled = Math.round(clamped / 10);
+  return `[${'█'.repeat(filled)}${'░'.repeat(10 - filled)}] ${clamped}%`;
+}
+
+function buildLiveStatusSummary(isRunning, liveStatus) {
+  if (isRunning && liveStatus.state === 'running') {
+    const pct = Number.isFinite(Number(liveStatus.progress_pct)) ? `${Math.round(Number(liveStatus.progress_pct))}%` : 'en progreso';
+    const detail = liveStatus.step_detail ? ` (${liveStatus.step_detail})` : '';
+    const eta = Number.isFinite(Number(liveStatus.eta_sec)) && Number(liveStatus.eta_sec) > 0
+      ? ` | ETA ~${Math.ceil(Number(liveStatus.eta_sec) / 60)} min`
+      : '';
+    return `PRODUCIENDO AHORA MISMO: ${pct} - ${liveStatus.phase || 'Procesando'}${detail}${eta} | Tema: "${liveStatus.title || liveStatus.topic || liveStatus.target || 'En curso'}"`;
+  }
+  if (liveStatus.state === 'failed' || liveStatus.state === 'blocked_qc') {
+    return `LIBRE (sin render activo). Última ejecución se detuvo (${liveStatus.state}): ${String(liveStatus.last_error || '').slice(0, 140)}`;
+  }
+  return `LIBRE (sin render en curso; 100% terminado). Último vídeo completado: "${liveStatus.title || 'listo en entregas'}"`;
+}
+
 async function getProjectCondition() {
   const entregasDir = path.join(WORKSPACE_DIR, 'entregas');
+  const isRunning = await isProductionProcessRunning();
+  const liveStatus = readProductionStatus();
   let newsTitle = 'Sin producciones recientes registradas';
   let dateFolder = 'Ninguna';
   let totalShotsReady = 0;
-  let plannedTotal = 13;
+  let plannedTotal = 10;
   let flowPlanned = 0;
   let motionPlanned = 0;
   let hasFinalVideo = false;
@@ -328,6 +388,7 @@ async function getProjectCondition() {
 
   if (fs.existsSync(entregasDir)) {
     const folders = fs.readdirSync(entregasDir)
+      .filter(name => !name.startsWith('.') && name !== 'DEMO_LOWPOLY_POLIGONOS_3D' && name !== 'PRUEBA_ELITE_TOY_SCHOLAR')
       .map(name => ({ name, full: path.join(entregasDir, name) }))
       .filter(item => {
         try { return fs.statSync(item.full).isDirectory(); } catch (e) { return false; }
@@ -335,20 +396,27 @@ async function getProjectCondition() {
       .sort((a, b) => fs.statSync(b.full).mtimeMs - fs.statSync(a.full).mtimeMs);
 
     if (folders.length > 0) {
-      const latestCompleted = folders.find(f => fs.existsSync(path.join(f.full, 'NOTICIERO_FINAL_62S.mp4')));
-      const latest = latestCompleted || folders[0];
-      dateFolder = latest.name;
-      const shotsDir = path.join(latest.full, 'shots');
-      if (fs.existsSync(shotsDir)) {
+      let chosen = null;
+      if (isRunning && liveStatus.delivery_dir && fs.existsSync(liveStatus.delivery_dir)) {
+        chosen = { name: path.basename(liveStatus.delivery_dir), full: liveStatus.delivery_dir };
+      } else {
+        chosen = folders.find(f => fs.existsSync(path.join(f.full, 'NOTICIERO_FINAL_62S.mp4'))) || folders[0];
+      }
+      dateFolder = chosen.name;
+      const shotsDir = path.join(chosen.full, 'shots');
+      const migaCacheDir = path.join(chosen.full, '.render_miga');
+      if (fs.existsSync(migaCacheDir)) {
+        totalShotsReady = fs.readdirSync(migaCacheDir).filter(f => /^SH\d+.*\.mp4$/.test(f)).length;
+      } else if (fs.existsSync(shotsDir)) {
         totalShotsReady = fs.readdirSync(shotsDir).filter(f => f.endsWith('.mp4')).length;
       }
-      const finalVid = path.join(latest.full, 'NOTICIERO_FINAL_62S.mp4');
+      const finalVid = path.join(chosen.full, 'NOTICIERO_FINAL_62S.mp4');
       if (fs.existsSync(finalVid)) {
         hasFinalVideo = true;
         finalVideoSize = (fs.statSync(finalVid).size / (1024 * 1024)).toFixed(1) + ' MB';
       }
-      const metaFile = path.join(latest.full, 'metadata.json');
-      const promptFile = path.join(latest.full, 'PROMPTS_PRODUCCION.json');
+      const metaFile = path.join(chosen.full, 'metadata.json');
+      const promptFile = path.join(chosen.full, 'PROMPTS_PRODUCCION.json');
       let visualStyle = '';
       let renderEngine = '';
       let beatCount = 0;
@@ -358,7 +426,9 @@ async function getProjectCondition() {
           newsTitle = data.title || data.noticia?.titulo || newsTitle;
           visualStyle = String(data.visual_style || data.story_metrics?.visualStyle || '');
           renderEngine = String(data.render_engine || '');
-          if (Array.isArray(data.beat_timeline) && data.beat_timeline.length > 0) {
+          if (Array.isArray(data.beats) && data.beats.length > 0) {
+            beatCount = data.beats.length;
+          } else if (Array.isArray(data.beat_timeline) && data.beat_timeline.length > 0) {
             beatCount = data.beat_timeline.length;
           }
           const plannedShots = Array.isArray(data.shots) && data.shots.length > 0
@@ -368,6 +438,8 @@ async function getProjectCondition() {
             plannedTotal = plannedShots.length;
             flowPlanned = plannedShots.filter(s => s.render_mode === 'flow' || s.source === 'flow_primario').length;
             motionPlanned = plannedTotal - flowPlanned;
+          } else if (beatCount > 0) {
+            plannedTotal = beatCount;
           }
         } catch (e) {}
       } else if (fs.existsSync(promptFile)) {
@@ -384,28 +456,56 @@ async function getProjectCondition() {
 
       const isNative3DMaster =
         visualStyle === 'blocky_scholar_cinema' ||
+        renderEngine.includes('serie_') ||
         (renderEngine === 'remotion_master_v1' && flowPlanned === 0);
       if (isNative3DMaster && hasFinalVideo) {
         plannedTotal = beatCount || plannedTotal;
         totalShotsReady = plannedTotal;
+      } else if (isRunning && Number.isFinite(Number(liveStatus.shots_rendered))) {
+        totalShotsReady = Number(liveStatus.shots_rendered);
+        if (Number.isFinite(Number(liveStatus.shots_total)) && Number(liveStatus.shots_total) > 0) {
+          plannedTotal = Number(liveStatus.shots_total);
+        }
       }
     }
   }
 
-  const isRunning = await isProductionProcessRunning();
-  const liveStatus = readProductionStatus();
   let liveBlock = '';
-  if (isRunning && liveStatus.state === 'running') {
+  if (isRunning) {
     const elapsedSec = liveStatus.started_epoch
       ? Math.max(0, Math.round(Date.now() / 1000 - Number(liveStatus.started_epoch)))
       : 0;
     const mins = Math.floor(elapsedSec / 60);
     const secs = elapsedSec % 60;
-    const activeTopic = liveStatus.title || liveStatus.topic || liveStatus.target || 'En curso';
+    let pct = Number(liveStatus.progress_pct);
+    if (!Number.isFinite(pct) || pct <= 0) {
+      pct = plannedTotal > 0 && totalShotsReady > 0
+        ? Math.min(92, Math.round(25 + (totalShotsReady / plannedTotal) * 62))
+        : Math.min(85, Math.max(8, Math.round((elapsedSec / 600) * 85)));
+    }
+    let etaText = 'calculando...';
+    if (Number.isFinite(Number(liveStatus.eta_sec)) && Number(liveStatus.eta_sec) > 0) {
+      const rem = Math.round(Number(liveStatus.eta_sec));
+      etaText = `~${Math.floor(rem / 60)}m ${rem % 60}s restantes`;
+    } else if (pct >= 12 && elapsedSec > 15) {
+      const estRem = Math.max(20, Math.round((elapsedSec / pct) * (100 - pct)));
+      etaText = `~${Math.floor(estRem / 60)}m ${estRem % 60}s restantes`;
+    }
+    const activeTopic = liveStatus.title || liveStatus.topic || liveStatus.target || newsTitle || 'En curso';
+    const detailLine = liveStatus.step_detail ? `• *Detalle:* ${liveStatus.step_detail}\n` : '';
     liveBlock =
+      `• *Avance Total:* \`${formatProgressBar(pct)}\`\n` +
       `• *Fase en Vivo:* ${liveStatus.phase || 'Procesando'}\n` +
+      detailLine +
       `• *Tema en Producción:* _${activeTopic}_\n` +
-      `• *Tiempo Transcurrido:* ${mins}m ${secs}s (estimado total ~7–12 min)\n`;
+      `• *Tiempo:* ${mins}m ${secs}s transcurridos (${etaText})\n`;
+  } else if (liveStatus.state === 'failed' || liveStatus.state === 'blocked_qc') {
+    liveBlock =
+      `• *Avance:* \`${formatProgressBar(0)}\` (No hay render en curso ahora mismo)\n` +
+      `• *Último intento detenido:* \`${String(liveStatus.last_error || 'Revisa !fallas').slice(0, 130)}\`\n`;
+  } else {
+    liveBlock =
+      `• *Avance:* \`${formatProgressBar(hasFinalVideo ? 100 : 0)}\` (${hasFinalVideo ? 'Último vídeo 100% terminado, sin render pendiente' : 'Sin render en curso'})\n`;
   }
   const queueLine =
     productionQueue.length > 0
@@ -414,22 +514,19 @@ async function getProjectCondition() {
 
   const archLine =
     flowPlanned === 0 && totalShotsReady > 0
-      ? `${totalShotsReady}/${plannedTotal} escenas 3D WebGL nativas (Remotion Master)`
+      ? `${totalShotsReady}/${plannedTotal} escenas 3D nativas`
       : flowPlanned > 0 || motionPlanned > 0
       ? `${totalShotsReady}/${plannedTotal} planos (${flowPlanned} Flow + ${motionPlanned} Remotion/HUD)`
       : `${totalShotsReady}/${plannedTotal} planos`;
 
   return (
-    `📊 *CONDICIÓN DEL PROYECTO (TIKTOK RADAR 3D)*\n\n` +
-    `• *Carpeta de producción:* \`${dateFolder}\`\n` +
-    `• *Último Máster:* _${newsTitle}_\n` +
-    `• *Arquitectura:* ${archLine}.\n` +
-    `• *Vídeo Final:* ${hasFinalVideo ? `Ensamblado (${finalVideoSize})` : '⏳ Pendiente de ensamblaje'}\n` +
-    `• *Motor Autónomo:* ${isRunning ? '🚀 PRODUCIENDO AHORA MISMO' : '💤 Libre (100% autónomo)'}\n` +
+    `📊 *AVANCE Y CONDICIÓN DEL PROYECTO (TIKTOK RADAR 3D)*\n\n` +
     liveBlock +
+    `• *Motor Autónomo:* ${isRunning ? '🚀 RENDERIZANDO AHORA MISMO' : '💤 Libre (ningún render corriendo ahora)'}\n` +
     queueLine +
-    `• *Estándar:* >60 s vertical 9:16 (Documento MP4 sin compresión).\n\n` +
-    `_Pídeme cualquier vídeo en lenguaje natural (ej. "anda generando otro" o "haz un video sobre...") o escribe *!video*._`
+    `• *Último Máster Listo:* _${newsTitle}_ (\`${dateFolder}\`)\n` +
+    `• *Planos:* ${archLine} · ${hasFinalVideo ? `MP4 listo (${finalVideoSize})` : '⏳ En preparación'}\n\n` +
+    `_Para pedir vídeos ya terminados escribe *"mándame el último video"* o *"mándame los 2 últimos videos"*. Para producir uno nuevo di *"anda generando otro"*._`
   );
 }
 
@@ -680,6 +777,13 @@ setInterval(async () => {
   }
 }, 45000);
 
+function getChildEnv() {
+  return {
+    ...loadEnvVarsFromFiles(WORKSPACE_DIR),
+    ...process.env,
+  };
+}
+
 function launchProductionJob(job) {
   const { args, modeText, targetChat } = job;
   const logFd = fs.openSync(path.join(os.homedir(), 'produccion_radar.log'), 'a');
@@ -689,6 +793,7 @@ function launchProductionJob(job) {
     child = spawn('python3', ['-u', ...args], {
       cwd: WORKSPACE_DIR,
       detached: true,
+      env: getChildEnv(),
       stdio: ['ignore', logFd, logFd],
     });
   } finally {
@@ -771,6 +876,7 @@ function runNextAgyTask() {
 
   const child = spawn(agyCmd, ['--dangerously-skip-permissions', '-p', prompt], {
     cwd: WORKSPACE_DIR,
+    env: getChildEnv(),
     stdio: ['ignore', 'pipe', 'pipe']
   });
   activeAgyChild = child;
@@ -898,9 +1004,13 @@ client.on('message_create', async (msg) => {
     // Si es un mensaje natural o con errores de tipeo que apunta a producción/consulta,
     // resolver primero con Gemini NLU directo (~0.8s, 100% autónomo sin depender de `agy`).
     if (classified.intent === 'nlu_candidate' || classified.intent === 'chat_or_nlu') {
-      const nlu = await resolveNaturalIntentWithGemini(body, historySnapshot, WORKSPACE_DIR);
+      const runningNow = await isProductionProcessRunning();
+      const liveSummary = buildLiveStatusSummary(runningNow, readProductionStatus());
+      const nlu = await resolveNaturalIntentWithGemini(body, historySnapshot, WORKSPACE_DIR, {
+        liveStatusSummary: liveSummary,
+      });
       if (nlu) {
-        console.log(`[WA-BOT NLU] Intención resuelta (${nlu.model}): ${nlu.intent}${nlu.topic ? ` | topic="${nlu.topic}"` : ''}`);
+        console.log(`[WA-BOT NLU] Intención resuelta (${nlu.model}): ${nlu.intent}${nlu.topic ? ` | topic="${nlu.topic}"` : ''}${nlu.count > 1 ? ` | count=${nlu.count}` : ''}`);
         if (nlu.intent === 'generate_auto') {
           classified = { intent: 'generate', command: parseGenerateCommand(body) };
         } else if (nlu.intent === 'generate_topic' && nlu.topic) {
@@ -912,7 +1022,9 @@ client.on('message_create', async (msg) => {
               pillar: nlu.pillar,
             }),
           };
-        } else if (['send_video', 'project_condition', 'failure_report', 'server_status', 'stop'].includes(nlu.intent)) {
+        } else if (nlu.intent === 'send_video') {
+          classified = { intent: 'send_video', count: nlu.count || 1 };
+        } else if (['project_condition', 'failure_report', 'server_status', 'stop'].includes(nlu.intent)) {
           classified = { intent: nlu.intent };
         } else if (nlu.intent === 'chat' && nlu.directReply) {
           recentChatBuffer.addTurn('user', body);
@@ -925,21 +1037,39 @@ client.on('message_create', async (msg) => {
 
     recentChatBuffer.addTurn('user', body);
 
-    // ACCIÓN 1: ENVIAR ÚLTIMO VÍDEO APROBADO (!video / mandame el video)
+    // ACCIÓN 1: ENVIAR 1 O VARIOS VÍDEOS APROBADOS (!video / mandame los 2 ultimos videos)
     if (classified.intent === 'send_video') {
-      const vid = findLatestVideo();
-      if (!vid) {
-        await safeReply(msg, '🤖 Aún no hay vídeos en `entregas/`. Escribe *!generar* o pídeme un tema para producir uno.', targetChat);
+      const reqCount = Math.min(5, Math.max(1, Number(classified.count) || 1));
+      const vids = findLatestVideos(reqCount);
+      if (vids.length === 0) {
+        await safeReply(msg, '🤖 Aún no hay vídeos aprobados en `entregas/`. Escribe *!generar* o pídeme un tema para producir uno.', targetChat);
         return;
       }
-      const deliveryDir = path.dirname(vid.path);
-      const sizeMb = (vid.size / (1024 * 1024)).toFixed(1);
-      await safeReply(msg, `🤖 📤 *Preparando paquete completo para TikTok:* Portada 9:16 + Documento MP4 (${sizeMb} MB) + Hashtags...`, targetChat);
-      try {
-        await sendDeliveryPackage(targetChat, deliveryDir);
-      } catch (e) {
-        console.error('[WA-BOT] Error enviando paquete:', e.message);
-        await safeReply(msg, `🤖 ⚠️ Error enviando paquete: ${e.message}`, targetChat);
+      // Enviar en orden cronológico cuando pide varios (del anterior al más reciente)
+      const orderedVids = vids.length > 1 ? [...vids].reverse() : vids;
+      if (orderedVids.length > 1) {
+        await safeReply(
+          msg,
+          `🤖 📤 *Enviando los ${orderedVids.length} últimos paquetes aprobados* (Portada 9:16 + Documento MP4 sin compresión + Hashtags)...`,
+          targetChat
+        );
+      }
+      for (let i = 0; i < orderedVids.length; i++) {
+        const vid = orderedVids[i];
+        const deliveryDir = path.dirname(vid.path);
+        const sizeMb = (vid.size / (1024 * 1024)).toFixed(1);
+        const prefix = orderedVids.length > 1 ? `(${i + 1}/${orderedVids.length}) ` : '';
+        await safeReply(
+          msg,
+          `🤖 📤 *${prefix}Preparando paquete TikTok (\`${path.basename(deliveryDir)}\`):* Portada 9:16 + Documento MP4 (${sizeMb} MB) + Hashtags...`,
+          targetChat
+        );
+        try {
+          await sendDeliveryPackage(targetChat, deliveryDir);
+        } catch (e) {
+          console.error('[WA-BOT] Error enviando paquete:', e.message);
+          await safeReply(msg, `🤖 ⚠️ Error enviando \`${path.basename(deliveryDir)}\`: ${e.message}`, targetChat);
+        }
       }
       return;
     }

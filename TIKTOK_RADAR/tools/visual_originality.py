@@ -469,7 +469,7 @@ unidades, que mantenga el sujeto dentro. Sin texto, URLs ni medios externos. Col
                  "Distingue distancias por escala, silueta y oclusión. Deja legibles el mecanismo y los subtítulos.")
         if str(index) in layout_feedback:
             spec += " En el encuadre anterior: " + layout_feedback[str(index)]
-        for _ in range(3):
+        for _ in range(5):
             try:
                 scene = author_scene(spec) if meta.get("serie") else _call_gemini_json(spec, timeout_sec=75)
                 if not scene:
@@ -542,6 +542,18 @@ unidades, que mantenga el sujeto dentro. Sin texto, URLs ni medios externos. Col
                         pending.cancel()
             else:
                 save_progress()
+                done_cnt = sum(1 for s in scenes if s is not None)
+                try:
+                    from whatsapp_monitor import update_live_progress
+                    update_live_progress({
+                        "progress_pct": min(44, max(23, round(22 + (done_cnt / max(1, len(lines))) * 22))),
+                        "phase": f"3/3 Diseñando maquetas 3D originales ({done_cnt}/{len(lines)})",
+                        "step_detail": f"Plano {done_cnt}/{len(lines)} diseñado ({setting})",
+                        "shots_designed": done_cnt,
+                        "shots_total": len(lines),
+                    })
+                except Exception:
+                    pass
                 print(f"[ARTE] Plano original {index+1}/{len(lines)} diseñado.", flush=True)
         if failure is not None:
             raise failure

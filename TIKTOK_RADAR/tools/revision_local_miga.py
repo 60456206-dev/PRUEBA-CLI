@@ -42,19 +42,46 @@ def protect_parts(node):
         protect_parts(child)
 
 
-def alternate_view(scene, angle):
+def alternate_view(scene, angle, pitch=0.0, scenery_push=0.0):
     candidate = copy.deepcopy(scene)
     for node in candidate["nodes"]:
         protect_parts(node)
     camera = candidate["camera"]
     target = camera["at"]
     rad = math.radians(angle)
+    pitch_rad = math.radians(pitch)
     for pose in (camera, *camera.get("keys", [])):
         target = pose.get("at",target)
         if "pos" in pose:
             x,y,z = (a-b for a,b in zip(pose["pos"],target))
-            pose["pos"] = [target[0]+x*math.cos(rad)+z*math.sin(rad), target[1]+y,
-                           target[2]-x*math.sin(rad)+z*math.cos(rad)]
+            rx = x*math.cos(rad)+z*math.sin(rad)
+            rz = -x*math.sin(rad)+z*math.cos(rad)
+            if pitch_rad:
+                horiz = math.hypot(rx, rz)
+                if horiz > 0.05:
+                    dist = math.sqrt(rx*rx + y*y + rz*rz)
+                    cur_el = math.atan2(y, horiz)
+                    new_el = min(math.radians(62.0), max(math.radians(-35.0), cur_el + pitch_rad))
+                    new_h = dist * math.cos(new_el)
+                    scale_h = new_h / horiz
+                    rx *= scale_h
+                    rz *= scale_h
+                    y = dist * math.sin(new_el)
+            pose["pos"] = [target[0]+rx, target[1]+y, target[2]+rz]
+    if scenery_push:
+        dx = camera["pos"][0] - camera["at"][0]
+        dz = camera["pos"][2] - camera["at"][2]
+        horiz = math.hypot(dx, dz)
+        if horiz > 0.01:
+            ux, uz = dx / horiz, dz / horiz
+            for node in candidate["nodes"]:
+                if node.get("scenery") and isinstance(node.get("pos"), list) and len(node["pos"]) == 3:
+                    scale_w = node.get("size", [1, 1, 1])[0] if isinstance(node.get("size"), list) else 1.0
+                    node["pos"] = [
+                        node["pos"][0] - ux * scenery_push * scale_w,
+                        node["pos"][1],
+                        node["pos"][2] - uz * scenery_push * scale_w,
+                    ]
     return candidate
 
 
@@ -67,11 +94,34 @@ def prepare_layout(scenes, starts, total, feedback=None):
         # Mismo mecanismo y tiempos. Se prueba primero el encuadre sin girar el eje.
         candidates = [dict(jobs[i],scene=alternate_view(scenes[i],angle)) for angle in (0,12,-12,24,-24)]
         checks = inspect_layout(candidates)
+        resolved = False
         for candidate,check in zip(candidates,checks):
             if not check["incidencias"]:
                 scenes[i] = candidate["scene"]
                 report[i] = check
+                resolved = True
                 break
+        if not resolved:
+            extended_specs = (
+                (0, 0.0, 0.45),
+                (16, 10.0, 0.45),
+                (-16, 10.0, 0.45),
+                (34, 12.0, 0.50),
+                (-34, 12.0, 0.50),
+                (0, 16.0, 0.50),
+                (48, 10.0, 0.50),
+                (-48, 10.0, 0.50),
+            )
+            ext_candidates = [
+                dict(jobs[i], scene=alternate_view(scenes[i], ang, pitch=el, scenery_push=push))
+                for ang, el, push in extended_specs
+            ]
+            ext_checks = inspect_layout(ext_candidates)
+            for candidate, check in zip(ext_candidates, ext_checks):
+                if not check["incidencias"]:
+                    scenes[i] = candidate["scene"]
+                    report[i] = check
+                    break
     failures = [row for row in report if row["incidencias"]]
     if failures:
         error = LayoutCorrectionRequired(failures)

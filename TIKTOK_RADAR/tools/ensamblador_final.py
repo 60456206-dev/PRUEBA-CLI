@@ -2181,6 +2181,15 @@ def assemble_final_video(
         return assemble(delivery_dir, _assemble_legacy_video, render_engine)
     except VisualCorrectionRequired:
         print("[REVISIÓN] Rediseñando el montaje tras la inspección visual.", flush=True)
+        try:
+            from whatsapp_monitor import update_live_progress
+            update_live_progress({
+                "progress_pct": 50,
+                "phase": "3/3 Ajustando encuadres tras revisión visual",
+                "step_detail": "Rediseñando planos señalados por la auditoría visual",
+            })
+        except Exception:
+            pass
     return assemble(delivery_dir, _assemble_legacy_video, render_engine)
 
 

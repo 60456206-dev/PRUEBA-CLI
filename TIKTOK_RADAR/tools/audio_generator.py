@@ -12,6 +12,7 @@ import base64
 import concurrent.futures
 import difflib
 import fcntl
+import gc
 import io
 import json
 import math
@@ -960,6 +961,8 @@ def extract_word_boundaries_whisper(
     except ImportError:
         return None
 
+    model = None
+    segments = None
     try:
         model_size = os.getenv("WHISPER_MODEL_SIZE", "base")
         model = WhisperModel(model_size, device="cpu", compute_type="int8")
@@ -1030,6 +1033,11 @@ def extract_word_boundaries_whisper(
             return wb_path
     except Exception as e:
         print(f"[AUDIO-TTS] Aviso Whisper word_timestamps omitido: {e}", flush=True)
+    finally:
+        segments = None
+        if model is not None:
+            del model
+            gc.collect()
     return None
 
 

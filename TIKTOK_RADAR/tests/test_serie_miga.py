@@ -465,3 +465,73 @@ class MigaTests(unittest.TestCase):
             self.assertTrue(all((f/MASTER).is_file() for f in folders))
             self.assertEqual([(f/"VIDEO_QC_SAFEZONE.mp4").exists() for f in folders],[False,True,False,True,True])
             self.assertTrue(all((f/"metadata.json").exists() for f in folders))
+
+    def test_gemini_json_cools_down_rate_limited_models_and_author_scene_normalizes_llm_quirks(self):
+        import io
+        import urllib.error
+        import editorial_director
+        from visual_originality import validate_scene
+
+        called_models = []
+
+        def fake_urlopen(req, timeout=22):
+            url = req.full_url
+            m_name = url.split("/models/")[1].split(":")[0]
+            called_models.append(m_name)
+            if m_name in ("gemini-4-hydrogen", "gemini-flash-lite-latest"):
+                raise urllib.error.HTTPError(url, 429, "Too Many Requests", {}, None)
+            payload = {
+                "sky": ["#abc", "223344"],
+                "lighting": {"key": "ffe1aa", "fill": "#809bbf", "rim": "#ffac61", "exposure": 1.45},
+                "camera": {"pos": [0, 0, 5], "at": [0, 0, 0], "fov": 36},
+                "nodes": [
+                    {"shape": "box", "pos": [-1, 0, 0], "size": [1, 1, 1], "color": "#334455"},
+                    {"shape": "box", "pos": [1, 0, 0], "size": [1, 1, 1], "color": "445566"},
+                    {"shape": "sphere", "pos": [0, 0, 0], "size": [1, 1, 1], "color": "0x66bbaa"},
+                ],
+                "subjectIndex": 2,
+                "motion": {"nodeIndex": 2, "field": "pos", "end": [0, 0.8, 0]},
+            }
+            body = json.dumps({"candidates": [{"content": {"parts": [{"text": json.dumps(payload)}]}}]}).encode()
+            return io.BytesIO(body)
+
+        editorial_director._LAST_JSON_MODEL = None
+        editorial_director._MODEL_COOLDOWN_UNTIL.clear()
+        try:
+            with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}), \
+                 patch("editorial_director.urllib.request.urlopen", side_effect=fake_urlopen):
+                s1 = author_scene("La esfera sube.")
+                editorial_director._LAST_JSON_MODEL = None  # incluso sin modelo preferido, respeta cooldown
+                s2 = author_scene("La esfera vuelve a subir.")
+            self.assertEqual(
+                called_models[:4],
+                ["gemini-4-hydrogen", "gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-3.5-flash"],
+            )
+            s1["strategy"] = "subida normalizada"
+            validate_scene(s1)
+            self.assertEqual(s1["sky"], ["#aabbcc", "#223344"])
+            self.assertEqual(s1["lighting"]["exposure"], 1.25)
+            self.assertTrue(s1["nodes"][2]["focus"])
+            self.assertEqual(s1["nodes"][2]["color"], "#66bbaa")
+            self.assertEqual(s2["lighting"]["key"], "#ffe1aa")
+        finally:
+            editorial_director._LAST_JSON_MODEL = None
+            editorial_director._MODEL_COOLDOWN_UNTIL.clear()
+
+    @unittest.skipUnless((Path(__file__).resolve().parents[1]/"motion_engine/node_modules/three").is_dir(),"Requiere el motor 3D")
+    def test_prepare_layout_pushes_occluding_scenery_behind_subject(self):
+        from revision_local_miga import inspect_layout, prepare_layout, shot_jobs
+        ball = dict(shape="sphere", pos=[0, 0, 0], size=[.6]*3, color="#ee7733", focus=True, proof="esfera",
+                    keys=[dict(t=1, pos=[0, .35, 0])])
+        scenery_wall = dict(
+            scenery="Muro",
+            pos=[0, 0, .55],
+            size=[1, 1, 1],
+            children=[block([0, 0, 0], [.55, 1.4, .12], "#445566")],
+        )
+        scene = dict(sky=["#112233", "#334455"], camera=dict(pos=[0, 0, 4.2], at=[0, 0, 0], fov=36),
+                     nodes=[ball, scenery_wall])
+        self.assertIn("esfera queda oculto", inspect_layout(shot_jobs([scene], [0], 24))[0]["incidencias"])
+        scenes = [scene]
+        fixed = prepare_layout(scenes, [0], 24)
+        self.assertEqual(fixed[0]["incidencias"], [])

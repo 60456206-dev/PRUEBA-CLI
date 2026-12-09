@@ -9,26 +9,38 @@ const DEFAULT_TRANSCRIPTION_MODELS = [
   'gemini-3-flash-preview',
 ];
 
-function loadGeminiApiKey(workspaceDir, env = process.env, homeDir = os.homedir()) {
-  if (env.GEMINI_API_KEY && env.GEMINI_API_KEY.trim()) {
-    return env.GEMINI_API_KEY.trim();
-  }
+function loadEnvVarsFromFiles(workspaceDir, homeDir = os.homedir()) {
+  const loaded = {};
   const candidates = [
-    path.join(workspaceDir || process.cwd(), '.env'),
     path.join(homeDir, '.api_keys.env'),
     path.join(homeDir, 'TIKTOK-NEWS', '.env'),
+    path.join(workspaceDir || process.cwd(), '.env'),
   ];
   for (const filePath of candidates) {
     try {
       if (!fs.existsSync(filePath)) continue;
-      const content = fs.readFileSync(filePath, 'utf8');
-      const match = content.match(/^\s*(?:export\s+)?GEMINI_API_KEY\s*=\s*["']?([^"'\r\n#]+)["']?/m);
-      if (match && match[1] && match[1].trim()) {
-        return match[1].trim();
+      const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/);
+      for (const rawLine of lines) {
+        let line = rawLine.trim();
+        if (!line || line.startsWith('#')) continue;
+        if (line.startsWith('export ')) line = line.slice(7).trim();
+        const eqIdx = line.indexOf('=');
+        if (eqIdx <= 0) continue;
+        const key = line.slice(0, eqIdx).trim();
+        const val = line.slice(eqIdx + 1).trim().replace(/^["']|["']$/g, '');
+        if (key && val) loaded[key] = val;
       }
     } catch (e) {}
   }
-  return '';
+  return loaded;
+}
+
+function loadGeminiApiKey(workspaceDir, env = process.env, homeDir = os.homedir()) {
+  if (env.GEMINI_API_KEY && env.GEMINI_API_KEY.trim()) {
+    return env.GEMINI_API_KEY.trim();
+  }
+  const loaded = loadEnvVarsFromFiles(workspaceDir, homeDir);
+  return (loaded.GEMINI_API_KEY || '').trim();
 }
 
 function normalizeAudioMimeType(rawMime) {
@@ -163,6 +175,7 @@ async function transcribeAudioBase64(
 
 module.exports = {
   DEFAULT_TRANSCRIPTION_MODELS,
+  loadEnvVarsFromFiles,
   loadGeminiApiKey,
   normalizeAudioMimeType,
   transcribeAudioBase64,

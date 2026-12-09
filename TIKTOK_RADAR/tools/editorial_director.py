@@ -11,8 +11,15 @@ import json
 import os
 import re
 import time
+import urllib.error
 import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
+
+try:
+    from env_loader import load_radar_env
+    load_radar_env()
+except Exception:
+    pass
 
 
 # (display_name_es, code, lon, lat, world_atlas_country_name)
@@ -1286,6 +1293,7 @@ Devuelve ÚNICAMENTE un JSON válido con esta estructura:
 
 
 _LAST_JSON_MODEL = None
+_MODEL_COOLDOWN_UNTIL: Dict[str, float] = {}
 
 
 def _call_gemini_json(prompt_text: str, timeout_sec: int = 22, response_schema=None) -> Optional[Dict[str, Any]]:
@@ -1293,38 +1301,71 @@ def _call_gemini_json(prompt_text: str, timeout_sec: int = 22, response_schema=N
     key = os.getenv("GEMINI_API_KEY", "").strip()
     if not key:
         return None
-    models = ("gemini-4-hydrogen", "gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-3.5-flash-lite")
-    # Cada plano vuelve al servicio que respondió durante este montaje.
+    models = (
+        "gemini-4-hydrogen",
+        "gemini-flash-lite-latest",
+        "gemini-3.5-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemini-2.5-flash",
+    )
+    now = time.monotonic()
     preferred = _LAST_JSON_MODEL
-    for model in sorted(models, key=lambda name: name != preferred):
-        try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
-            body = {
-                "contents": [{"parts": [{"text": prompt_text}]}],
-                "generationConfig": {"responseMimeType": "application/json"},
-            }
-            if response_schema:
-                body["generationConfig"]["responseSchema"] = response_schema
-            req = urllib.request.Request(
-                url,
-                data=json.dumps(body).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
-            )
-            with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
-                data = json.load(resp)
-            parts = data["candidates"][0]["content"]["parts"]
-            raw_txt = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
-            raw_txt = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_txt, flags=re.DOTALL).strip()
-            parsed = json.loads(raw_txt)
-            required = (response_schema or {}).get("required", ())
-            if not isinstance(parsed, dict) or not parsed or any(k not in parsed for k in required):
-                print(f"[DIRECTOR-AI] {model} devolvió datos incompletos. Probando otro modelo.", flush=True)
-                continue
-            _LAST_JSON_MODEL = model
-            return parsed
-        except Exception as e:
-            print(f"[DIRECTOR-AI] ⚠️ Aviso {model}: {e}", flush=True)
-            time.sleep(0.4)
+    ordered_models = sorted(
+        models,
+        key=lambda name: (
+            _MODEL_COOLDOWN_UNTIL.get(name, 0.0) > now,
+            name != preferred,
+            models.index(name),
+        ),
+    )
+    for model in ordered_models:
+        max_tries = 2 if _MODEL_COOLDOWN_UNTIL.get(model, 0.0) <= now else 1
+        for try_idx in range(max_tries):
+            try:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+                body = {
+                    "contents": [{"parts": [{"text": prompt_text}]}],
+                    "generationConfig": {"responseMimeType": "application/json"},
+                }
+                if response_schema:
+                    body["generationConfig"]["responseSchema"] = response_schema
+                req = urllib.request.Request(
+                    url,
+                    data=json.dumps(body).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                )
+                with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+                    data = json.load(resp)
+                parts = data["candidates"][0]["content"]["parts"]
+                raw_txt = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
+                raw_txt = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_txt, flags=re.DOTALL).strip()
+                parsed = json.loads(raw_txt)
+                required = (response_schema or {}).get("required", ())
+                if not isinstance(parsed, dict) or not parsed or any(k not in parsed for k in required):
+                    print(f"[DIRECTOR-AI] {model} devolvió datos incompletos. Probando otro modelo.", flush=True)
+                    break
+                _MODEL_COOLDOWN_UNTIL.pop(model, None)
+                _LAST_JSON_MODEL = model
+                return parsed
+            except urllib.error.HTTPError as e:
+                print(f"[DIRECTOR-AI] ⚠️ Aviso {model}: {e}", flush=True)
+                if e.code in (429, 404, 403):
+                    _MODEL_COOLDOWN_UNTIL[model] = time.monotonic() + (300.0 if e.code == 404 else 90.0)
+                    if _LAST_JSON_MODEL == model:
+                        _LAST_JSON_MODEL = None
+                    break
+                if e.code in (500, 502, 503, 504) and try_idx + 1 < max_tries:
+                    time.sleep(1.2)
+                    continue
+                break
+            except Exception as e:
+                print(f"[DIRECTOR-AI] ⚠️ Aviso {model}: {e}", flush=True)
+                if isinstance(e, TimeoutError) and try_idx + 1 < max_tries:
+                    time.sleep(1.0)
+                    continue
+                time.sleep(0.4)
+                break
     return None
 
 

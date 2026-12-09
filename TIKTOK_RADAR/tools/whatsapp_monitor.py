@@ -28,6 +28,12 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Dict, Any, Optional
 
+try:
+    from env_loader import load_radar_env
+    load_radar_env()
+except Exception:
+    pass
+
 CONFIG_FILE = Path(os.path.expanduser("~/.whatsapp_config.json"))
 STATUS_FILE = Path(os.path.expanduser("~/.tiktok_radar_status.json"))
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -66,6 +72,18 @@ def read_production_status(status_path: Optional[Path] = None) -> Dict[str, Any]
     except Exception:
         pass
     return {}
+
+
+def update_live_progress(payload: Dict[str, Any], status_path: Optional[Path] = None) -> None:
+    """Actualiza telemetría viva (porcentaje/ETA/plano) solo si este proceso posee la corrida activa."""
+    target = status_path or STATUS_FILE
+    try:
+        current = read_production_status(target)
+        if current.get("state") != "running" or current.get("pid") != os.getpid():
+            return
+        write_production_status(payload, status_path=target)
+    except Exception:
+        pass
 
 
 def load_config() -> Dict[str, Any]:

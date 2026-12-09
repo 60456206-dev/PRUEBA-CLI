@@ -23,6 +23,11 @@ from pathlib import Path
 from typing import Iterator, Optional
 
 sys.path.append(str(Path(__file__).parent))
+try:
+    from env_loader import load_radar_env
+    load_radar_env()
+except Exception:
+    pass
 from edutainment_researcher import register_used_topic
 from pipeline_autonomo import run_pipeline
 from ensamblador_final import assemble_final_video, get_latest_delivery_dir
@@ -113,6 +118,8 @@ def produce_single_genre(
     write_production_status({
         "state": "running",
         "phase": "1/3 Investigación académica, guion contrastado y voz Puck",
+        "progress_pct": 6,
+        "step_detail": "Consultando literatura científica y redactando guion",
         "target": target_desc,
         "topic": custom_topic or "",
         "editorial_notes": editorial_notes or "",
@@ -177,11 +184,29 @@ def produce_single_genre(
     write_production_status({
         "state": "running",
         "phase": "3/3 Renderizando planos originales, mezclando audio y verificando la entrega",
+        "progress_pct": 22,
+        "step_detail": "Iniciando diseño y montaje 3D de escenas originales",
         "title": active_title,
         "delivery_dir": str(delivery_dir),
     })
     print("[FASE 3] Ejecutando Ensamblador Algorítmico NLE (Remotion + Vector HUD + Transiciones + Subtítulos Kinetic + Audio -14.0 LUFS)...")
-    final_mp4 = assemble_final_video(delivery_dir)
+    try:
+        final_mp4 = assemble_final_video(delivery_dir)
+    except Exception as first_asm_err:
+        from original_episode import VisualCorrectionRequired
+        if isinstance(first_asm_err, VisualCorrectionRequired):
+            print("[FASE 3] Aplicando ronda adicional automática de corrección visual...", flush=True)
+            write_production_status({
+                "state": "running",
+                "phase": "3/3 Aplicando ajustes automáticos de revisión visual",
+                "progress_pct": 52,
+                "step_detail": "Reensamblando con las observaciones de la auditoría visual",
+                "title": active_title,
+                "delivery_dir": str(delivery_dir),
+            })
+            final_mp4 = assemble_final_video(delivery_dir)
+        else:
+            raise
     delivery_dir = final_mp4.parent
     print(f"✅ VÍDEO COMPLETADO: {final_mp4}\n")
 
@@ -213,6 +238,9 @@ def produce_single_genre(
     write_production_status({
         "state": "running",
         "phase": "Enviando paquete final (Portada 9:16 + MP4 documento) a WhatsApp",
+        "progress_pct": 97,
+        "step_detail": "Subiendo Portada 9:16 y Documento MP4 sin compresión",
+        "eta_sec": 15,
         "title": active_title,
         "delivery_dir": str(delivery_dir),
         "qc_verdict": qc_summary.get("verdict", ""),
@@ -240,6 +268,9 @@ def produce_single_genre(
     write_production_status({
         "state": "completed",
         "phase": "Completado",
+        "progress_pct": 100,
+        "step_detail": "Vídeo certificado y entregado",
+        "eta_sec": 0,
         "title": active_title,
         "delivery_dir": str(delivery_dir),
         "final_mp4": str(final_mp4),

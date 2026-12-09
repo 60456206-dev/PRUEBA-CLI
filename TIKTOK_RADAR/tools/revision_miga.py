@@ -15,6 +15,12 @@ from PIL import Image, ImageDraw
 from visual_originality import MASTER, PLAN, digest, read_json, save_json
 from revision_local_miga import inspect_master
 
+try:
+    from env_loader import load_radar_env
+    load_radar_env()
+except Exception:
+    pass
+
 
 def contact_sheet(folder, beats, scenes=None, total_frames=None):
     tile_w, tile_h = 160, 284
@@ -306,8 +312,8 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
     body=json.dumps({"contents":[{"parts":parts}],"generationConfig":{
         "responseMimeType":"application/json","responseSchema":schema}}).encode()
     attempts = {}
-    for model in ("gemini-4-hydrogen","gemini-flash-lite-latest","gemini-3.5-flash","gemini-3.5-flash-lite",
-                  "gemini-3.1-flash-lite","gemini-flash-latest","gemini-2.5-flash"):
+    for model in ("gemini-3.5-flash","gemini-3.5-flash-lite","gemini-3.1-flash-lite",
+                  "gemini-flash-lite-latest","gemini-flash-latest","gemini-2.5-flash","gemini-4-hydrogen"):
         req=urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
             headers={"Content-Type":"application/json","x-goog-api-key":api_key},data=body)
         try:
