@@ -6,6 +6,7 @@ Tests unitarios offline para las correcciones críticas de TIKTOK_RADAR/tools/.
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import time
@@ -1419,7 +1420,12 @@ class TestVeritasiumBroadcastUpgrade(unittest.TestCase):
             d = Path(tmp)
             shots_dir = d / "shots"
             shots_dir.mkdir()
-            (shots_dir / "SH02.mp4").write_bytes(b"0" * 40_000)
+            subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i",
+                            "color=s=64x96:r=24:d=2", str(shots_dir / "SH02.mp4")], check=True)
+            subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i",
+                            "sine=d=4", "-b:a", "128k", str(shots_dir / "SH04.mp4")], check=True)
+            self.assertLess((shots_dir / "SH02.mp4").stat().st_size, 25_000)
+            self.assertGreater((shots_dir / "SH04.mp4").stat().st_size, 25_000)
 
             wb_file = d / "WORD_BOUNDARIES.json"
             wb_file.write_text(json.dumps([
@@ -1454,25 +1460,25 @@ class TestVeritasiumBroadcastUpgrade(unittest.TestCase):
                 {"beat_id": "B04", "shot_id": "SH13", "start_sec": 12.0, "end_sec": 16.0, "duration_sec": 4.0, "transition_in": "dissolve", "act": 4, "text": "Conclusión final"},
             ]
 
-            with mock.patch.object(ensamblador_final, "probe_duration", return_value=6.0):
-                master_props = ensamblador_final.build_remotion_master_timeline_props(
-                    aligned_beats=aligned_beats,
-                    shots_by_id=shots_by_id,
-                    shots_dir=shots_dir,
-                    total_dur=16.0,
-                    genre="G1_AVIACION",
-                    title="Desvío preventivo en ruta",
-                    source_name="AeroTime",
-                    story_metrics={"origin": {"name": "MADRID", "code": "MAD", "lon": -3.7, "lat": 40.4}, "has_geo": True},
-                    caption_bursts=bursts,
-                    fps=24,
-                )
+            master_props = ensamblador_final.build_remotion_master_timeline_props(
+                aligned_beats=aligned_beats,
+                shots_by_id=shots_by_id,
+                shots_dir=shots_dir,
+                total_dur=16.0,
+                genre="G1_AVIACION",
+                title="Desvío preventivo en ruta",
+                source_name="AeroTime",
+                story_metrics={"origin": {"name": "MADRID", "code": "MAD", "lon": -3.7, "lat": 40.4}, "has_geo": True},
+                caption_bursts=bursts,
+                fps=24,
+            )
 
             self.assertEqual(master_props["durationInFrames"], 384)
             self.assertEqual(len(master_props["beats"]), 4)
             self.assertEqual(master_props["beats"][0]["renderKind"], "remotion_graphic")
             self.assertEqual(master_props["beats"][0]["compositionId"], "Editorial25DMap")
             self.assertEqual(master_props["beats"][1]["renderKind"], "flow_video")
+            self.assertEqual(master_props["beats"][1]["rawDurationSec"], 2.0)
             self.assertTrue(master_props["beats"][1]["mediaUrl"].startswith("__LOCAL_MEDIA__:"))
             self.assertEqual(master_props["beats"][2]["renderKind"], "editorial_story")
             self.assertEqual(master_props["beats"][2]["compositionId"], "Editorial25DStoryBeat")
@@ -1782,7 +1788,8 @@ class TestBlockyScholarAndFeynmanUpgrade(unittest.TestCase):
             self.assertTrue(bursts)
             self.assertTrue(all(len(b["words"]) <= 2 for b in bursts))
 
-            (shots_dir / f"{aligned[0]['shot_id']}.mp4").write_bytes(b"x" * 30000)
+            subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i",
+                            "color=s=64x96:r=24:d=2", str(shots_dir / f"{aligned[0]['shot_id']}.mp4")], check=True)
             m_props = ensamblador_final.build_remotion_master_timeline_props(
                 aligned_beats=aligned,
                 shots_by_id=shots_by_id,

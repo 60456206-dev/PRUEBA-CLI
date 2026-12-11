@@ -405,20 +405,30 @@ def _run_production(args):
             if getattr(args, "retomar_diseno", False):
                 from reintento_diseno import claim, MARKER
                 from visual_originality import MASTER
-                from whatsapp_monitor import _reviewed_package_hashes
+                from whatsapp_monitor import _reviewed_package_hashes, delivery_lock
                 folder = Path(args.dir).resolve()
-                record = claim(folder)
-                if record is None:
+                if not (folder / MARKER).is_file():
                     return
-                args.no_whatsapp = not record["enviar"]
-                if (folder / MASTER).is_file():
-                    if not _reviewed_package_hashes(folder):
-                        (folder / MARKER).rename((folder / MARKER).with_suffix(".revision"))
-                        raise ValueError("El máster existente requiere revisión antes de recuperar la entrega.")
-                    if record["enviar"]:
-                        (folder / "WHATSAPP_PENDIENTE").touch()
-                    (folder / MARKER).unlink()
-                    return
+                with delivery_lock(folder):
+                    pending = folder / "WHATSAPP_PENDIENTE"
+                    try:
+                        record = claim(folder, omit_delivery=args.no_whatsapp)
+                        if record is not None:
+                            args.no_whatsapp = not record["enviar"]
+                    finally:
+                        if args.no_whatsapp:
+                            pending.unlink(missing_ok=True)
+                            (folder / "WHATSAPP_AVISOS").unlink(missing_ok=True)
+                    if record is None:
+                        return
+                    if (folder / MASTER).is_file():
+                        if not _reviewed_package_hashes(folder):
+                            (folder / MARKER).rename((folder / MARKER).with_suffix(".revision"))
+                            raise ValueError("El máster existente requiere revisión antes de recuperar la entrega.")
+                        if record["enviar"]:
+                            pending.touch()
+                        (folder / MARKER).unlink()
+                        return
             claimed = None
             if getattr(args, "pedido", None):
                 waiting = state_directory() / "pedidos" / (args.pedido + ".json")
@@ -440,14 +450,15 @@ def _run_production(args):
                         return  # !parar retiró el pedido antes de la reclamación.
                 elif not claimed.is_file():
                     return
-                elif not progress.path.is_file():
-                    claimed.rename(claimed.with_suffix(".revision"))
-                    reason = f"El pedido anterior {args.pedido} carece de un registro de entregas. Requiere conciliación."
-                    write_production_status({"state": "failed", "phase": "Revisión del pedido",
-                                             "last_error": reason, "failed_at": datetime.now(timezone.utc).isoformat()})
-                    raise ValueError(reason)
                 else:
-                    progress.load()
+                    try:
+                        progress.load()
+                    except (FileNotFoundError, ValueError) as error:
+                        claimed.rename(claimed.with_suffix(".revision"))
+                        reason = f"El pedido {args.pedido} requiere conciliación del registro {progress.path.name}: {error}"
+                        write_production_status({"state": "failed", "phase": "Revisión del pedido",
+                                                 "last_error": reason, "failed_at": datetime.now(timezone.utc).isoformat()})
+                        raise ValueError(reason) from error
                 args.job_progress = progress
             try:
                 _run_production_unlocked(args)

@@ -35,6 +35,11 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 from urllib.parse import quote
 
+if __package__:
+    from .media_timing import flow_video_duration
+else:
+    from media_timing import flow_video_duration
+
 
 MIN_VIDEO_SECONDS = 60.05
 # Margen para el redondeo de fotogramas y paquetes de audio en el montaje.
@@ -349,7 +354,7 @@ class VideoQCInspector:
                     if s.get("render_mode") == "flow":
                         sid = s.get("id")
                         raw_mp4 = shots_dir / f"{sid}.mp4"
-                        has_mp4 = raw_mp4.exists() and raw_mp4.stat().st_size > 25_000
+                        has_mp4 = flow_video_duration(raw_mp4) > 0
                         has_still = is_remotion_master and any(
                             (shots_dir / f"{sid}{ext}").exists() and (shots_dir / f"{sid}{ext}").stat().st_size > 15_000
                             for ext in (".jpg", ".jpeg", ".png", ".webp")

@@ -16,9 +16,10 @@ import serie_educativa
 
 
 class Page(io.BytesIO):
-    def __init__(self, url, *paragraphs):
-        super().__init__(("<article>" + "".join(f"<p>{p}</p>" for p in paragraphs) +
-                          "</article>").encode())
+    def __init__(self, url, *paragraphs, html=None):
+        if html is None:
+            html = "<article>" + "".join(f"<p>{p}</p>" for p in paragraphs) + "</article>"
+        super().__init__(html.encode())
         self.url = url
         self.headers = {"Content-Type": "text/html; charset=utf-8"}
 
@@ -105,6 +106,30 @@ class TestEditorial(unittest.TestCase):
                 if expected:
                     self.assertIn(ctx["receipt_quote"], self.article)
                     self.assertNotIn(self.paywall, ctx["article_text"])
+
+    def test_paywall_does_not_promote_an_adjacent_story_to_article_body(self):
+        teaser = ("En otra noticia, el observatorio Aurora ofrecerá un curso sobre el brillo "
+                  "del cometa y la fotografía nocturna durante el próximo mes.")
+        paywall = f"<p>{self.paywall}</p>"
+        card = f"<article><p>{teaser}</p></article>"
+        blocked = {
+            "article y párrafo vecino": f"<main><article>{paywall}</article><div><p>{teaser}</p></div></main>",
+            "main y párrafo vecino": f"<main>{paywall}</main><div><p>{teaser}</p></div>",
+            "artículos hermanos": f"<main><article>{paywall}</article>{card}</main>",
+            "artículos hermanos sin main": f"<article>{paywall}</article>{card}",
+            "artículo anidado": f"<main><article>{paywall}{card}</article></main>",
+        }
+        for layout, html in blocked.items():
+            with self.subTest(layout=layout):
+                with patch("urllib.request.urlopen", return_value=Page(self.url, html=html)):
+                    ctx = radar.fetch_full_article_context(self.url, title=self.title)
+                self.assertFalse(ctx["fetched_ok"])
+                self.assertNotIn(teaser, ctx["article_text"])
+        story = f"<p>{self.article}</p>"
+        for html in (f"<main>{story}</main>", f"<div>{story}</div>",
+                     f"{card}<main><article>{story}{card}</article>{card}</main>"):
+            with self.subTest(html=html):
+                self.assertEqual(radar.extract_article_text_from_html(html), self.article)
 
     def test_auto_reaches_second_page_and_only_audited_rss_copy_reaches_voice(self):
         inaccessible = "https://agencia.test/observatorio"

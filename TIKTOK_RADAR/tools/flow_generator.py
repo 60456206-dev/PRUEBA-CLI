@@ -28,6 +28,11 @@ from collections import Counter
 from pathlib import Path
 from typing import Dict, Any, List, Optional, Tuple
 
+if __package__:
+    from .media_timing import flow_video_duration
+else:
+    from media_timing import flow_video_duration
+
 try:
     from playwright.async_api import async_playwright, Page, BrowserContext
 except ImportError:
@@ -198,31 +203,7 @@ def log(msg: str) -> None:
 
 
 def verify_mp4(path: Path) -> bool:
-    """Cuenta los fotogramas decodificados y mide solo el intervalo de imagen."""
-    if not path.is_file():
-        return False
-    try:
-        probe = subprocess.run([
-            "ffprobe", "-v", "error", "-err_detect", "explode", "-select_streams", "V:0",
-            "-show_frames", "-show_entries",
-            "stream=width,height,nb_frames:frame=best_effort_timestamp_time,duration_time,pkt_duration_time",
-            "-of", "json", str(path),
-        ], capture_output=True, check=True, timeout=30)
-        if probe.stderr.strip():
-            return False
-        data = json.loads(probe.stdout)
-        stream = data["streams"][0]
-        frames = data["frames"]
-        if min(stream["width"], stream["height"]) <= 0 or len(frames) < 2:
-            return False
-        if stream.get("nb_frames") not in (None, "N/A") and int(stream["nb_frames"]) != len(frames):
-            return False
-        start = float(frames[0]["best_effort_timestamp_time"])
-        end = float(frames[-1]["best_effort_timestamp_time"])
-        last_duration = frames[-1].get("duration_time") or frames[-1].get("pkt_duration_time")
-        return end - start + float(last_duration or 0) >= 1.5
-    except (OSError, ValueError, IndexError, KeyError, subprocess.SubprocessError):
-        return False
+    return flow_video_duration(path) > 0
 
 
 def get_latest_delivery_dir(custom_dir: Optional[str] = None) -> Path:

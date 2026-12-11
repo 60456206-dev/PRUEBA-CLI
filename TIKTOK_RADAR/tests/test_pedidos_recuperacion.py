@@ -14,6 +14,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import ejecutar_todo as runner
 import whatsapp_monitor as monitor
+import reintento_diseno as retry
 from procesar_pedidos import next_command, OrderProgress
 from visual_originality import MASTER, digest
 
@@ -43,6 +44,70 @@ def receive(request, **_):
 
 
 class OrderRecoveryTests(unittest.TestCase):
+    def test_design_retry_revokes_previous_intent_even_if_claim_fails(self):
+        for damage in ("invalid_json", "changed_identity"):
+            with self.subTest(damage=damage), tempfile.TemporaryDirectory() as temp:
+                folder = Path(temp)
+                (folder / "metadata.json").write_text(json.dumps({"serie": "ingenieria", "script": "Una turbina"}))
+                narration = folder / "LOCUCION_NOTICIERO_62S.mp3"
+                narration.write_bytes(b"voz")
+                retry.schedule(folder, "diseno incompleto", True)
+                if damage == "invalid_json":
+                    (folder / retry.MARKER).write_text("{")
+                else:
+                    narration.write_bytes(b"otra voz")
+                (folder / MASTER).touch()
+                pending = folder / "WHATSAPP_PENDIENTE"
+                notices = folder / "WHATSAPP_AVISOS"
+                pending.touch()
+                notices.touch()
+                args = ["radar", "--retomar-diseno", "--dir", temp, "--no-whatsapp"]
+                with (patch.object(sys, "argv", args), patch.object(runner, "acquire_production_lock"),
+                      patch.object(monitor, "send_whatsapp") as text,
+                      patch.object(monitor.urllib.request, "urlopen") as transport):
+                    with self.assertRaises(ValueError):
+                        runner.main()
+                    self.assertFalse(pending.exists())
+                    self.assertFalse(notices.exists())
+                    monitor.scan_delivery_state(folder, {}, notify=True)
+                    transport.assert_not_called()
+                    text.assert_not_called()
+
+    def test_design_retry_persists_explicit_delivery_choice_before_cron_resumes(self):
+        for omit_delivery in (True, False):
+            with self.subTest(omit_delivery=omit_delivery), tempfile.TemporaryDirectory() as temp:
+                folder = Path(temp)
+                (folder / "metadata.json").write_text(json.dumps({"serie": "ingenieria", "script": "Una turbina"}))
+                (folder / "LOCUCION_NOTICIERO_62S.mp3").write_bytes(b"voz")
+                retry.schedule(folder, "diseno incompleto", True)
+                args = ["radar", "--retomar-diseno", "--dir", temp]
+                pending = folder / "WHATSAPP_PENDIENTE"
+                pending.touch()
+                with (patch.object(runner, "acquire_production_lock"),
+                      patch.object(monitor, "send_whatsapp") as text,
+                      patch.object(monitor.urllib.request, "urlopen", side_effect=receive) as transport):
+                    # El turno aún no vence. La siguiente llamada simula el cron sin opciones.
+                    with patch.object(sys, "argv", args + (["--no-whatsapp"] if omit_delivery else [])):
+                        runner.main()
+                    self.assertEqual(json.loads((folder / retry.MARKER).read_text())["enviar"], not omit_delivery)
+                    self.assertEqual(pending.exists(), not omit_delivery)
+                    meta_path = folder / "metadata.json"
+                    source = json.loads(meta_path.read_text())
+                    master = render_package(folder)
+                    meta_path.write_text(json.dumps({**source, **json.loads(meta_path.read_text())}))
+                    visual_path = folder / "REVISION_VISUAL.json"
+                    report = json.loads(visual_path.read_text())
+                    visual_path.write_text(json.dumps({**report, "modalidad": "serie"}))
+                    (folder / "REVISION_LOCAL.json").write_text(json.dumps({
+                        "estado": "conservar", "sha256_master": digest(master),
+                    }))
+                    with patch.object(sys, "argv", args):
+                        runner.main()
+                    monitor.scan_delivery_state(folder, {}, notify=True)
+                    self.assertEqual(transport.call_count, int(not omit_delivery))
+                    self.assertEqual((folder / "WHATSAPP_RECIBO.json").is_file(), not omit_delivery)
+                    text.assert_not_called()
+
     def test_monitor_and_recovery_require_persistent_intent(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
@@ -124,6 +189,30 @@ class OrderRecoveryTests(unittest.TestCase):
                 self.assertTrue((queue / (ident + ".completado")).is_file())
                 progress = json.loads((queue / (ident + ".progreso")).read_text())
                 self.assertEqual([item["receipt"]["messageId"] for item in progress["completed"]], ["doc"] * 2)
+
+    def test_corrupt_checkpoint_preserves_order_and_unblocks_queue(self):
+        for content in ("{", "[]", '{"completed": [null], "folder": null}'):
+            with self.subTest(content=content), tempfile.TemporaryDirectory() as temp:
+                queue = Path(temp) / "pedidos"
+                queue.mkdir()
+                first = queue / "100-aaaaaaaa-0000-0000-0000-000000000000.en-curso"
+                second = queue / "101-bbbbbbbb-0000-0000-0000-000000000000.json"
+                request = json.dumps({"args": ["tools/ejecutar_todo.py", "--no-whatsapp"]})
+                first.write_text(request)
+                first.with_suffix(".progreso").write_text(content)
+                second.write_text(request)
+
+                self.assertEqual(next_command(queue)[-1], first.stem)
+                with (patch.dict(os.environ, TIKTOK_RADAR_STATE_DIR=temp),
+                      patch.object(runner, "write_production_status") as status,
+                      patch.object(runner, "_run_production_unlocked") as produce):
+                    with self.assertRaisesRegex(ValueError, "conciliación"):
+                        runner._run_production(SimpleNamespace(pedido=first.stem))
+                    produce.assert_not_called()
+                    self.assertIn(first.stem, status.call_args.args[0]["last_error"])
+                self.assertEqual(first.with_suffix(".revision").read_text(), request)
+                self.assertEqual(first.with_suffix(".progreso").read_text(), content)
+                self.assertEqual(next_command(queue)[-1], second.stem)
 
     def test_old_ambiguous_order_and_cancellation(self):
         with tempfile.TemporaryDirectory() as temp:

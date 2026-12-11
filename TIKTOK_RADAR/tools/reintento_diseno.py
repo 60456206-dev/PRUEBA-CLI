@@ -49,12 +49,15 @@ def schedule(folder, error, send, *, pedido=None):
                 "desde": time.time() + DELAYS[0], "motivo": str(error)})
 
 
-def claim(folder):
+def claim(folder, *, omit_delivery=False):
     # El proceso maestro ya posee el cerrojo compartido por cron, CLI y WhatsApp.
     path = folder / MARKER
     if not path.is_file():
         return None
     record = json.loads(path.read_text())
+    if omit_delivery and record["enviar"]:
+        record["enviar"] = False
+        save(path, record)
     count = record["intentos"]
     has_master = (folder / MASTER).is_file()
     if not has_master and (count >= len(DELAYS) or record["desde"] > time.time()):

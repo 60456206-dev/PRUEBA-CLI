@@ -1,6 +1,6 @@
 # TikTok News · Plan de corrección y relevo técnico
 
-**Fecha de la auditoría local: 11 de diciembre de 2026. Estado: diagnóstico documentado, correcciones pendientes.**
+**Auditoría del 11 de diciembre de 2026. El commit `c8f8575` incorpora correcciones posteriores al diagnóstico.**
 
 Este documento permite retomar la auditoría sin el chat anterior. El resultado esperado es que un episodio tenga fuentes que respalden lo que se dice, voz y subtítulos completos, planos originales que expliquen cada frase, una portada legible y una entrega al destinatario correcto solo cuando se pidió. La comprobación final tiene que abarcar todo ese recorrido.
 
@@ -9,6 +9,21 @@ Las **141 pruebas de Python y 22 del bot** pasaron en la auditoría previa. Ensa
 **Ir a la sección** · [Investigación y guion](#editorial) · [Montaje y publicación](#montaje) · [WhatsApp y recuperación](#operacion) · [Historial visual](#historial) · [Pruebas integradas](#pruebas)
 
 ## Dónde retomar
+
+### Verificación local posterior a `c8f8575`
+
+| Ficha | Caso reproducido | Resultado de la corrección local |
+|---|---|---|
+| O2 | Reanudar un diseño con `--no-whatsapp` podía reactivar una orden de envío anterior. | El reintento conserva la decisión al volver a ejecutarse desde cron. Con el envío omitido se observaron cero llamadas al transporte y cero recibos. Con envío autorizado se observó un envío y un recibo. Una ficha dañada o una identidad distinta también retiran los avisos pendientes cuando se pide omitir WhatsApp. |
+| E3 | Una página de pago podía aportar como cita un párrafo de una noticia vecina. | El extractor limita la búsqueda al cuerpo editorial seleccionado. El ensayo conserva el texto de un artículo accesible y descarta las páginas de suscripción con tarjetas relacionadas. |
+| M3 | El montaje y el control de calidad todavía elegían planos por tamaño de archivo. | Flow, el montaje FFmpeg, la línea de tiempo de Remotion y el control de calidad comparten la lectura de fotogramas. En la prueba, aceptaron un vídeo mudo de dos segundos y descartaron un MP4 más grande que solo contenía audio. |
+| O3 | Un registro de progreso truncado detenía el lector de la cola en el mismo pedido. | El trabajador conserva el pedido en `.revision`, identifica el registro dañado y deja disponible el pedido siguiente. Se comprobaron el contenido original conservado y cero llamadas a producción para el pedido afectado. |
+
+**Resultado local del 11 de diciembre.** Pasaron 167 pruebas de Python y 26 del bot, con cero fallos y cero omisiones. La comprobación rápida del plan también devolvió los tres resultados esperados. Para reproducir la suite de montaje se usaron los audios WAV de Git LFS, las cuatro pistas locales `*_64S_FULL.mp3` de la instalación y las dependencias de `motion_engine`. Los ensayos de entrega usaron transporte simulado.
+
+Queda por comprobar un episodio de Karlo y una noticia RSS desde la selección hasta el paquete final en una misma ejecución por episodio. Contrastar en cada entrega las fuentes, la voz, los subtítulos, la portada y los acuses. Los dos recorridos y los casos de rechazo se detallan en [Pruebas integradas](#pruebas).
+
+### Copias y rutas
 
 - En el repositorio compartido, la raíz del motor es `TIKTOK_RADAR/`. En la copia independiente de `TIKTOK-NEWS` es la raíz del repositorio. Los enlaces y comandos de este documento parten de la raíz del motor. Si se recibe el Markdown suelto, buscar los mismos archivos y símbolos allí.
 - Leer primero `ESTADO_PROYECTO.md` en la raíz de cada repositorio y las reglas de su `AGENTS.md`. La dirección editorial de Karlo, las dos series y los acuerdos de revisión están en [Serie educativa](SERIE_EDUCATIVA.md). El calendario que llama al motor está en [cron](tools/crontab_2videos_peru.tab).

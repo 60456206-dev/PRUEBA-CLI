@@ -34,6 +34,19 @@ class CoberturaAudiovisual(unittest.TestCase):
             clip.write_bytes(data[:-len(data)//8])
             self.assertFalse(verify_mp4(clip))
 
+    def test_qc_counts_only_flow_sources_with_decodable_picture(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            master = root / "master.mp4"
+            master.touch()
+            shots = root / "shots"
+            shots.mkdir()
+            ffmpeg("-f", "lavfi", "-i", "color=s=64x96:r=24:d=2", shots / "SH01.mp4")
+            ffmpeg("-f", "lavfi", "-i", "sine=d=4", "-b:a", "128k", shots / "SH02.mp4")
+            inspector = VideoQCInspector(master)
+            inspector.metadata = {"shots": [{"id": sid, "render_mode": "flow"} for sid in ("SH01", "SH02")]}
+            self.assertEqual(inspector.inspect_safezone_and_editorial()["missing_flow_shots"], ["SH02"])
+
     def test_partial_or_incorrect_marks_are_recovered_by_sentence_or_reported(self):
         script = "uno dos tres cuatro cinco seis siete ocho nueve diez"
         with tempfile.TemporaryDirectory() as tmp:

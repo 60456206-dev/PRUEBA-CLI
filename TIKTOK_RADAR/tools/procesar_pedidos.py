@@ -15,9 +15,13 @@ class OrderProgress:
         self.data = {"completed": [], "folder": None}
 
     def load(self):
-        self.data = json.loads(self.path.read_text(encoding="utf-8"))
-        if not isinstance(self.data.get("completed"), list) or "folder" not in self.data:
+        data = json.loads(self.path.read_text(encoding="utf-8"))
+        if (not isinstance(data, dict) or not isinstance(data.get("completed"), list)
+                or "folder" not in data or not isinstance(data["folder"], (str, type(None)))
+                or any(not isinstance(item, dict) or not isinstance(item.get("master"), str)
+                       for item in data["completed"])):
             raise ValueError(f"Avance de pedido ilegible: {self.path.name}")
+        self.data = data
 
     def save(self):
         from reintento_diseno import save
@@ -32,6 +36,8 @@ class OrderProgress:
         if not marker.is_file():
             return False
         record = json.loads(marker.read_text())
+        if not isinstance(record, dict):
+            raise ValueError(f"Reintento de diseño ilegible: {marker}")
         return record.get("pedido") == self.path.stem and record["intentos"] < len(DELAYS) and not due(Path(folder))
 
     def remember(self, folder):
@@ -61,10 +67,13 @@ def next_command(folder):
             raise ValueError(f"Pedido inválido: {path.name}")
         if path.suffix == ".en-curso" and not path.with_suffix(".cancelacion").exists():
             progress = OrderProgress(path)
-            if progress.path.exists():
+            try:
                 progress.load()
                 if progress.waiting_for_design():
                     continue
+            except (FileNotFoundError, ValueError, KeyError, TypeError):
+                # El trabajador concilia el pedido bajo el cerrojo antes de proceder.
+                pass
         return [sys.executable, "-u", str(Path(__file__).with_name("ejecutar_todo.py")),
                 *args[1:], "--pedido", path.stem]
     return None

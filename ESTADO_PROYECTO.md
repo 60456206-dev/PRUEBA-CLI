@@ -1,6 +1,10 @@
 # Dónde nos quedamos
 
-Actualizado: 2026-12-09.
+Actualizado el 11 de diciembre de 2026.
+
+## TikTok Radar · Correcciones verificadas en la copia de trabajo
+
+Sobre `PRUEBA-CLI/main` en `c8f8575` se corrigieron cuatro casos que seguían abiertos tras el pull. Afectaban a la fuente de una noticia de pago, la selección de planos con imagen, los reintentos con WhatsApp desactivado y la recuperación de pedidos con el progreso dañado. Pasaron 167 pruebas de Python y 26 del bot. El plan registra los casos reproducidos y las comprobaciones pendientes de los recorridos completos de Karlo y RSS. [Plan de corrección](TIKTOK_RADAR/PLAN_CORRECCION_TIKTOK_NEWS.md)
 
 ## TikTok Radar · Reparación del flujo y reinicio solicitado
 

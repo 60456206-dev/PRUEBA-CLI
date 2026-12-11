@@ -625,6 +625,13 @@ def scan_all_sources() -> List[Dict[str, Any]]:
     return all_news
 
 
+class _ArticleRegion:
+    def __init__(self, tag: str):
+        self.tag = tag
+        self.paragraphs: List[str] = []
+        self.first_child: Dict[str, "_ArticleRegion"] = {}
+
+
 class _ArticleHTMLParser(HTMLParser):
     """Extractor HTML sin dependencias externas centrado en párrafos editoriales reales."""
 
@@ -633,23 +640,24 @@ class _ArticleHTMLParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self._skip_depth = 0
-        self._main_depth = 0
-        self._in_p = False
-        self._p_in_main = False
+        self.body = _ArticleRegion("body")
+        self._regions = [self.body]
+        self._p_region: Optional[_ArticleRegion] = None
         self._p_buf: List[str] = []
-        self.article_paragraphs: List[str] = []
-        self.body_paragraphs: List[str] = []
 
     def handle_starttag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:
         t = (tag or "").lower()
         if t in self._SKIP_TAGS:
             self._skip_depth += 1
             return
+        if self._skip_depth:
+            return
         if t in ("article", "main"):
-            self._main_depth += 1
-        elif t == "p" and self._skip_depth == 0:
-            self._in_p = True
-            self._p_in_main = self._main_depth > 0
+            region = _ArticleRegion(t)
+            self._regions[-1].first_child.setdefault(t, region)
+            self._regions.append(region)
+        elif t == "p":
+            self._p_region = self._regions[-1]
             self._p_buf = []
 
     def handle_endtag(self, tag: str) -> None:
@@ -657,19 +665,19 @@ class _ArticleHTMLParser(HTMLParser):
         if t in self._SKIP_TAGS:
             self._skip_depth = max(0, self._skip_depth - 1)
             return
-        if t in ("article", "main"):
-            self._main_depth = max(0, self._main_depth - 1)
-        elif t == "p" and self._in_p:
+        if self._skip_depth:
+            return
+        if t in ("article", "main") and t == self._regions[-1].tag:
+            self._regions.pop()
+        elif t == "p" and self._p_region is not None:
             text = re.sub(r"\s+", " ", html.unescape("".join(self._p_buf))).strip()
             if len(text) >= 40 and not _looks_like_boilerplate(text):
-                if self._p_in_main:
-                    self.article_paragraphs.append(text)
-                self.body_paragraphs.append(text)
-            self._in_p = False
+                self._p_region.paragraphs.append(text)
+            self._p_region = None
             self._p_buf = []
 
     def handle_data(self, data: str) -> None:
-        if self._skip_depth == 0 and self._in_p and data:
+        if self._skip_depth == 0 and self._p_region is not None and data:
             self._p_buf.append(data)
 
 
@@ -700,8 +708,10 @@ def extract_article_text_from_html(html_str: str, max_chars: int = 4000) -> str:
         parser.close()
     except Exception:
         pass
-    chosen = parser.article_paragraphs or parser.body_paragraphs
-    joined = " ".join(chosen)
+    # El primer artículo del contenido principal conserva sus límites aunque esté vacío o sea de pago.
+    main = parser.body.first_child.get("main", parser.body)
+    article = main.first_child.get("article", main)
+    joined = " ".join(article.paragraphs)
     joined = re.sub(r"\s+", " ", joined).strip()
     if len(joined) <= max_chars:
         return joined

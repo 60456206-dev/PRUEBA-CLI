@@ -38,7 +38,7 @@ _tools_dir = str(Path(__file__).resolve().parent)
 if _tools_dir not in sys.path:
     sys.path.insert(0, _tools_dir)
 
-from media_timing import probe_duration
+from media_timing import flow_video_duration, probe_duration
 from caption_timing import distribute_words, read_marks
 
 try:
@@ -1022,7 +1022,8 @@ def prepare_normalized_shot(
     - Planos Cinemáticos Flow (render_mode='flow'): aplica Ken Burns suave (o punch-in) + LUT editorial unificada.
     """
     is_infographic = (shot_info.get("render_mode") in ("infographic", "remotion"))
-    has_valid_raw = raw_mp4.exists() and raw_mp4.stat().st_size > 25_000
+    raw_duration = flow_video_duration(raw_mp4)
+    has_valid_raw = raw_duration > 0
     still_img = None if has_valid_raw else _find_still_image_for_shot(raw_mp4)
     fps = 24
 
@@ -1062,14 +1063,9 @@ def prepare_normalized_shot(
             input_flags = ["-loop", "1", "-i", str(still_img)]
         else:
             trim_flags: List[str] = []
-            if start_trim > 0.05:
-                try:
-                    raw_dur = probe_duration(raw_mp4)
-                    safe_trim = min(start_trim, max(0.0, raw_dur - 1.5))
-                    if safe_trim > 0.05:
-                        trim_flags = ["-ss", f"{safe_trim:.2f}"]
-                except Exception:
-                    trim_flags = []
+            safe_trim = min(start_trim, max(0.0, raw_duration - 1.5))
+            if safe_trim > 0.05:
+                trim_flags = ["-ss", f"{safe_trim:.2f}"]
             input_flags = ["-stream_loop", "-1", *trim_flags, "-i", str(raw_mp4)]
 
         cmd = [
@@ -1804,7 +1800,8 @@ def build_remotion_master_timeline_props(
         zoom_dir = "in" if idx % 2 == 0 else "out"
 
         raw_mp4 = shots_dir / f"{sid}.mp4"
-        has_valid_raw = raw_mp4.exists() and raw_mp4.stat().st_size > 25_000
+        raw_duration = flow_video_duration(raw_mp4)
+        has_valid_raw = raw_duration > 0
         still_img = None if has_valid_raw else _find_still_image_for_shot(raw_mp4)
         is_infographic = s_obj.get("render_mode") in ("infographic", "remotion")
 
@@ -1884,10 +1881,6 @@ def build_remotion_master_timeline_props(
                 "zoomDirection": zoom_dir,
             })
         elif has_valid_raw:
-            try:
-                raw_dur = probe_duration(raw_mp4)
-            except Exception:
-                raw_dur = 6.0
             master_beats.append({
                 "beatId": str(b.get("beat_id") or f"B{idx + 1:02d}"),
                 "shotId": sid,
@@ -1896,7 +1889,7 @@ def build_remotion_master_timeline_props(
                 "transitionIn": transition_in,
                 "renderKind": "flow_video",
                 "mediaUrl": to_remotion_local_media(raw_mp4),
-                "rawDurationSec": round(max(1.5, raw_dur), 3),
+                "rawDurationSec": round(raw_duration, 3),
                 "startTrimSec": round(float(b.get("start_trim") or 0.0), 3),
                 "punchIn": punch_in,
                 "zoomDirection": zoom_dir,
@@ -2349,7 +2342,7 @@ def _assemble_legacy_video(
             if not use_cache:
                 reused_all_clips = False
                 is_infographic = (s_obj.get("render_mode") in ("infographic", "remotion"))
-                has_valid_raw = raw_mp4.exists() and raw_mp4.stat().st_size > 25_000
+                has_valid_raw = flow_video_duration(raw_mp4) > 0
                 has_still = False if has_valid_raw else (_find_still_image_for_shot(raw_mp4) is not None)
                 if HAS_REMOTION and (is_infographic or (not has_valid_raw and not has_still)) and _is_remotion_tech_shot(s_obj, s_idx):
                     beat_shot = dict(s_obj)
