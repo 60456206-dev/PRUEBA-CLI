@@ -16,6 +16,7 @@ import json
 import re
 import sys
 import urllib.request
+from urllib.parse import urlsplit
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from typing import Dict, List, Any, Optional, Set, Tuple
@@ -550,7 +551,7 @@ def get_node_attrib(elem: ET.Element, tag_names: List[str], attr: str = "href") 
 
 def fetch_feed(feed_info: Dict[str, Any], max_items: int = 25) -> List[Dict[str, Any]]:
     items = []
-    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+    headers = {"Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml"}
     now_ts = datetime.now(timezone.utc).timestamp()
 
     try:
@@ -799,6 +800,14 @@ def extract_verified_receipt_facts(article_text: str, title: str = "", source: s
     }
 
 
+def is_article_link(url: str) -> bool:
+    try:
+        parts = urlsplit(url)
+        return parts.scheme in ("http", "https") and bool(parts.hostname and (parts.path.strip("/") or parts.query))
+    except ValueError:
+        return False
+
+
 def fetch_full_article_context(
     url: str,
     fallback_summary: str = "",
@@ -813,11 +822,13 @@ def fetch_full_article_context(
     article_text = ""
     fetched_ok = False
     clean_url = (url or "").strip()
-    if clean_url.startswith(("http://", "https://")):
+    if is_article_link(clean_url):
         headers = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36"}
         try:
             req = urllib.request.Request(clean_url, headers=headers)
             with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+                if not is_article_link(resp.geturl()):
+                    raise ValueError("El enlace redirige a una portada general")
                 raw_bytes = resp.read(350_000)
                 ctype = (resp.headers.get("Content-Type") or "").lower()
                 charset = "utf-8"
@@ -989,8 +1000,7 @@ def get_top_news_by_genre(genre_key: str, limit: int = 5) -> List[Dict[str, Any]
 
 def get_daily_4_genres() -> Dict[str, Dict[str, Any]]:
     """
-    Selecciona exactamente la noticia número 1 de mayor impacto para cada uno de los 4 géneros.
-    Garantiza la producción de 4 vídeos diarios sin repetir temáticas.
+    Selecciona la primera noticia disponible en cada género con candidatos RSS reales.
     """
     genre_names = {
         "G1_AVIACION_CATASTROFES": "✈️ AVIACIÓN INTERNACIONAL",
@@ -1007,48 +1017,6 @@ def get_daily_4_genres() -> Dict[str, Dict[str, Any]]:
             chosen = top_list[0]
             chosen["genre_label"] = label
             selected[g] = chosen
-        else:
-            # Fallback temático garantizado
-            fallbacks = {
-                "G1_AVIACION_CATASTROFES": {
-                    "source_name": "Reporte de Emergencia NTSB",
-                    "title": "Misteriosa caída de altitud en jet privado sobre costa Atlántica",
-                    "link": "https://www.bbc.com/mundo",
-                    "summary": "Falla súbita de instrumentación obliga a descenso de emergencia a 2.000 pies.",
-                    "score": 5.0,
-                    "genre": g,
-                    "genre_label": label,
-                },
-                "G2_CIBERATAQUES_HACKERS": {
-                    "source_name": "The Hacker News",
-                    "title": "Ciberataque masivo desactiva sistemas de frío en cadenas de supermercados",
-                    "link": "https://thehackernews.com",
-                    "summary": "Ransomware provoca pérdidas millonarias al alterar sensores térmicos de distribución.",
-                    "score": 5.0,
-                    "genre": g,
-                    "genre_label": label,
-                },
-                "G3_IA_ROBOTICA": {
-                    "source_name": "Tom's Hardware",
-                    "title": "Empresas aceleran adopción de nodos de 2 nanómetros para chips de inteligencia artificial",
-                    "link": "https://www.tomshardware.com",
-                    "summary": "La nueva litografía extrema rompe barreras de eficiencia energética en centros de cómputo.",
-                    "score": 5.0,
-                    "genre": g,
-                    "genre_label": label,
-                },
-                "G4_ESPACIO_CIENCIA": {
-                    "source_name": "NASA Science",
-                    "title": "Telescopio detecta gigantesca llamarada solar en dirección a la magnetósfera",
-                    "link": "https://www.nasa.gov",
-                    "summary": "Emisión electromagnética de clase X amenaza con interferir satélites de navegación.",
-                    "score": 5.0,
-                    "genre": g,
-                    "genre_label": label,
-                },
-            }
-            selected[g] = fallbacks[g]
-
     return selected
 
 

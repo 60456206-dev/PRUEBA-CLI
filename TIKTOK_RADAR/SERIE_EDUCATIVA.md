@@ -32,7 +32,9 @@ En la producción con Puck, las dos palabras de presentación proceden de la tom
 
 El usuario autorizó índices académicos alternativos cuando Google Scholar esté inaccesible. El investigador debe identificar los proveedores reales y conservar el expediente antes de sintetizar la voz. El horario inicial usa Perú y dos entregas diarias, siguiendo la frecuencia anterior. Las 18:00 y las 20:30 son ventanas de publicación propuestas; la producción arranca antes. Se envía el documento al WhatsApp configurado para que el usuario publique. Son horas de prueba hasta disponer de las estadísticas de espectadores de la cuenta. [Datos agregados de Buffer](https://buffer.com/resources/best-time-to-post-on-tiktok/)
 
-Si el reintento de WhatsApp o un montaje anterior ocupa la fábrica a la hora de arranque, el turno programado espera el cerrojo y arranca cuando se libera. Los reintentos de adjuntos siguen comprobándose cada 15 minutos.
+Los turnos comparten un cerrojo. Los pedidos de WhatsApp quedan en disco y cron los recoge por orden cada minuto. El bot puede reiniciarse durante la espera o el montaje. `!parar` retira los pedidos en espera y pide al turno activo de esta instalación que detenga su propio grupo de procesos.
+
+Si falla el diseño, el montador conserva la voz y los planos verificados. Espera 90 segundos y retoma el desglose. Para una entrega automática nueva que sigue sin máster, el recuperador de cron admite dos intentos diferidos, a partir de 15 minutos y una hora, comprobando guion y voz. También revisa cada 15 minutos los adjuntos pendientes. Las ediciones con el mismo titular se distinguen por las huellas del vídeo y de la portada. Un envío con JPEG recomprimido puede acreditarse por la referencia del paquete incluida en el mensaje.
 
 El bot coteja el MP4 y la portada con sus informes y envía los mismos bytes que comprobó. El monitor guarda en `WHATSAPP_RECIBO.json` la huella SHA-256, el identificador y el acuse de cada adjunto. Un acuse de nivel 1 indica confirmación del servidor de WhatsApp. La lectura en el teléfono y la aceptación editorial se registran por separado.
 

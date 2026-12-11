@@ -1,3 +1,0 @@
-¿Qué vuelve por el cable cuando conectas una resistencia de 100 Ω a una línea de 50 Ω? Miga sigue el reflejo en la carta de Smith y prueba qué cambia al conectar otra resistencia en paralelo.
-
-#CartaDeSmith #Radiofrecuencia #Impedancia #Electronica #Ingenieria

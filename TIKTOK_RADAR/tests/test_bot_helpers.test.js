@@ -572,7 +572,7 @@ test('deliverReviewedCover recupera la portada desde recentCover cuando WhatsApp
   const chatHistory = [];
   let coverSends = 0;
   const coverHash = createHash('sha256').update('portada-bytes').digest('hex');
-  const coverTitleTag = '📌 *Titular:* Turbina Pelton';
+  const coverTitleTag = require('../whatsapp_bot/bot_helpers').deliveryReference('master-sha', coverHash);
 
   const receipt = await deliverReviewedCover({
     deliveryDir,
@@ -645,4 +645,57 @@ test('loadEnvVarsFromFiles extrae variables con prefijo export de .api_keys.env'
   const vars = loadEnvVarsFromFiles('/no-existe', fakeHome);
   assert.equal(vars.GEMINI_API_KEY, 'clave-secreta-123');
   assert.equal(vars.EPIDEMIC_SOUND, 'ep-token-456');
+});
+
+test('dos ediciones del mismo titular solo recuperan sus propios adjuntos', () => {
+  const {deliveryReference} = require('../whatsapp_bot/bot_helpers');
+  const old = deliveryReference('master-v1', 'cover-v1');
+  const current = deliveryReference('master-v2', 'cover-v2');
+  const common = {fromMe:true, ack:2, timestamp:50, id:{fromMe:true, remote:'destino', id:'anterior'}};
+  const cover = {...common, type:'image', body:'Titular idéntico\n' + old, rawData:{filehash:'jpeg-recomprimido'}};
+  const doc = {...common, type:'document', body:'Titular idéntico\n' + old};
+  assert.equal(findSentCover([cover], 'v2', 0, current), undefined);
+  assert.equal(findSentDocument([doc], 'v2', 0, current), undefined);
+  assert.equal(findSentDocument([{...doc,body:current,rawData:{filehash:'v1'}}], 'v2', 0, current), undefined);
+  assert.equal(findSentCover([{...cover,body:current}], 'v2', 0, current)?.id.id, 'anterior');
+  assert.equal(findSentDocument([doc], 'v2', 0, '', 'true_destino_anterior'), doc);
+});
+
+test('los pedidos persisten al reiniciar el bot y se eliminan solo los pendientes', t => {
+  const {ProductionQueue} = require('../whatsapp_bot/production_queue');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(),'radar-cola-'));
+  t.after(() => fs.rmSync(dir, {recursive:true,force:true}));
+  const queue = new ProductionQueue(dir);
+  const first = queue.add({args:['tools/ejecutar_todo.py','--genre','SLOT_1']});
+  const second = queue.add({args:['tools/ejecutar_todo.py','--genre','SLOT_2']});
+  const restarted = new ProductionQueue(dir);
+  assert.deepEqual(restarted.pending(), [first + '.json', second + '.json']);
+  fs.renameSync(path.join(queue.dir,first+'.json'),path.join(queue.dir,first+'.en-curso'));
+  assert.equal(restarted.clear(), 1);
+  assert.equal(fs.existsSync(path.join(queue.dir,first+'.en-curso')),true);
+  const batch = parseGenerateCommand('!generar 2 vídeos sobre el agua',{editorialNotes:'una maqueta'});
+  assert.deepEqual(batch.args.slice(1), ['--topic','el agua','--count','2','--editorial-notes','una maqueta']);
+});
+
+test('el bot consulta el turno incluso desde una ruta de trabajo larga', async t => {
+  const {controlTurn} = require('../whatsapp_bot/production_queue');
+  const net = require('node:net');
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'radar-turno-'));
+  const directory = path.join(temp, 'registro'.repeat(16));
+  fs.mkdirSync(directory);
+  const fd = fs.openSync(directory, 'r');
+  const server = net.createServer(socket => socket.once('data', command => {
+    socket.end(command.toString() === 'estado\n' ? 'activo\n' : 'error\n');
+  }));
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    fs.closeSync(fd);
+    fs.rmSync(temp, {recursive: true, force: true});
+  });
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen('/proc/self/fd/' + fd + '/turno.sock', resolve);
+  });
+  assert.equal(await controlTurn(directory, 'estado'), 'activo');
+  assert.equal(await controlTurn(path.join(directory, 'vacio'), 'estado'), '');
 });

@@ -260,17 +260,7 @@ REGLAS DE ESTILO PERUANO COLOQUIAL Y FAMILIARIZACIÓN (MUY IMPORTANTE):
                 print(f"[PIPELINE-AI] ⚠️ Error generando guión con {model}: {e}", flush=True)
                 time.sleep(1.0)
 
-    # Fallback explicativo neutral y fiel (~226 palabras en tono peruano coloquial cercano en «tú»)
-    return (
-        f"¿Te imaginas confiar en que todo está bajo control cuando en realidad un sistema ya empezó a ceder por dentro? "
-        f"Mira, lo que acaba de pasar rompe por completo con lo que casi todos asumimos como seguro en este tipo de operaciones de alta precisión. "
-        f"Según los reportes oficiales publicados por {source}, se confirmó un incidente crítico que ahorita mismo los equipos especialistas están revisando al detalle para entender cada movimiento previo. "
-        f"Y fíjate en lo más clave de todo el caso: la cosa no arrancó con una falla obvia que cualquiera pudiera detectar a simple vista, sino con una desviación silenciosa justo dentro de los parámetros principales de operación. "
-        f"Para que te hagas una idea bien clara, funciona tal cual una torre altísima aguantando una carga invisible constante: desde afuera tú la ves firme, estable y tranquila, pero basta un desajuste pequeño en un solo punto de apoyo para que se pierda el equilibrio completo en cuestión de segundos. "
-        f"Cuando un sistema complejo trabaja pegado a su límite físico real, las primeras alertas aparecen en sus sensores y registros internos mucho antes de notarse afuera. "
-        f"Por eso ahora los peritos reconstruyen segundo a segundo cada señal previa antes de soltar conclusiones rápidas. "
-        f"Al final, en cualquier maniobra donde el margen es mínimo, descubrir exactamente dónde cedió ese límite es lo único que evita que vuelva a ocurrir."
-    )
+    raise ScriptReviewError("No se obtuvo un guion periodístico basado en el artículo verificado.")
 
 
 PRESENTER_INTRO = re.compile(r"^(?:¡?Mira esto[!.:,]?\s+)?(?:Yo\s+)?(?:soy|me llamo|mi nombre es)\s+(Karlo|Miga)\b", re.I)
@@ -680,7 +670,7 @@ def run_pipeline(
     editorial_notes: Optional[str] = None,
     register_topic: bool = True,
 ) -> Path:
-    from news_radar import get_daily_4_genres, get_top_news_by_genre
+    from news_radar import get_daily_4_genres, get_top_news_by_genre, is_article_link
 
     cfg_mode = str(PROD_CONFIG.get("enfoque_contenido", {}).get("modo_activo") or "edutainment_3d_npc").lower()
     req_mode = (content_mode or "auto").lower().strip()
@@ -745,40 +735,34 @@ def run_pipeline(
         full_key = genre_map.get(raw_key, genre_key) if genre_key else None
 
         if full_key == "SLOT_1":
-            ranked_items = get_top_news_by_genre("G1_AVIACION_CATASTROFES", limit=max(5, rank_index + 1))
-            top_news = ranked_items[rank_index] if ranked_items and rank_index < len(ranked_items) else (ranked_items[0] if ranked_items else get_daily_4_genres()["G1_AVIACION_CATASTROFES"])
-        elif full_key == "SLOT_2":
-            tech_genres = ["G3_IA_ROBOTICA", "G2_CIBERATAQUES_HACKERS", "G4_ESPACIO_CIENCIA"]
-            tech_candidates = []
-            per_genre_limit = max(2, rank_index + 1)
-            for tg in tech_genres:
-                t_items = get_top_news_by_genre(tg, limit=per_genre_limit)
-                if t_items:
-                    tech_candidates.extend(t_items)
-            if tech_candidates:
-                tech_candidates.sort(key=lambda x: (x.get("score", 0), x.get("timestamp", 0)), reverse=True)
-                chosen_idx = rank_index if rank_index < len(tech_candidates) else 0
-                top_news = tech_candidates[chosen_idx]
-            else:
-                daily_genres = get_daily_4_genres()
-                top_news = daily_genres.get("G3_IA_ROBOTICA", list(daily_genres.values())[0])
-        elif full_key:
-            ranked_items = get_top_news_by_genre(full_key, limit=max(5, rank_index + 1))
-            if ranked_items and rank_index < len(ranked_items):
-                top_news = ranked_items[rank_index]
-            elif ranked_items:
-                top_news = ranked_items[0]
-            else:
-                daily_genres = get_daily_4_genres()
-                top_news = daily_genres.get(full_key, list(daily_genres.values())[0])
+            full_key = "G1_AVIACION_CATASTROFES"
+        if full_key == "SLOT_2":
+            candidates = []
+            for genre in ("G3_IA_ROBOTICA", "G2_CIBERATAQUES_HACKERS", "G4_ESPACIO_CIENCIA"):
+                candidates.extend(get_top_news_by_genre(genre, limit=rank_index + 5))
+            candidates.sort(key=lambda item: (item.get("score", 0), item.get("timestamp", 0)), reverse=True)
+        elif full_key and full_key != "AUTO":
+            candidates = get_top_news_by_genre(full_key, limit=rank_index + 5)
         else:
-            daily_genres = get_daily_4_genres()
-            genre_key = max(daily_genres, key=lambda g: daily_genres[g].get("score", 1.0))
-            top_news = daily_genres[genre_key]
-
-        print(f"\n2. Noticia seleccionada para [{top_news.get('genre_label', genre_key)}]:")
-        print(f"   [{top_news['source_name']}] {top_news['title']}")
-        top_news = enrich_news_item(top_news, fetch_remote=True)
+            candidates = sorted(get_daily_4_genres().values(), key=lambda item: item.get("score", 0), reverse=True)
+        seen_links = set()
+        available = 0
+        for candidate in candidates:
+            link = candidate.get("link") or ""
+            if link in seen_links or not candidate.get("source_id") or not is_article_link(link):
+                continue
+            seen_links.add(link)
+            article = enrich_news_item(candidate, fetch_remote=True)
+            evidence = article["receipt_quote"].rstrip("….").strip()
+            if not article["fetched_ok"] or len(evidence) < 28 or evidence not in " ".join(article["article_text"].split()):
+                continue
+            if available == rank_index:
+                top_news = article
+                break
+            available += 1
+        else:
+            raise ScriptReviewError(f"Sin artículo verificable para {full_key or 'AUTO'} en la posición {rank_index}.")
+        print(f"Noticia verificada: [{top_news['source_name']}] {top_news['title']}")
         storyboard = generate_monetizable_storyboard(top_news)
 
     # Derivar sufijo canónico exacto para la carpeta de entrega
@@ -877,6 +861,8 @@ def run_pipeline(
         "brick_plaque": storyboard.get("brick_plaque", ""),
         "scholar_dossier": storyboard.get("scholar_dossier", {}),
         "reviewed_sources": top_news.get("reviewed_sources", []),
+        **({"articulo_verificado": {"url": top_news["link"], "fuente": top_news["source_name"],
+                                   "extracto": top_news["article_text"]}} if not use_edutainment_3d else {}),
         "editorial_notes": top_news.get("editorial_notes", ""),
         "presenter": "Karlo",
         "topic_id": storyboard.get("topic_id", ""),

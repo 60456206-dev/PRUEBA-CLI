@@ -19,7 +19,7 @@ flowchart LR
 | :--- | :--- | :--- |
 | [`tools/news_radar.py`](tools/news_radar.py) | Escanea en vivo RSS de **Xataka**, **BBC Mundo** y **El País Tecnología**, separando fuentes oficiales y prensa. | Lista JSON de noticias en memoria. |
 | [`tools/pipeline_autonomo.py`](tools/pipeline_autonomo.py) | Puntúa impacto, redacta guión de **61–65 s** (monetizable en TikTok), crea 13 prompts 3D (`prompt` + `fallback_prompt` anti-bloqueo) y sintetiza voz con `edge-tts` (`es-MX-JorgeNeural`). | `entregas/<fecha>_AUTONOMO/metadata.json`, `LOCUCION_NOTICIERO_62S.mp3`, `PAQUETE_NOTICIERO_LISTO.md` |
-| [`tools/flow_generator.py`](tools/flow_generator.py) | Abre Chrome headless con perfil `~/flow-profile`, limpia locks huérfanos, inyecta los 13 prompts en Google Flow, auto-aprueba confirmaciones, esquiva bloqueos de políticas con `fallback_prompt` y descarga `SH01.mp4`..`SH13.mp4`. | `entregas/<fecha>_AUTONOMO/shots/SH01.mp4` a `SH13.mp4` |
+| [`tools/flow_generator.py`](tools/flow_generator.py) | Abre Chrome headless con perfil `~/flow-profile`, inyecta los 13 prompts en Google Flow, auto-aprueba confirmaciones, esquiva bloqueos de políticas con `fallback_prompt` y descarga `SH01.mp4`..`SH13.mp4`. | `entregas/<fecha>_AUTONOMO/shots/SH01.mp4` a `SH13.mp4` |
 | [`tools/ensamblador_final.py`](tools/ensamblador_final.py) | Editor de vídeo algorítmico NLE sobre FFmpeg Filtergraph: aplica cámara dinámica (Ken Burns + vibración en cabina), transiciones `xfade`, subtítulos `.ass` Kinetic palabra por palabra y masterización de audio multicapa a **`-14.8 LUFS`**. | `entregas/<fecha>_AUTONOMO/NOTICIERO_FINAL_62S.mp4` |
 | [`tools/ejecutar_todo.py`](tools/ejecutar_todo.py) | Orquestador maestro que ejecuta las 3 fases de principio a fin. | Vídeo final listo para publicar. |
 
@@ -75,7 +75,7 @@ Si ejecutas el agente directamente dentro del servidor AWS (`~/TIKTOK-NEWS`), el
 
 1. **Verificación de Sesión de Google Flow (`~/flow-profile`):**
    - Antes de lanzar un lote largo, si hay duda del estado de login, ejecutar `python3 tools/test_flow_session.py`.
-   - Si Chrome se cerró abruptamente antes, `flow_generator.py` elimina automáticamente `SingletonLock`, `SingletonCookie` y `SingletonSocket` dentro de `~/flow-profile`.
+   - Chromium gestiona los candados de cada perfil. Ante un aviso de perfil ocupado, cierra la instancia propietaria antes de volver a abrirlo.
 2. **Resiliencia ante Bugs de Google Flow:**
    - **Popups intrusivos:** El inyector envía `Escape` 3 veces y cierra modales antes de tocar la caja de texto.
    - **Confirmación del Agente de Flow:** Si Flow muestra el radio/botón `Aprobar` (`Approve`), `flow_generator.py` lo pulsa automáticamente.

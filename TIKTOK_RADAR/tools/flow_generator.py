@@ -4,7 +4,7 @@ TIKTOK RADAR · Inyector Autónomo y Tolerante a Fallos para Google Flow (Veo)
 Diseñado para operar 100% desatendido en servidor AWS Ubuntu con sesión persistente.
 
 Características Anti-Bugs y Auto-Recuperación (Self-Healing):
-1. Limpieza automática de bloqueos huérfanos de Chrome (SingletonLock / SingletonSocket).
+1. Uso del mecanismo de exclusión de perfiles de Chromium.
 2. Checkpointing inteligente: verifica con ffprobe qué planos (SH01..SH13) ya existen y son válidos.
 3. Navegación autónoma: entra a Google Flow, abre o crea un proyecto automáticamente y configura formato 9:16.
 4. Escudo Anti-Popups: envía Escape x3 y cierra modales intrusivos antes de cada acción.
@@ -195,18 +195,6 @@ QUOTA_EXHAUSTED_ALL_MODELS = False
 def log(msg: str) -> None:
     ts = time.strftime("%H:%M:%S")
     print(f"[{ts}] [FLOW-BOT] {msg}", flush=True)
-
-
-def clean_stale_chrome_locks(profile_dir: Path) -> None:
-    """Elimina archivos SingletonLock huérfanos si Chrome se cerró abruptamente en una ejecución previa."""
-    for lock_name in ("SingletonLock", "SingletonCookie", "SingletonSocket"):
-        lock_path = profile_dir / lock_name
-        if lock_path.exists() or lock_path.is_symlink():
-            try:
-                lock_path.unlink()
-                log(f"Lock huérfano eliminado preventivamente: {lock_name}")
-            except Exception as e:
-                log(f"Aviso al limpiar {lock_name}: {e}")
 
 
 def verify_mp4(path: Path) -> bool:
@@ -989,8 +977,6 @@ async def _run_single_profile_session(
     generated_count = 0
     label = f"CDP {cdp_url}" if cdp_url else f"perfil '{profile_dir.name if profile_dir else ''}'"
 
-    if profile_dir is not None and not cdp_url:
-        clean_stale_chrome_locks(profile_dir)
     log(f"Iniciando sesión Flow con {label} ({len(pending_shots)} planos pendientes)...")
 
     async with async_playwright() as p:

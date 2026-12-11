@@ -1,6 +1,13 @@
 # Dónde nos quedamos
 
-Actualizado: 2026-12-08.
+Actualizado: 2026-12-09.
+
+## TikTok Radar · Reparación del flujo y reinicio solicitado
+
+El 9 de diciembre el usuario pidió retirar los vídeos, las portadas y las huellas anteriores para partir de cero. Hay 19 másteres, 31 portadas finales y 29 huellas en cada copia inventariada. Pendientes la modalidad de retirada (archivo recuperable o borrado definitivo) y el cierre del turno de ingeniería en curso en AWS. Las referencias de estilo de Karlo pertenecen al motor.
+
+Se corrigieron la identificación de adjuntos de WhatsApp, la recuperación de diseños interrumpidos, la cola de producción, la parada del turno, la validación de noticias, los parámetros de lote y el estado sin envío. Las dos copias locales tienen los cambios. Se verificaron 141 pruebas de Python y 22 del bot tanto en local como en un entorno aislado de AWS. La activación en el servicio se realizará bajo el cerrojo de producción.
+
 
 ## TikTok News · Ajustes de Pelton y de la paradoja de los cumpleaños
 

@@ -14,7 +14,6 @@ from playwright.async_api import async_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from flow_generator import (  # noqa: E402
-    clean_stale_chrome_locks,
     mark_profile_state,
     resolve_flow_profiles,
 )
@@ -26,7 +25,6 @@ async def verify_single_profile(profile_dir: Path) -> bool:
         print(f"[ERROR] No se encontró el directorio {profile_dir}. Inicia sesión primero.")
         return False
 
-    clean_stale_chrome_locks(profile_dir)
     print("2. Iniciando Chrome con la sesión persistente...", flush=True)
     async with async_playwright() as p:
         context = await p.chromium.launch_persistent_context(

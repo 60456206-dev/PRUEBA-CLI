@@ -7,3 +7,5 @@ PATH=/home/ubuntu/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/
 0 0 * * * /bin/bash /home/ubuntu/TIKTOK-NEWS/tools/lanzador_programado.sh SLOT_2 0 INGENIERIA
 # Recuperar documentos pendientes después de una caída del bot.
 */15 * * * * /usr/bin/python3 /home/ubuntu/TIKTOK-NEWS/tools/reintentar_entregas.py >> /home/ubuntu/produccion_radar.log 2>&1
+# La cola de pedidos del bot se consume también después de un reinicio de WhatsApp.
+* * * * * /usr/bin/python3 /home/ubuntu/TIKTOK-NEWS/tools/procesar_pedidos.py >> /home/ubuntu/produccion_radar.log 2>&1

@@ -1,6 +1,9 @@
 """Retoma los documentos de WhatsApp pendientes sin producir ni reenviar otros vídeos."""
 from datetime import datetime, timezone
 from pathlib import Path
+import subprocess
+import sys
+from reintento_diseno import MARKER, due
 
 from ejecutar_todo import acquire_production_lock, ProductionBusyError
 from retencion_entregas import ROOT, rotate
@@ -20,6 +23,7 @@ def complete_retried_delivery(folder):
     if failed_delivery or interrupted_delivery:
         now = datetime.now(timezone.utc)
         update = {"state": "completed", "phase": "Completado tras reintento de WhatsApp",
+                  "progress_pct": 100, "step_detail": "Vídeo y portada confirmados", "eta_sec": 0,
                   "whatsapp_attachment_sent": True, "last_error": "", "failed_at": "",
                   "final_mp4": str(folder / MASTER), "completed_at": now.isoformat()}
         started = status.get("started_epoch")
@@ -51,6 +55,15 @@ def main():
                 rotate(ROOT,apply=True)
     except ProductionBusyError:
         return 0
+    for marker in sorted((ROOT / "entregas").glob("*/" + MARKER)):
+        try:
+            if not marker.is_symlink() and not marker.parent.is_symlink() and due(marker.parent):
+                worker = Path(__file__).with_name("ejecutar_todo.py")
+                result = subprocess.run([sys.executable, str(worker), "--retomar-diseno", "--dir", str(marker.parent)])
+                failures |= result.returncode != 0
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            print(f"[ERROR] Reintento de diseño en {marker.parent.name}: {error}", flush=True)
+            failures = True
     return int(failures)
 
 

@@ -352,6 +352,7 @@ def strategy_conflicts(names, history, treatment="", setting="", locations=()):
 
 def design_scenes(meta, history, checkpoint=None, frame_counts=None):
     from editorial_director import _call_gemini_json
+    from reintento_diseno import SceneDesignError
 
     lines = [b["text"] for b in meta["beats"]]
     past = sorted({s["strategy"] for e in history for s in e["shots"] if s["strategy"]})
@@ -424,7 +425,7 @@ def design_scenes(meta, history, checkpoint=None, frame_counts=None):
         print(f"[ARTE] Ajustando el desglose: {str(conflicts)[:500]}", flush=True)
         prompt += " Corrige estas colisiones: " + str(conflicts)
     else:
-        raise RuntimeError(
+        raise SceneDesignError(
             "No se consiguió un desglose original para todas las frases."
         )
     layout_feedback = dict(saved.get("layout_feedback", {}))
@@ -496,7 +497,7 @@ unidades, que mantenga el sujeto dentro. Sin texto, URLs ni medios externos. Col
                 spec += (" Corrige la pieza principal y su movimiento en subjectIndex y motion. "
                          if meta.get("serie") else " Corrige las piezas animadas y sus keys. ") + reason
         else:
-            raise RuntimeError(f"No se pudo generar el plano {index+1}/{len(lines)} ({name}): {reason}")
+            raise SceneDesignError(f"No se pudo generar el plano {index+1}/{len(lines)} ({name}): {reason}")
         return scene
 
     # Las estrategias ya se auditaron en conjunto. Dos solicitudes simultáneas acortan

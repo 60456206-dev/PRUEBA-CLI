@@ -23,6 +23,7 @@ const os = require('os');
 const { exec, spawn } = require('child_process');
 
 const {
+  deliveryReference,
   findSentDocument,
   findSentCover,
   serializedMessageId,
@@ -44,6 +45,8 @@ const {
 } = require('./bot_helpers');
 const { loadEnvVarsFromFiles, transcribeAudioBase64 } = require('./audio_transcriber');
 
+const {ProductionQueue, controlTurn, stateDirectory} = require('./production_queue');
+
 const PORT = process.env.PORT || 5050;
 const AUTH_DIR = path.join(os.homedir(), '.wwebjs_auth');
 const OWNER_FILE = path.join(os.homedir(), '.whatsapp_owner.json');
@@ -57,10 +60,10 @@ let currentQR = null;
 let ownerWid = null;
 let botWid = null;
 let botLid = null;
-let activeProductionChild = null;
 let activeAgyChild = null;
 let activeRecoveryPromise = null;
-const productionQueue = [];
+const stateDir = stateDirectory(WORKSPACE_DIR, os.homedir(), process.env);
+const productionQueue = new ProductionQueue(stateDir);
 const sentMessageIds = new BoundedIdSet(500);
 const processedMsgIds = new BoundedIdSet(500);
 const recentChatBuffer = new RecentConversationBuffer(8, 280);
@@ -74,14 +77,7 @@ function loadOwner() {
 loadOwner();
 
 function isProductionProcessRunning() {
-  if (activeProductionChild && activeProductionChild.exitCode === null && !activeProductionChild.killed) {
-    return Promise.resolve(true);
-  }
-  return new Promise((resolve) => {
-    exec('ps aux | grep -E "ejecutar_todo\\.py|pipeline_autonomo\\.py|flow_generator\\.py|ensamblador_final\\.py" | grep -v grep', (err, stdout) => {
-      resolve(Boolean(stdout && stdout.trim()));
-    });
-  });
+  return controlTurn(stateDir, 'estado').then(answer => answer === 'activo');
 }
 
 // -----------------------------------------------------------------------------
@@ -164,7 +160,6 @@ async function recoverWhatsAppClient(reason = 'sesión desconectada') {
     try {
       await client.destroy();
     } catch (e) {}
-    cleanStaleChromeLocks(AUTH_DIR);
     await new Promise((r) => setTimeout(r, 1800));
     try {
       await client.initialize();
@@ -230,7 +225,7 @@ async function deliverPackage(targetWid, deliveryDir, reuseSent) {
   const sizeMb = (master.length / (1024 * 1024)).toFixed(1);
   const fileHash = Buffer.from(masterHash, 'hex').toString('base64');
   const coverFileHash = Buffer.from(coverHash, 'hex').toString('base64');
-  const coverTitleTag = `📌 *Titular:* ${newsTitle}`;
+  const reference = deliveryReference(masterHash, coverHash);
   let chat = null;
   if (typeof client.getChatById === 'function') {
     try {
@@ -243,15 +238,15 @@ async function deliverPackage(targetWid, deliveryDir, reuseSent) {
     chat = new Chat(client, { id: { _serialized: targetWid } });
   }
   const recentDocument = async (since = 0) => findSentDocument(
-    await chat.fetchMessages({ limit: 24, fromMe: true }), fileHash, since, `🎬 *${newsTitle}*`
+    await chat.fetchMessages({ limit: 24, fromMe: true }), fileHash, since, reference
   );
   const recentCover = async (since = 0) => findSentCover(
-    await chat.fetchMessages({ limit: 24, fromMe: true }), coverFileHash, since, coverTitleTag
+    await chat.fetchMessages({ limit: 24, fromMe: true }), coverFileHash, since, reference
   );
   const coverReceipt = await deliverReviewedCover({
     deliveryDir, targetWid, masterHash, coverHash, reuseSent,
-    sendCover: () => trackAndSend(targetWid, new MessageMedia('image/jpeg', cover.toString('base64'), 'PORTADA_TIKTOK_916.jpg'), {
-      caption: `🖼️ *PORTADA OFICIAL 9:16 (MINIATURA TIKTOK)*\n📌 *Titular:* ${newsTitle}\n📐 *Formato:* 1080x1920 (Safe Zone 3:4 centrado)\n💡 _Usa esta portada al subir tu vídeo a TikTok para maximizar clics._`,
+    sendCover: () => client.sendMessage(targetWid, new MessageMedia('image/jpeg', cover.toString('base64'), 'PORTADA_TIKTOK_916.jpg'), {
+      caption: `🖼️ *PORTADA OFICIAL 9:16 (MINIATURA TIKTOK)*\n📌 *Titular:* ${newsTitle}\n📐 *Formato:* 1080x1920 (Safe Zone 3:4 centrado)\n💡 _Usa esta portada al subir tu vídeo a TikTok para maximizar clics._\n${reference}`,
       waitUntilMsgSent: true,
     }),
     lookup: id => client.getMessageById(id),
@@ -281,7 +276,7 @@ async function deliverPackage(targetWid, deliveryDir, reuseSent) {
       if (confirmsMessage(saved.messageId, saved.ack)) return receiptFor(saved.messageId, saved.ack);
       if (saved.documento_id_serializado) {
         const pending = await client.getMessageById(saved.documento_id_serializado);
-        if (findSentDocument([pending], fileHash)) return receiptFor(pending.id.id, pending.ack);
+        if (findSentDocument([pending], fileHash, 0, reference, saved.documento_id_serializado)) return receiptFor(pending.id.id, pending.ack);
         if (pending?.ack !== -1) {
           const confirmed = await recentDocument();
           if (confirmed) return receiptFor(confirmed.id.id, confirmed.ack);
@@ -314,7 +309,7 @@ async function deliverPackage(targetWid, deliveryDir, reuseSent) {
     `━━━━━━━━━━━━━━━━━━━━\n` +
     `${tiktokCaption || hashtags}\n` +
     `━━━━━━━━━━━━━━━━━━━━\n\n` +
-    `_Generado de forma autónoma por TikTok Radar._`;
+    `_Generado de forma autónoma por TikTok Radar._\n${reference}`;
 
   const videoMedia = new MessageMedia('video/mp4', master.toString('base64'), 'NOTICIERO_FINAL_62S.mp4');
   // Enviar siempre el MP4 como documento para evitar la recompresión de WhatsApp y preservar calidad nativa 1080x1920
@@ -334,16 +329,17 @@ async function deliverPackage(targetWid, deliveryDir, reuseSent) {
   }
   const documentKey = serializedMessageId(document?.id);
   if (ownerReceiptPath && document?.fromMe && document.type === 'document' && document.id?.id &&
-      documentKey && document.ack !== -1 && !findSentDocument([document], fileHash, since)) {
+      documentKey && document.ack !== -1 && !findSentDocument([document], fileHash, since, reference, documentKey)) {
     receiptFor(document.id.id, 0, documentKey);
   }
   // WhatsApp puede guardar el documento aunque sendMessage no devuelva su modelo.
   for (const delay of [0, 1000, 2500, 5000]) {
-    if (findSentDocument([document], fileHash, since)) break;
+    if (findSentDocument([document], fileHash, since, reference, documentKey)) break;
     if (delay) await new Promise(resolve => setTimeout(resolve, delay));
-    document = await recentDocument(since);
+    if (documentKey) document = await client.getMessageById(documentKey);
+    if (!findSentDocument([document], fileHash, since, reference, documentKey)) document = await recentDocument(since);
   }
-  if (!findSentDocument([document], fileHash, since)) {
+  if (!findSentDocument([document], fileHash, since, reference, documentKey)) {
     throw sendError || new Error('WhatsApp aún no confirma el documento con la huella del MP4.');
   }
   sentMessageIds.add(serializedMessageId(document.id));
@@ -367,10 +363,14 @@ function buildLiveStatusSummary(isRunning, liveStatus) {
       : '';
     return `PRODUCIENDO AHORA MISMO: ${pct} - ${liveStatus.phase || 'Procesando'}${detail}${eta} | Tema: "${liveStatus.title || liveStatus.topic || liveStatus.target || 'En curso'}"`;
   }
-  if (liveStatus.state === 'failed' || liveStatus.state === 'blocked_qc') {
+  if (['failed', 'blocked_qc', 'cancelled'].includes(liveStatus.state)) {
     return `LIBRE (sin render activo). Última ejecución se detuvo (${liveStatus.state}): ${String(liveStatus.last_error || '').slice(0, 140)}`;
   }
-  return `LIBRE (sin render en curso; 100% terminado). Último vídeo completado: "${liveStatus.title || 'listo en entregas'}"`;
+  if (liveStatus.state === 'completed') {
+    const delivery = liveStatus.whatsapp_attachment_sent === false ? ' · sin envío a WhatsApp' : '';
+    return `LIBRE. Último vídeo completado: "${liveStatus.title || 'listo en entregas'}"${delivery}.`;
+  }
+  return 'LIBRE. No hay un vídeo completado en el estado actual.';
 }
 
 async function getProjectCondition() {
@@ -499,7 +499,7 @@ async function getProjectCondition() {
       detailLine +
       `• *Tema en Producción:* _${activeTopic}_\n` +
       `• *Tiempo:* ${mins}m ${secs}s transcurridos (${etaText})\n`;
-  } else if (liveStatus.state === 'failed' || liveStatus.state === 'blocked_qc') {
+  } else if (['failed', 'blocked_qc', 'cancelled'].includes(liveStatus.state)) {
     liveBlock =
       `• *Avance:* \`${formatProgressBar(0)}\` (No hay render en curso ahora mismo)\n` +
       `• *Último intento detenido:* \`${String(liveStatus.last_error || 'Revisa !fallas').slice(0, 130)}\`\n`;
@@ -544,7 +544,7 @@ function getFailureReport() {
     }
   }
 
-  const failed = ['failed', 'blocked_qc'].includes(liveStatus.state);
+  const failed = ['failed', 'blocked_qc', 'cancelled'].includes(liveStatus.state);
   if (liveStatus.maintenance_warning) {
     issues.push(`Mantenimiento: ${liveStatus.maintenance_warning}`);
   }
@@ -574,34 +574,6 @@ function getFailureReport() {
     );
   }
 }
-
-// -----------------------------------------------------------------------------
-// Utilidad: Limpieza de locks huérfanos de Chrome
-// -----------------------------------------------------------------------------
-function cleanStaleChromeLocks(dir) {
-  try {
-    const lockFiles = ['SingletonLock', 'SingletonCookie', 'SingletonSocket'];
-    function walk(d) {
-      if (!fs.existsSync(d)) return;
-      const files = fs.readdirSync(d);
-      for (const f of files) {
-        const full = path.join(d, f);
-        try {
-          const st = fs.lstatSync(full);
-          if (st.isDirectory() && !st.isSymbolicLink()) {
-            walk(full);
-          } else if (lockFiles.includes(f) || st.isSymbolicLink()) {
-            fs.unlinkSync(full);
-            console.log(`[WA-BOT] 🧹 Eliminado lock residual de Chrome: ${full}`);
-          }
-        } catch (e) {}
-      }
-    }
-    walk(dir);
-  } catch (e) {}
-}
-
-cleanStaleChromeLocks(AUTH_DIR);
 
 // Helper para envío seguro a prueba de marcos desprendidos y IDs @lid (registra IDs enviados)
 async function safeReply(msg, text, targetChat) {
@@ -742,7 +714,6 @@ client.on('ready', async () => {
 client.on('disconnected', (reason) => {
   console.warn(`[WA-BOT] ⚠️ Desconectado de WhatsApp (${reason}). Reconectando en 5s...`);
   isReady = false;
-  cleanStaleChromeLocks(AUTH_DIR);
   setTimeout(() => {
     client.initialize().catch((err) => console.error('[WA-BOT] Error al reinicializar:', err));
   }, 5000);
@@ -784,84 +755,15 @@ function getChildEnv() {
   };
 }
 
-function launchProductionJob(job) {
-  const { args, modeText, targetChat } = job;
-  const logFd = fs.openSync(path.join(os.homedir(), 'produccion_radar.log'), 'a');
-  let child;
-  try {
-    fs.writeSync(logFd, `\n[${new Date().toISOString()}] Producción autónoma WhatsApp: ${modeText} | args=${JSON.stringify(args)}\n`);
-    child = spawn('python3', ['-u', ...args], {
-      cwd: WORKSPACE_DIR,
-      detached: true,
-      env: getChildEnv(),
-      stdio: ['ignore', logFd, logFd],
-    });
-  } finally {
-    fs.closeSync(logFd);
-  }
-
-  activeProductionChild = child;
-  child.on('exit', async (code) => {
-    if (activeProductionChild === child) {
-      activeProductionChild = null;
-    }
-    console.log(`[WA-BOT] Proceso de producción finalizó (code=${code}). Cola restante: ${productionQueue.length}`);
-    if (productionQueue.length > 0) {
-      const nextJob = productionQueue.shift();
-      try {
-        await trackAndSend(
-          nextJob.targetChat,
-          `🤖 🚀 *Iniciando siguiente pedido en cola...*\n🎯 *Objetivo:* ${nextJob.modeText}\n_Te enviaré la Portada 9:16 + MP4 nativo al terminar._`
-        );
-      } catch (e) {}
-      launchProductionJob(nextJob);
-    }
-  });
-  child.on('error', async (error) => {
-    if (activeProductionChild === child) {
-      activeProductionChild = null;
-    }
-    console.error('[WA-BOT] Error iniciando producción:', error.message);
-    if (targetChat) {
-      try {
-        await trackAndSend(targetChat, `🤖 ⚠️ No pude iniciar el proceso de producción: ${error.message}`);
-      } catch (e) {}
-    }
-  });
-  child.unref();
-}
-
-async function enqueueOrStartProduction({ msg, targetChat, args, modeText }) {
-  const alreadyRunning = await isProductionProcessRunning();
-  if (alreadyRunning) {
-    if (productionQueue.length >= 3) {
-      await safeReply(
-        msg,
-        '🤖 ⏳ Ya hay una producción en marcha y 3 pedidos en cola. Espera a que avance o escribe *!parar* para limpiar.',
-        targetChat
-      );
-      return;
-    }
-    productionQueue.push({ args, modeText, targetChat });
-    const liveStatus = readProductionStatus();
-    const currentPhase = liveStatus.phase ? `\n🔄 *En curso ahora:* ${liveStatus.phase}` : '';
-    await safeReply(
-      msg,
-      `🤖 🗂️ *Pedido guardado en cola autónoma (#${productionQueue.length})*\n` +
-      `🎯 *Siguiente vídeo:* ${modeText}` +
-      currentPhase +
-      `\n_Apenas termine el render actual, arrancaré este automáticamente y te lo enviaré por aquí._`,
-      targetChat
-    );
+async function enqueueOrStartProduction({msg, targetChat, args, modeText}) {
+  const running = await isProductionProcessRunning();
+  if (productionQueue.length >= 3) {
+    await safeReply(msg, 'Hay tres pedidos pendientes. Espera a que avance el turno.', targetChat);
     return;
   }
-
-  await safeReply(
-    msg,
-    `🤖 🚀 *Iniciando producción 100% autónoma en AWS...*\n🎯 *Objetivo:* ${modeText}.\n_El motor investigará fuentes, validará el guion, grabará voz Puck, renderizará en 3D y te enviará la Portada + Documento MP4 aquí._`,
-    targetChat
-  );
-  launchProductionJob({ args, modeText, targetChat });
+  productionQueue.add({args, modeText, targetChat});
+  await safeReply(msg, (running ? 'Pedido guardado para el siguiente turno: ' :
+    'Pedido guardado para producir: ') + modeText, targetChat);
 }
 
 // Cola serializada para consultas abiertas a `agy`
@@ -1012,12 +914,13 @@ client.on('message_create', async (msg) => {
       if (nlu) {
         console.log(`[WA-BOT NLU] Intención resuelta (${nlu.model}): ${nlu.intent}${nlu.topic ? ` | topic="${nlu.topic}"` : ''}${nlu.count > 1 ? ` | count=${nlu.count}` : ''}`);
         if (nlu.intent === 'generate_auto') {
-          classified = { intent: 'generate', command: parseGenerateCommand(body) };
+          classified = { intent: 'generate', command: parseGenerateCommand(body, {count: nlu.count, editorialNotes: nlu.editorialNotes}) };
         } else if (nlu.intent === 'generate_topic' && nlu.topic) {
           classified = {
             intent: 'generate',
             command: parseGenerateCommand('', {
               topic: nlu.topic,
+              count: nlu.count,
               editorialNotes: nlu.editorialNotes,
               pillar: nlu.pillar,
             }),
@@ -1106,25 +1009,16 @@ client.on('message_create', async (msg) => {
 
     // ACCIÓN 6: DETENER PRODUCCIÓN Y VACIAR COLA (!parar / cancela lo que estés haciendo)
     if (classified.intent === 'stop') {
-      const clearedQueue = productionQueue.length;
-      productionQueue.length = 0;
+      const clearedQueue = productionQueue.clear();
       agyQueue.length = 0;
       if (activeAgyChild) {
         try { activeAgyChild.kill('SIGTERM'); } catch (e) {}
         activeAgyChild = null;
       }
-      if (activeProductionChild) {
-        try {
-          process.kill(-activeProductionChild.pid, 'SIGTERM');
-        } catch (e) {
-          try { activeProductionChild.kill('SIGTERM'); } catch (e2) {}
-        }
-        activeProductionChild = null;
-      }
-      exec('pkill -f "ejecutar_todo\\.py|pipeline_autonomo\\.py|flow_generator\\.py|ensamblador_final\\.py|render_batch\\.mjs" || true', async () => {
-        const extra = clearedQueue > 0 ? ` Se vaciaron ${clearedQueue} pedido(s) en cola.` : '';
-        await safeReply(msg, `🤖 🛑 Se detuvo cualquier producción o tarea en curso.${extra}`, targetChat);
-      });
+      const result = await controlTurn(stateDir, 'parar');
+      const detail = result === 'deteniendo' ? 'El turno de Radar recibió la orden de parada.' :
+        'Radar no tiene un turno activo registrado.';
+      await safeReply(msg, detail + ' Pedidos retirados de la cola: ' + clearedQueue + '.', targetChat);
       return;
     }
 

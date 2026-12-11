@@ -1320,7 +1320,9 @@ def _call_gemini_json(prompt_text: str, timeout_sec: int = 22, response_schema=N
         ),
     )
     for model in ordered_models:
-        max_tries = 2 if _MODEL_COOLDOWN_UNTIL.get(model, 0.0) <= now else 1
+        if _MODEL_COOLDOWN_UNTIL.get(model, 0.0) > time.monotonic():
+            continue
+        max_tries = 2
         for try_idx in range(max_tries):
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
@@ -1350,8 +1352,12 @@ def _call_gemini_json(prompt_text: str, timeout_sec: int = 22, response_schema=N
                 return parsed
             except urllib.error.HTTPError as e:
                 print(f"[DIRECTOR-AI] ⚠️ Aviso {model}: {e}", flush=True)
-                if e.code in (429, 404, 403):
-                    _MODEL_COOLDOWN_UNTIL[model] = time.monotonic() + (300.0 if e.code == 404 else 90.0)
+                if e.code in (429, 404, 403, 503):
+                    delay = 300.0 if e.code == 404 else 90.0
+                    after = (e.headers or {}).get("Retry-After", "")
+                    if after.isdecimal():
+                        delay = max(delay, int(after))
+                    _MODEL_COOLDOWN_UNTIL[model] = time.monotonic() + delay
                     if _LAST_JSON_MODEL == model:
                         _LAST_JSON_MODEL = None
                     break

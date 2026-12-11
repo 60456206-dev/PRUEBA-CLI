@@ -67,8 +67,6 @@ def audit(root, complete=False):
     if any(p.is_symlink() for p in (registry, deliveries, backups)):
         raise ValueError("Ruta enlazada en el archivo de másteres")
     entries = sorted(registry.glob("*.json"))
-    if not entries:
-        raise ValueError(f"Historial vacío en {registry}")
     verified = 0
     episode_hashes = {}
     registered_hashes = set()
@@ -121,6 +119,10 @@ if __name__ == "__main__":
                         help="Respaldar originales verificados y restaurar archivos ausentes desde su respaldo")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
-    with (root / "historial_visual" / ".lock").open("a") as lock:
+    registry = root / "historial_visual"
+    if registry.is_symlink():
+        raise ValueError("Directorio de respaldo enlazado")
+    registry.mkdir(exist_ok=True)
+    with (registry / ".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX if args.completar else fcntl.LOCK_SH)
         raise SystemExit(0 if audit(root, args.completar) else 1)

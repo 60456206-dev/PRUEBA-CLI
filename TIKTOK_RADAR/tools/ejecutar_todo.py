@@ -12,11 +12,12 @@ Ejecuta de principio a fin las 3 fases en el servidor AWS:
 
 import argparse
 import asyncio
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 import fcntl
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -190,23 +191,32 @@ def produce_single_genre(
         "delivery_dir": str(delivery_dir),
     })
     print("[FASE 3] Ejecutando Ensamblador Algorítmico NLE (Remotion + Vector HUD + Transiciones + Subtítulos Kinetic + Audio -14.0 LUFS)...")
-    try:
-        final_mp4 = assemble_final_video(delivery_dir)
-    except Exception as first_asm_err:
-        from original_episode import VisualCorrectionRequired
-        if isinstance(first_asm_err, VisualCorrectionRequired):
-            print("[FASE 3] Aplicando ronda adicional automática de corrección visual...", flush=True)
-            write_production_status({
-                "state": "running",
-                "phase": "3/3 Aplicando ajustes automáticos de revisión visual",
-                "progress_pct": 52,
-                "step_detail": "Reensamblando con las observaciones de la auditoría visual",
-                "title": active_title,
-                "delivery_dir": str(delivery_dir),
-            })
+    from original_episode import VisualCorrectionRequired
+    from reintento_diseno import MARKER, SceneDesignError, schedule
+    corrected = False
+    resumed = False
+    while True:
+        try:
             final_mp4 = assemble_final_video(delivery_dir)
-        else:
-            raise
+            break
+        except VisualCorrectionRequired:
+            if corrected:
+                raise
+            corrected = True
+            write_production_status({"state": "running", "phase": "Aplicando ajustes de revisión visual",
+                                     "title": active_title, "delivery_dir": str(delivery_dir)})
+        except SceneDesignError as error:
+            if not meta_obj.get("serie"):
+                raise
+            if resumed or (delivery_dir / MARKER).exists():
+                if send_whatsapp:
+                    schedule(delivery_dir, error, send_whatsapp)
+                raise
+            resumed = True
+            write_production_status({"state": "running", "phase": "Esperando para reanudar el diseño",
+                                     "step_detail": str(error), "delivery_dir": str(delivery_dir)})
+            time.sleep(90)
+    design_marker = delivery_dir / MARKER
     delivery_dir = final_mp4.parent
     print(f"✅ VÍDEO COMPLETADO: {final_mp4}\n")
 
@@ -235,22 +245,24 @@ def produce_single_genre(
             "link": meta_obj.get("url") or "",
         })
 
-    write_production_status({
-        "state": "running",
-        "phase": "Enviando paquete final (Portada 9:16 + MP4 documento) a WhatsApp",
-        "progress_pct": 97,
-        "step_detail": "Subiendo Portada 9:16 y Documento MP4 sin compresión",
-        "eta_sec": 15,
-        "title": active_title,
-        "delivery_dir": str(delivery_dir),
-        "qc_verdict": qc_summary.get("verdict", ""),
-        "qc_score": qc_summary.get("score", 0),
-    })
+    if send_whatsapp:
+        write_production_status({
+            "state": "running",
+            "phase": "Enviando paquete final (Portada 9:16 + MP4 documento) a WhatsApp",
+            "progress_pct": 97,
+            "step_detail": "Subiendo Portada 9:16 y Documento MP4 sin compresión",
+            "eta_sec": 15,
+            "title": active_title,
+            "delivery_dir": str(delivery_dir),
+            "qc_verdict": qc_summary.get("verdict", ""),
+            "qc_score": qc_summary.get("score", 0),
+        })
 
     # Notificar y enviar a WhatsApp automáticamente (Portada 9:16 + Vídeo + Hashtags) o bloquear si QC falló
     pending = delivery_dir / "WHATSAPP_PENDIENTE"
     if send_whatsapp:
         pending.touch()
+    design_marker.unlink(missing_ok=True)
     attachment_sent = _dispatch_whatsapp_outcome(delivery_dir, send_whatsapp, qc_summary)
 
     maintenance_warning = ""
@@ -267,9 +279,9 @@ def produce_single_genre(
         raise RuntimeError(f"El MP4 queda pendiente de envío en {delivery_dir.name}")
     write_production_status({
         "state": "completed",
-        "phase": "Completado",
+        "phase": "Completado" if attachment_sent else "Máster certificado sin envío",
         "progress_pct": 100,
-        "step_detail": "Vídeo certificado y entregado",
+        "step_detail": "Vídeo certificado y entregado" if attachment_sent else "Envío omitido por --no-whatsapp",
         "eta_sec": 0,
         "title": active_title,
         "delivery_dir": str(delivery_dir),
@@ -310,7 +322,18 @@ def main():
     parser.add_argument("--rank", type=int, default=0, help="Posición del candidato fresco (0 = primero disponible)")
     parser.add_argument("--count", type=int, default=1, help="Número de vídeos a producir en serie")
     parser.add_argument("--all", action="store_true", help="Producir los 4 pilares automáticamente en lote")
+    parser.add_argument("--retomar-diseno", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--pedido", help=argparse.SUPPRESS)
     args = parser.parse_args()
+    args.control_turno = not args.no_lock
+    if args.pedido and (args.no_lock or not re.fullmatch(r"\d+-[0-9a-f-]{36}", args.pedido)):
+        parser.error("Pedido de cola inválido.")
+    if args.count < 1 or args.rank < 0:
+        parser.error("El número de vídeos debe ser positivo y la posición inicial, cero o mayor.")
+    if (args.all or args.count > 1) and args.dir:
+        parser.error("--dir reanuda una única entrega.")
+    if args.all and args.count != 1:
+        parser.error("Usa --all o --count para definir el lote.")
 
     try:
         _run_production(args)
@@ -318,6 +341,8 @@ def main():
         # El bloqueo ya quedó registrado y se gestionó su aviso dentro del cerrojo.
         raise
     except Exception as error:
+        if isinstance(error, ProductionBusyError) and (args.retomar_diseno or args.pedido):
+            return
         if not args.no_whatsapp:
             try:
                 from whatsapp_monitor import send_whatsapp
@@ -336,19 +361,52 @@ def main():
 
 def _run_production(args):
     with acquire_production_lock(enabled=not getattr(args, "no_lock", False), wait=getattr(args, "wait_for_lock", False)):
-        try:
-            _run_production_unlocked(args)
-        except QualityControlError:
-            raise
-        except Exception as error:
-            # El siguiente turno puede empezar en cuanto se suelte el cerrojo.
-            write_production_status({
-                "state": "failed",
-                "phase": "Detenido por incidencia",
-                "last_error": f"{type(error).__name__}: {error}",
-                "failed_at": datetime.now(timezone.utc).isoformat(),
-            })
-            raise
+        from control_turno import active_turn, state_directory
+        with active_turn(getattr(args, "pedido", None)) if getattr(args, "control_turno", False) else nullcontext():
+            if getattr(args, "retomar_diseno", False):
+                from reintento_diseno import claim, MARKER
+                from visual_originality import MASTER
+                from whatsapp_monitor import _reviewed_package_hashes
+                folder = Path(args.dir).resolve()
+                record = claim(folder)
+                if record is None:
+                    return
+                args.no_whatsapp = not record["enviar"]
+                if (folder / MASTER).is_file():
+                    if not _reviewed_package_hashes(folder):
+                        (folder / MARKER).rename((folder / MARKER).with_suffix(".revision"))
+                        raise ValueError("El máster existente requiere revisión antes de recuperar la entrega.")
+                    if record["enviar"]:
+                        (folder / "WHATSAPP_PENDIENTE").touch()
+                    (folder / MARKER).unlink()
+                    return
+            claimed = None
+            if getattr(args, "pedido", None):
+                waiting = state_directory() / "pedidos" / (args.pedido + ".json")
+                claimed = waiting.with_suffix(".en-curso")
+                try:
+                    waiting.rename(claimed)
+                except FileNotFoundError:
+                    return  # Cancelado o reclamado por otra instancia bajo el mismo cerrojo.
+            try:
+                _run_production_unlocked(args)
+                if claimed:
+                    claimed.unlink()
+            except QualityControlError:
+                if claimed:
+                    claimed.rename(claimed.with_suffix(".fallido"))
+                raise
+            except Exception as error:
+                if claimed:
+                    claimed.rename(claimed.with_suffix(".fallido"))
+                # El siguiente turno puede empezar en cuanto se suelte el cerrojo.
+                write_production_status({
+                    "state": "failed",
+                    "phase": "Detenido por incidencia",
+                    "last_error": f"{type(error).__name__}: {error}",
+                    "failed_at": datetime.now(timezone.utc).isoformat(),
+                })
+                raise
 
 
 def _run_production_unlocked(args):
@@ -378,57 +436,18 @@ def _run_production_unlocked(args):
             if args.mode == "news_25d"
             else ["E1_CIENCIA_CUERPO", "E2_HISTORIA_SUPERVIVENCIA", "E3_INGENIERIA_MENTE", "E4_ESPACIO_PARADOJAS"]
         )
-        completed = []
-        for g in genres:
-            print(f"======================================================================")
-            print(f"🎬 PRODUCIENDO PILAR DIARIO: {g}")
-            print(f"======================================================================\n")
-            mp4 = produce_single_genre(
-                g,
-                skip_flow=args.skip_flow,
-                send_whatsapp=not args.no_whatsapp,
-                content_mode=args.mode,
-            )
-            completed.append(mp4)
-        print("======================================================================")
-        print(f"🎉 LOS 4 VÍDEOS DIARIOS HAN SIDO COMPLETADOS:")
-        for c in completed:
-            print(f"  • {c}")
-        print("======================================================================")
-    elif args.count > 1 and (args.genre or args.mode != "news_25d"):
-        target_genre = genre_map.get(args.genre, args.genre) if args.genre else None
-        print(f"🎬 PRODUCIENDO SERIE DE {args.count} VÍDEOS PARA {target_genre or 'AUTO EDUTAINMENT 3D'}")
-        completed = []
-        for r in range(args.count):
-            print(f"\n>>> INICIANDO VÍDEO #{r+1} (RANK {r}) <<<")
-            mp4 = produce_single_genre(
-                target_genre,
-                skip_flow=args.skip_flow,
-                rank_index=r,
-                send_whatsapp=not args.no_whatsapp,
-                content_mode=args.mode,
-            )
-            completed.append(mp4)
-        print("======================================================================")
-        print(f"🎉 SERIE DE {args.count} VÍDEOS COMPLETADA CON ÉXITO:")
-        for c in completed:
-            print(f"  • {c}")
-        print("======================================================================")
+        turns = [(genre, args.rank) for genre in genres]
     else:
-        target_genre = genre_map.get(args.genre, args.genre) if args.genre else None
-        final_mp4 = produce_single_genre(
-            target_genre,
-            skip_flow=args.skip_flow,
-            custom_dir=args.dir,
-            rank_index=args.rank,
-            send_whatsapp=not args.no_whatsapp,
-            custom_topic=args.topic,
-            content_mode=args.mode,
+        genre = genre_map.get(args.genre, args.genre) if args.genre else None
+        turns = [(genre, args.rank + offset) for offset in range(args.count)]
+
+    for genre, rank in turns:
+        master = produce_single_genre(
+            genre, skip_flow=args.skip_flow, custom_dir=args.dir, rank_index=rank,
+            send_whatsapp=not args.no_whatsapp, custom_topic=args.topic, content_mode=args.mode,
             editorial_notes=getattr(args, "editorial_notes", None),
         )
-        print("======================================================================")
-        print(f"🎉 PRODUCCIÓN FINALIZADA CON ÉXITO: {final_mp4}")
-        print("======================================================================")
+        print(f"Producción completada: {master}")
 
 
 if __name__ == "__main__":

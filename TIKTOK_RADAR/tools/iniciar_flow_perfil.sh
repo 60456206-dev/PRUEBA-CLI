@@ -79,7 +79,6 @@ else
 fi
 
 mkdir -p "$TARGET_DIR"
-rm -f "$TARGET_DIR/SingletonLock" "$TARGET_DIR/SingletonCookie" "$TARGET_DIR/SingletonSocket"
 
 echo "Abriendo Google Chrome con perfil aislado: $TARGET_DIR"
 echo "Inicia sesión en Google Flow con tu cuenta y cierra la ventana al terminar."

@@ -4,22 +4,33 @@ const path = require('path');
 const os = require('os');
 const { loadGeminiApiKey } = require('./audio_transcriber');
 
-function findSentDocument(messages, fileHash, since = 0, expectedTitle = '') {
-  return (messages || []).find(message => message?.fromMe && message.type === 'document' &&
-    message.id?.id && Number.isInteger(message.ack) && message.ack >= 1 && message.timestamp >= since &&
-    (message.rawData?.filehash === fileHash ||
-      (Boolean(expectedTitle) && !message.rawData?.filehash &&
-        String(message.body || message.rawData?.caption || '').includes(expectedTitle))));
+function deliveryReference(masterHash, coverHash) {
+  return 'Ref. Radar ' + createHash('sha256').update(masterHash + '/' + coverHash).digest('hex');
 }
 
-function findSentCover(messages, coverFileHash, since = 0, expectedCaption = '') {
+function hasDeliveryReference(message, reference) {
+  return /^Ref\. Radar [0-9a-f]{64}$/.test(reference || '') &&
+    String(message.body || message.rawData?.caption || '').split(/\r?\n/).includes(reference);
+}
+
+function findSentDocument(messages, fileHash, since = 0, reference = '', savedKey = '') {
   return (messages || []).find(message => {
-    if (!message?.fromMe || message.type !== 'image' || !message.id?.id) return false;
-    if (!Number.isInteger(message.ack) || message.ack < 0) return false;
-    if (typeof message.timestamp === 'number' && message.timestamp < since) return false;
-    if (coverFileHash && message.rawData?.filehash === coverFileHash) return true;
-    const caption = String(message.body || message.rawData?.caption || '');
-    return Boolean(expectedCaption && caption.includes(expectedCaption));
+    if (!message?.fromMe || message.type !== 'document' ||
+        !confirmsMessage(message.id?.id, message.ack) || !(message.timestamp >= since)) return false;
+    const hash = message.rawData?.filehash;
+    if (hash) return hash === fileHash;
+    return (Boolean(savedKey) && serializedMessageId(message.id) === savedKey) ||
+      hasDeliveryReference(message, reference);
+  });
+}
+
+function findSentCover(messages, coverFileHash, since = 0, reference = '') {
+  return (messages || []).find(message => {
+    if (!message?.fromMe || message.type !== 'image' || !message.id?.id ||
+        !Number.isInteger(message.ack) || message.ack < 0 || !(message.timestamp >= since)) return false;
+    // WhatsApp puede recomprimir el JPEG. La referencia vincula ambos archivos al mensaje.
+    return (Boolean(coverFileHash) && message.rawData?.filehash === coverFileHash) ||
+      hasDeliveryReference(message, reference);
   });
 }
 
@@ -145,7 +156,8 @@ async function deliverReviewedCover({deliveryDir, targetWid, masterHash, coverHa
   }
   if (!record.portada_id_serializado || message?.ack === -1) {
     const since = Math.floor(Date.now() / 1000) - 2;
-    message = await sendCover();
+    message = reuseSent && typeof recentCover === 'function' ? await recentCover(0) : null;
+    if (!serializedMessageId(message?.id)) message = await sendCover();
     if ((!message?.fromMe || message.type !== 'image' || !message.id?.id || !serializedMessageId(message?.id)) &&
         typeof recentCover === 'function') {
       for (const delay of [0, 800, 2000, 4000]) {
@@ -384,13 +396,19 @@ function parseGenerateCommand(rawText, options = {}) {
     raw.match(/^(?:!generar\s+)?(?:tema|pregunta|curiosidad)\s*[:=-]\s*(.+)$/i) ||
     raw.match(/^(?:!generar|genera(?:r|me)?|haz(?:me)?|produce|crea)\s+(?:un\s+)?(?:nuevo\s+)?(?:video|vídeo|corto|episodio)\s+(?:sobre|de|acerca\s+de|explicando)\s+(.+)$/i);
 
-  const chosenTopic = explicitTopic || (topicMatch && topicMatch[1] ? topicMatch[1].trim() : '');
+  const countMatch = lower.match(/(?:!generar\s+|\b)(\d+)\s*(?:v[ií]deos?|noticias?|temas?)\b/) ||
+    lower.match(/^!generar\s+(\d+)\b/);
+  const requested = Number(countMatch?.[1] ?? options.count ?? 1);
+  const count = Number.isInteger(requested) && requested >= 1 && requested <= 10 ? requested : 1;
+  const batchTopic = raw.match(/^(?:!generar|genera|haz|produce|crea)\s+\d+\s+v[ií]deos?\s+(?:sobre|acerca de|de)\s+(.+)$/i);
+  const chosenTopic = explicitTopic || topicMatch?.[1]?.trim() || batchTopic?.[1]?.trim() || '';
   if (chosenTopic) {
     const cleanTopic = chosenTopic.slice(0, 240);
     if (options.pillar && /^E[1-4]$/i.test(String(options.pillar).trim())) {
       args.push('--genre', String(options.pillar).trim().toUpperCase());
     }
     args.push('--topic', cleanTopic);
+    if (count > 1) args.push('--count', String(count));
     if (explicitNotes) {
       args.push('--editorial-notes', explicitNotes.slice(0, 420));
     }
@@ -399,15 +417,8 @@ function parseGenerateCommand(rawText, options = {}) {
       modeText: explicitNotes
         ? `Tema a medida Edutainment 3D ("${cleanTopic}" · enfoque: ${explicitNotes.slice(0, 90)})`
         : `Tema manual Edutainment 3D ("${cleanTopic}")`,
-      count: 1,
+      count,
     };
-  }
-
-  const countMatch = lower.match(/(\d+)\s*(?:videos?|vídeos?|noticias?|temas?)/) || lower.match(/!generar\s+(\d+)/);
-  let count = 1;
-  if (countMatch) {
-    const parsed = parseInt(countMatch[1], 10);
-    if (parsed >= 1 && parsed <= 10) count = parsed;
   }
 
   if (/\b(todos|all|los\s+4|cuatro\s+pilares)\b/.test(lower)) {
@@ -794,6 +805,7 @@ function buildAgyWhatsAppPrompt(cleanBody, historyContext = '') {
 }
 
 module.exports = {
+  deliveryReference,
   findSentDocument,
   findSentCover,
   serializedMessageId,
