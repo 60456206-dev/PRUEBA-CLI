@@ -33,6 +33,7 @@ class TestWhatsAppRecovery(unittest.TestCase):
             record = {"sha256_master": "mp4", "sha256_portada": "jpg", "messageId": "doc", "ack": 2,
                       "portada_messageId": "img", "portada_ack": 1, "destinatario_sha256": recipient_hash}
             (folder / "WHATSAPP_RECIBO.json").write_text(json.dumps(record))
+            (folder / "WHATSAPP_PENDIENTE").touch()
             owner_path = folder / ".whatsapp_owner.json"
             with mock.patch.object(monitor.Path, "home", return_value=folder), \
                  mock.patch.object(monitor, "_reviewed_package_hashes", return_value=("mp4", "jpg")), \

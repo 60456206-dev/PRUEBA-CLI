@@ -99,10 +99,13 @@ class MigaTests(unittest.TestCase):
 
         def render_body(text, path, **kwargs):
             self.assertEqual(text,"Se inclina.")
+            self.assertTrue(kwargs["require_gemini"])
             subprocess.run(["ffmpeg","-v","error","-f","lavfi","-i","sine=frequency=440:duration=1",
                             str(path)],check=True)
             save_json(path.parent/"WORD_BOUNDARIES.json",
                       [{"text":"Se","start":.12,"end":.4},{"text":"inclina.","start":.45,"end":.96}])
+            from audio_generator import write_voice_profile
+            write_voice_profile(path, {"body":{"provider":"gemini", "voice":"Puck"}})
             return 1
 
         with tempfile.TemporaryDirectory() as folder:
@@ -114,9 +117,16 @@ class MigaTests(unittest.TestCase):
             words = json.loads((out.parent/"WORD_BOUNDARIES.json").read_text())
             self.assertEqual([w["text"] for w in words],script.split())
             self.assertAlmostEqual(words[2]["start"],1.3005,places=2)
-            with patch("pipeline_autonomo.generate_presented_speech",return_value=64) as joined:
-                self.assertEqual(asyncio.run(synthesize_voiceover(script,out)),64)
-                joined.assert_called_once()
+            from audio_generator import read_voice_profile
+            profile = read_voice_profile(out)
+            self.assertEqual(profile["greeting"]["voice"], profile["body"]["voice"])
+            self.assertEqual(profile["body"]["provider"], "gemini")
+            with patch("audio_generator.generate_speech_gemini", return_value=False), \
+                 patch("audio_generator._generate_speech_edge_async") as edge:
+                with self.assertRaisesRegex(RuntimeError, "Gemini Puck"):
+                    asyncio.run(synthesize_voiceover(script,out,require_puck=True))
+                edge.assert_not_called()
+            self.assertEqual(read_voice_profile(out), profile)
 
     def test_location_repeats_physical_parts_without_moving_the_experiment(self):
         from miga import location_geometry
@@ -181,7 +191,7 @@ class MigaTests(unittest.TestCase):
             save_json(folder/"DIRECCION_VISUAL.json",[])
             for name in ("PORTADA_TIKTOK_916.jpg","REVISION_PLANOS.jpg"):
                 Image.new("RGB",(160,284),"#334455").save(folder/name)
-            meta={"beats":[{"shot_id":"SH01","text":"pelota","start_sec":0,"end_sec":1}]}
+            meta={"serie":"ingenieria","beats":[{"shot_id":"SH01","text":"pelota","start_sec":0,"end_sec":1}]}
             local={"estado":"conservar","sha256_master":digest(folder/MASTER),"planos":[{"id":"SH01","incidencias":[]}]}
             review={"planos":[{"id":"SH01","visible":True}],"portada_legible":True,
                     "repeticiones":[],"recomendacion":"conservar"}

@@ -359,6 +359,13 @@ class VideoQCInspector:
             except Exception:
                 pass
 
+        duration = self.results.get("stream_info", {}).get("video_duration",
+                   self.results.get("stream_info", {}).get("duration", 0))
+        try:
+            from caption_timing import rendered_captions
+            safezone_qc["subtitle_events_count"] = rendered_captions(ass_file, self.metadata, duration)
+        except (OSError, ValueError, IndexError, KeyError, TypeError) as err:
+            safezone_qc["caption_error"] = f"Subtítulos sin certificar: {err}"
         self.results["safezone_qc"] = safezone_qc
         return safezone_qc
 
@@ -418,6 +425,34 @@ class VideoQCInspector:
             warnings.append(f"Sonoridad en borde: {lufs} LUFS (Recomendado: -14.0 a -15.0 LUFS).")
             score -= 5
 
+        pauses = self.metadata.get("editorial_pauses") or []
+        for event in a.get("silence_events", []):
+            if event["duration"] <= 4:
+                continue
+            documented = any(isinstance(pause, dict) and pause.get("reason")
+                             and pause.get("start", float("inf")) <= event["start"] + .1
+                             and pause.get("end", -1) >= event["end"] - .1 for pause in pauses)
+            if not documented:
+                errors.append(f"Silencio de {event['duration']} s sin pausa editorial documentada.")
+                score -= 20
+
+        profile = self.metadata.get("voice_profile") or {}
+        coverage = profile.get("coverage")
+        if coverage:
+            self.results["voice_coverage"] = coverage
+            try:
+                from audio_generator import read_voice_profile
+                voice = self.video_path.with_name(self.metadata["audio_file"])
+                evidence = read_voice_profile(voice)
+                if (evidence.get("sha256") != profile.get("sha256") or evidence.get("coverage") != coverage
+                        or coverage["duration_seconds"] - coverage["last_voice_seconds"] > 2.05
+                        or coverage["word_count"] != len(self.metadata["script"].split())
+                        or abs(coverage["duration_seconds"] - dur) > AV_TOLERANCE_SECONDS):
+                    raise ValueError("Las medidas de voz y el montaje discrepan.")
+            except (OSError, ValueError, TypeError, KeyError) as err:
+                errors.append(f"Cobertura de voz sin certificar: {err}")
+                score -= 25
+
         # Validación 5: True Peak
         tp = a.get("true_peak_dbfs")
         if tp is None:
@@ -450,7 +485,10 @@ class VideoQCInspector:
             score -= 20
 
         # Validación 8: Safe Zone TikTok 9:16 y consistencia editorial
-        if sz.get("ass_present") is False:
+        if sz.get("caption_error") or sz.get("subtitle_events_count") == 0:
+            errors.append(sz.get("caption_error") or "La entrega tiene cero eventos de subtítulo.")
+            score -= 25
+        if sz.get("ass_present") is False and sz.get("render_engine") != "remotion_master_v1":
             warnings.append("No se encontró SUBTITULOS_KINETIC.ass para validar Safe Zone de subtítulos.")
             score -= 5
         if sz.get("capcut_safezone_ok") is False:

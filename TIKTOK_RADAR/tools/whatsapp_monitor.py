@@ -11,6 +11,8 @@ TIKTOK RADAR · Monitor y Bot Interactivo de WhatsApp en Servidor AWS
 
 import argparse
 import base64
+from contextlib import contextmanager
+import fcntl
 import hashlib
 import hmac
 import json
@@ -162,34 +164,33 @@ def _reviewed_package_hashes(delivery_dir: Path):
         meta = read_json(metadata) if metadata.exists() else {}
         visual = delivery_dir / "REVISION_VISUAL.json"
         local = delivery_dir / "REVISION_LOCAL.json"
-        if meta.get("serie"):
-            from revision_miga import approved
-            report = read_json(visual)
-            beats = meta.get("beats")
-            rows = report.get("planos")
-            if (not isinstance(beats, list) or not beats or not isinstance(rows, list)
-                    or [row["id"] for row in rows] != [beat["shot_id"] for beat in beats]
-                    or not approved(report, require_location=meta.get("revision_lugar_por_plano") is True)):
-                return None
-            if meta.get("setting") and report.get("escenario_reconocible") is not True:
-                return None
-            if meta.get("presenter") == "Karlo":
-                shots = meta.get("shots", [])
-                if (not meta.get("setting", "").strip() or not report.get("firma_editorial")
-                        or report.get("apertura_con_accion") is not True or len(shots) != len(rows)):
-                    return None
-                if any(shot["id"] != row["id"] or not shot.get("location", "").strip()
-                       or (shot.get("reactionAt") is not None and row.get("reaccion_posterior") is not True)
-                       for shot, row in zip(shots, rows)):
-                    return None
-            if report.get("firma_editorial"):
-                checked = read_json(local)
-                if checked.get("estado") != "conservar" or checked.get("sha256_master") != report.get("sha256_master"):
-                    return None
-        elif visual.exists() or local.exists():
+        from revision_miga import approved
+        report = read_json(visual)
+        if not meta.get("serie") and (report.get("modalidad") != "noticia" or not report.get("firma_editorial")):
             return None
-        else:
-            report = qc
+        if meta.get("serie") and report.get("modalidad", "serie") != "serie":
+            return None
+        beats = (None if meta.get("serie") else meta.get("beat_timeline")) or meta.get("beats")
+        rows = report.get("planos")
+        if (not isinstance(beats, list) or not beats or not isinstance(rows, list)
+                or [row["id"] for row in rows] != [beat["shot_id"] for beat in beats]
+                or not approved(report, require_location=meta.get("revision_lugar_por_plano") is True)):
+            return None
+        if meta.get("setting") and report.get("escenario_reconocible") is not True:
+            return None
+        if meta.get("presenter") == "Karlo":
+            shots = meta.get("shots", [])
+            if (not meta.get("setting", "").strip() or not report.get("firma_editorial")
+                    or report.get("apertura_con_accion") is not True or len(shots) != len(rows)):
+                return None
+            if any(shot["id"] != row["id"] or not shot.get("location", "").strip()
+                   or (shot.get("reactionAt") is not None and row.get("reaccion_posterior") is not True)
+                   for shot, row in zip(shots, rows)):
+                return None
+        if meta.get("serie") and report.get("firma_editorial"):
+            checked = read_json(local)
+            if checked.get("estado") != "conservar" or checked.get("sha256_master") != report.get("sha256_master"):
+                return None
         if not all((delivery_dir / name).stat().st_size for name in (MASTER, "PORTADA_TIKTOK_916.jpg")):
             return None
         master_hash = digest(delivery_dir / MASTER)
@@ -203,7 +204,60 @@ def _reviewed_package_hashes(delivery_dir: Path):
     return None
 
 
+def confirms_saved_delivery(delivery_dir, hashes=None, target=None):
+    from visual_originality import MASTER, digest
+    receipt_path = delivery_dir / "WHATSAPP_RECIBO.json"
+    if hashes is None:
+        try:
+            hashes = digest(delivery_dir / MASTER), digest(delivery_dir / "PORTADA_TIKTOK_916.jpg")
+        except OSError:
+            return False
+    master_hash, cover_hash = hashes
+    try:
+        saved = json.loads(receipt_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        saved = None
+    if _confirms_package(saved, master_hash, cover_hash):
+        if target:
+            return hashlib.sha256(target.encode()).hexdigest() == saved.get("destinatario_sha256")
+        if not saved.get("destinatario_sha256"):
+            return True  # Los primeros recibos del dueño aún carecen de esta huella.
+        try:
+            owner = json.loads((Path.home() / ".whatsapp_owner.json").read_text(encoding="utf-8"))["ownerWid"]
+            if hashlib.sha256(owner.encode()).hexdigest() == saved["destinatario_sha256"]:
+                return True
+        except (OSError, ValueError, KeyError, AttributeError, TypeError):
+            pass  # El bot puede volver a comprobar el destinatario.
+
+    return False
+
+
+@contextmanager
+def delivery_lock(delivery_dir: Path):
+    with (delivery_dir / ".whatsapp.lock").open("a") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        yield
+
+
+def request_delivery(folder, progress=None):
+    from reintento_diseno import save
+    with delivery_lock(folder):
+        record = {"pedido": progress.path.stem, "target": progress.data.get("target")} if progress else {}
+        save(folder / "WHATSAPP_PENDIENTE", record)
+
+
 def send_whatsapp_delivery(
+    delivery_dir: Path,
+    max_retries: int = 3,
+    retry_delay: float = 3.0,
+    send_text_fallback: bool = True,
+) -> bool:
+    """Todos los emisores automáticos comprueban la orden dentro del mismo cerrojo."""
+    with delivery_lock(delivery_dir):
+        return _send_whatsapp_delivery_locked(delivery_dir, max_retries, retry_delay, send_text_fallback)
+
+
+def _send_whatsapp_delivery_locked(
     delivery_dir: Path,
     max_retries: int = 3,
     retry_delay: float = 3.0,
@@ -222,21 +276,33 @@ def send_whatsapp_delivery(
     master_hash, cover_hash = hashes
     receipt_path = delivery_dir / "WHATSAPP_RECIBO.json"
     try:
-        saved = json.loads(receipt_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        saved = None
-    if _confirms_package(saved, master_hash, cover_hash):
-        if not saved.get("destinatario_sha256"):
-            return True  # Los primeros recibos del dueño aún carecen de esta huella.
-        try:
-            owner = json.loads((Path.home() / ".whatsapp_owner.json").read_text(encoding="utf-8"))["ownerWid"]
-            if hashlib.sha256(owner.encode()).hexdigest() == saved["destinatario_sha256"]:
-                return True
-        except (OSError, ValueError, KeyError, AttributeError, TypeError):
-            pass  # El bot puede volver a comprobar el destinatario.
+        raw = (delivery_dir / "WHATSAPP_PENDIENTE").read_text(encoding="utf-8").strip()
+        intent = json.loads(raw) if raw else {}
+        if not isinstance(intent, dict):
+            return False
+        job = intent.get("pedido")
+        if job:
+            from control_turno import state_directory
+            if not isinstance(job, str) or not re.fullmatch(r"\d+-[0-9a-f-]{36}", job):
+                return False
+            queue = state_directory() / "pedidos"
+            if any((queue / (job + suffix)).is_file() for suffix in (".cancelado", ".cancelacion")):
+                return False
+        target = intent.get("target") or ""
+    except ValueError:
+        return False
+    except FileNotFoundError:
+        target = None
+    if confirms_saved_delivery(delivery_dir, hashes, target):
+        return True
+
+    if target is None:
+        return False
 
     # El bot puede recuperar el acuse histórico del MP4 y confirmar únicamente la portada pendiente.
     payload = {"deliveryDir": str(delivery_dir.resolve())}
+    if target:
+        payload["expectedOwner"] = target
     data = json.dumps(payload).encode("utf-8")
     attempts = max(1, int(max_retries))
     for attempt in range(1, attempts + 1):
@@ -251,7 +317,8 @@ def send_whatsapp_delivery(
                 receipt = json.load(resp)
                 if (status_code != 200 or not _confirms_package(receipt, master_hash, cover_hash)
                         or receipt.get("success") is not True
-                        or receipt.get("deliveryDir") != payload["deliveryDir"]):
+                        or receipt.get("deliveryDir") != payload["deliveryDir"]
+                        or (target and receipt.get("destinatario_sha256") != hashlib.sha256(target.encode()).hexdigest())):
                     raise ValueError("El bot aún no confirma esta portada y este MP4.")
                 if _reviewed_package_hashes(delivery_dir) != hashes:
                     return False
@@ -421,7 +488,7 @@ def scan_delivery_state(cur_dir: Path, state: Dict[str, Any], notify: bool = Tru
             shot_id = shot_file.stem
             if shot_id not in reported_shots and shot_file.stat().st_size > 50_000:
                 reported_shots.add(shot_id)
-                if notify:
+                if notify and (cur_dir / "WHATSAPP_AVISOS").is_file():
                     size_mb = shot_file.stat().st_size / (1024 * 1024)
                     msg = (
                         f"🎬 *Plano {shot_id} Listo*\n"
@@ -432,11 +499,10 @@ def scan_delivery_state(cur_dir: Path, state: Dict[str, Any], notify: bool = Tru
                     send_whatsapp(msg)
 
     final_mp4 = cur_dir / "NOTICIERO_FINAL_62S.mp4"
-    if final_mp4.exists() and not state["reported_final"] and final_mp4.stat().st_size > 1_000_000:
+    if final_mp4.is_file() and (cur_dir / "WHATSAPP_PENDIENTE").is_file() and not state["reported_final"]:
         if read_qc_summary(cur_dir / "QC_AUDIT_REPORT.json")["failed"]:
             return
         if not notify:
-            state["reported_final"] = True
             return
         print(f"[MONITOR] Notificando y enviando MÁSTER FINAL + PORTADA 9:16 + HASHTAGS para {cur_dir.name}...")
         already_warned = bool(state.get("fallback_notified", False))

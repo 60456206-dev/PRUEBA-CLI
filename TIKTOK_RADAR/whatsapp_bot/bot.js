@@ -23,6 +23,8 @@ const os = require('os');
 const { exec, spawn } = require('child_process');
 
 const {
+  recoverUnread,
+  getFailureReport,
   deliveryReference,
   findSentDocument,
   findSentCover,
@@ -64,6 +66,7 @@ let activeAgyChild = null;
 let activeRecoveryPromise = null;
 const stateDir = stateDirectory(WORKSPACE_DIR, os.homedir(), process.env);
 const productionQueue = new ProductionQueue(stateDir);
+const authEnv = {...loadEnvVarsFromFiles(WORKSPACE_DIR, os.homedir()), ...process.env};
 const sentMessageIds = new BoundedIdSet(500);
 const processedMsgIds = new BoundedIdSet(500);
 const recentChatBuffer = new RecentConversationBuffer(8, 280);
@@ -177,16 +180,16 @@ async function recoverWhatsAppClient(reason = 'sesión desconectada') {
   return activeRecoveryPromise;
 }
 
-async function trackAndSend(targetWid, content, options = undefined) {
+async function trackAndSend(targetWid, content, options = {}) {
   try {
-    const sent = await client.sendMessage(targetWid, content, options);
+    const sent = await client.sendMessage(targetWid, content, {...options, sendSeen: false});
     sentMessageIds.add(serializedMessageId(sent?.id));
     return sent;
   } catch (err) {
     if (isDetachedFrameError(err)) {
       const recovered = await recoverWhatsAppClient(err.message);
       if (recovered) {
-        const retrySent = await client.sendMessage(targetWid, content, options);
+        const retrySent = await client.sendMessage(targetWid, content, {...options, sendSeen: false});
         sentMessageIds.add(serializedMessageId(retrySent?.id));
         return retrySent;
       }
@@ -246,6 +249,7 @@ async function deliverPackage(targetWid, deliveryDir, reuseSent) {
   const coverReceipt = await deliverReviewedCover({
     deliveryDir, targetWid, masterHash, coverHash, reuseSent,
     sendCover: () => client.sendMessage(targetWid, new MessageMedia('image/jpeg', cover.toString('base64'), 'PORTADA_TIKTOK_916.jpg'), {
+      sendSeen: false,
       caption: `🖼️ *PORTADA OFICIAL 9:16 (MINIATURA TIKTOK)*\n📌 *Titular:* ${newsTitle}\n📐 *Formato:* 1080x1920 (Safe Zone 3:4 centrado)\n💡 _Usa esta portada al subir tu vídeo a TikTok para maximizar clics._\n${reference}`,
       waitUntilMsgSent: true,
     }),
@@ -319,6 +323,7 @@ async function deliverPackage(targetWid, deliveryDir, reuseSent) {
   let sendError;
   try {
     document = await client.sendMessage(targetWid, videoMedia, {
+      sendSeen: false,
       caption: videoCaption,
       sendMediaAsDocument: sendAsDoc,
       waitUntilMsgSent: true,
@@ -530,55 +535,10 @@ async function getProjectCondition() {
   );
 }
 
-function getFailureReport() {
-  const logFile = path.join(os.homedir(), 'produccion_radar.log');
-  const liveStatus = readProductionStatus();
-  let issues = [];
-
-  if (fs.existsSync(logFile)) {
-    const lines = fs.readFileSync(logFile, 'utf8').split('\n').slice(-120);
-    for (const line of lines) {
-      if (/ERROR|Exception|Traceback|ScriptReviewError|Falló|FAILED/i.test(line)) {
-        issues.push(line.trim());
-      }
-    }
-  }
-
-  const failed = ['failed', 'blocked_qc', 'cancelled'].includes(liveStatus.state);
-  if (liveStatus.maintenance_warning) {
-    issues.push(`Mantenimiento: ${liveStatus.maintenance_warning}`);
-  }
-  const lastStatusNote =
-    failed && liveStatus.last_error
-      ? `\n• *Última incidencia registrada:* \`${String(liveStatus.last_error).slice(0, 140)}\` (${liveStatus.failed_at || ''})\n`
-      : liveStatus.state === 'completed'
-      ? `\n• *Última ejecución:* ✅ Completada (${liveStatus.qc_verdict || 'QC sin registrar'} · ${liveStatus.qc_score ?? 'N/D'}/100)\n`
-      : '';
-
-  if (issues.length === 0 && !failed) {
-    return (
-      `🛡️ *REPORTE DE ESTABILIDAD Y FALLAS:*\n\n` +
-      `✅ *ESTADO: 100% OPERATIVO Y SIN FALLAS RECIENTES*` +
-      lastStatusNote + `\n` +
-      `• Guion Académico + Feynman: Autorreparación multi-modelo activa.\n` +
-      `• Render 3D WebGL Remotion + Audio -14 LUFS: Operativo.\n` +
-      `• Bot WhatsApp AWS: Auto-recuperación de sesión y cola autónoma activas.`
-    );
-  } else {
-    const recent = issues.slice(-5).map(i => `⚠️ \`${i.slice(0, 110)}\``).join('\n');
-    return (
-      `⚠️ *REGISTRO RECIENTE DE INCIDENCIAS:*\n` +
-      lastStatusNote + `\n` +
-      (recent || '⚠️ Ver detalle en estado reciente.') + `\n\n` +
-      `_El motor cuenta con failover automático de modelos y candidatos._`
-    );
-  }
-}
-
 // Helper para envío seguro a prueba de marcos desprendidos y IDs @lid (registra IDs enviados)
 async function safeReply(msg, text, targetChat) {
   try {
-    const sent = await msg.reply(text);
+    const sent = await msg.reply(text, undefined, {sendSeen: false});
     sentMessageIds.add(serializedMessageId(sent?.id));
     return sent;
   } catch (err1) {
@@ -654,6 +614,7 @@ client.on('auth_failure', (msg) => {
   console.error('[WA-BOT] ⚠️ Error en autenticación:', msg);
 });
 
+let recoveringUnread = null;
 client.on('ready', async () => {
   isReady = true;
   currentQR = null;
@@ -669,46 +630,20 @@ client.on('ready', async () => {
     console.log(`[WA-BOT] Esperando primer mensaje autorizado para registrar dueño...`);
   }
 
-  // Recuperar mensajes no leídos solo del dueño autorizado (sin loops)
-  setTimeout(async () => {
-    try {
-      const chats = await client.getChats();
-      for (const chat of chats) {
-        if (chat.unreadCount > 0 && !chat.isGroup && chat.isUser) {
-          const chatWid = chat.id._serialized;
-          if (ownerWid && chatWid !== ownerWid) {
-            continue;
-          }
-          console.log(`[WA-BOT] 📬 Recuperando ${chat.unreadCount} mensaje(s) pendiente(s) en ${chat.name || chat.id.user}...`);
-          const unreadMsgs = await chat.fetchMessages({ limit: Math.min(5, chat.unreadCount) });
-          for (const umsg of unreadMsgs) {
-            const uid = serializedMessageId(umsg.id);
-            const isVoice = Boolean(umsg.hasMedia && (umsg.type === 'ptt' || umsg.type === 'audio'));
-            if (
-              !umsg.fromMe &&
-              (umsg.body || isVoice) &&
-              !(umsg.body || '').startsWith('🤖') &&
-              !processedMsgIds.has(uid) &&
-              !sentMessageIds.has(uid)
-            ) {
-              console.log(`[WA-BOT] ⚡ Procesando mensaje recuperado post-reinicio: "${umsg.body || `[${umsg.type}]`}"`);
-              client.emit('message_create', umsg);
-            }
-          }
-          try {
-            if (typeof chat.sendSeen === 'function') {
-              await chat.sendSeen().catch(() => {});
-            }
-          } catch (seenErr) {}
-        }
-      }
-    } catch (unreadErr) {
-      const em = String((unreadErr && unreadErr.message) || '');
-      if (em && em.length > 2) {
-        console.warn('[WA-BOT] Aviso en lectura de pendientes:', em);
-      }
+  recoveringUnread = (async () => {
+    for (const chat of await client.getChats()) {
+      if (ownerWid && chat.id._serialized !== ownerWid) continue;
+      await recoverUnread(chat, processMessage);
     }
-  }, 2500);
+  })();
+  try {
+    await recoveringUnread;
+  } catch (error) {
+    console.warn('[WA-BOT] Mensajes pendientes de recuperar:', error.message);
+  } finally {
+    recoveringUnread = null;
+  }
+
 });
 
 client.on('disconnected', (reason) => {
@@ -757,11 +692,9 @@ function getChildEnv() {
 
 async function enqueueOrStartProduction({msg, targetChat, args, modeText}) {
   const running = await isProductionProcessRunning();
-  if (productionQueue.length >= 3) {
-    await safeReply(msg, 'Hay tres pedidos pendientes. Espera a que avance el turno.', targetChat);
-    return;
-  }
-  productionQueue.add({args, modeText, targetChat});
+  const messageId = serializedMessageId(msg.id);
+  if (!messageId) throw new Error('Falta la identidad del mensaje del pedido.');
+  productionQueue.add({args, modeText, targetChat: msg.fromMe ? ownerWid : targetChat}, messageId);
   await safeReply(msg, (running ? 'Pedido guardado para el siguiente turno: ' :
     'Pedido guardado para producir: ') + modeText, targetChat);
 }
@@ -832,8 +765,7 @@ function runNextAgyTask() {
 // -----------------------------------------------------------------------------
 // Interacción Bidireccional: Mensajes del Dueño hacia el Bot
 // -----------------------------------------------------------------------------
-client.on('message_create', async (msg) => {
-  try {
+async function handleMessage(msg) {
     const msgId = serializedMessageId(msg.id);
     if (sentMessageIds.has(msgId) || processedMsgIds.has(msgId)) return;
 
@@ -848,7 +780,7 @@ client.on('message_create', async (msg) => {
     let body = (msg.body || '').trim();
     if (!body && !isAudioMsg) return;
 
-    const auth = authorizeMessage({ msg, senderWid, ownerWid, botWid, botLid, body });
+    const auth = authorizeMessage({ msg, senderWid, ownerWid, botWid, botLid, body, env: authEnv });
     if (!auth.allowed) {
       if (auth.reason !== 'outbound_to_other' && auth.reason !== 'non_direct_chat') {
         console.warn(`[WA-BOT SECURITY] 🚫 Mensaje ignorado de ${senderWid} (${auth.reason})`);
@@ -856,10 +788,18 @@ client.on('message_create', async (msg) => {
       return;
     }
 
-    processedMsgIds.add(msgId);
-
     const targetChat = auth.isSelfChat ? msg.to : senderWid;
     const senderNumber = (targetChat || '').replace(/@.*$/, '');
+
+    if (auth.bindOwner) {
+      writeReceipt(OWNER_FILE, {ownerWid: senderWid, phone: senderNumber,
+        botNumber: client.info?.wid?.user || '', registeredAt: new Date().toISOString()});
+      ownerWid = senderWid;
+    }
+    if (/^!(?:vincular|admin)(?:\s|$)/i.test(body)) {
+      await safeReply(msg, '🤖 Vinculación confirmada.', targetChat);
+      return;
+    }
 
     if (isAudioMsg && !body) {
       console.log(`[WA-BOT] 🎙️ Nota de voz recibida de +${senderNumber} (${msg.type}). Transcribiendo...`);
@@ -867,8 +807,7 @@ client.on('message_create', async (msg) => {
       try {
         const media = await msg.downloadMedia();
         if (!media || !media.data) {
-          await safeReply(msg, '🤖 ⚠️ No pude descargar el audio. Intenta enviarlo de nuevo.', targetChat);
-          return;
+          throw new Error('Audio pendiente de descarga.');
         }
         body = await transcribeAudioBase64(media.data, media.mimetype, WORKSPACE_DIR);
         console.log(`[WA-BOT] 🎙️ Audio transcrito de +${senderNumber}: "${body}"`);
@@ -876,28 +815,10 @@ client.on('message_create', async (msg) => {
       } catch (audioErr) {
         console.error('[WA-BOT] ⚠️ Error transcribiendo audio:', audioErr.message);
         await safeReply(msg, `🤖 ⚠️ No pude transcribir el audio: ${audioErr.message}`, targetChat);
-        return;
+        throw audioErr;
       }
     } else {
       console.log(`[WA-BOT] 💬 Mensaje autorizado de +${senderNumber}: "${body}"`);
-    }
-
-    if (auth.bindOwner) {
-      ownerWid = senderWid;
-      try {
-        fs.writeFileSync(OWNER_FILE, JSON.stringify({
-          ownerWid: senderWid,
-          phone: senderNumber,
-          botNumber: client.info?.wid?.user || '',
-          registeredAt: new Date().toISOString()
-        }, null, 2));
-        console.log(`[WA-BOT] 👑 ¡Registrado +${senderNumber} como Dueño/Administrador de AWS!`);
-      } catch (e) {}
-
-      if (auth.reason === 'pin_bind' || auth.reason === 'initial_bind') {
-        await safeReply(msg, `🤖 ✅ Vinculación confirmada. Dispositivo autorizado: +${senderNumber}`, targetChat);
-        return;
-      }
     }
 
     const historySnapshot = recentChatBuffer.formatContext();
@@ -986,7 +907,7 @@ client.on('message_create', async (msg) => {
 
     // ACCIÓN 3: REPORTE DE FALLAS (!fallas / !errores)
     if (classified.intent === 'failure_report') {
-      const failureReport = getFailureReport();
+      const failureReport = getFailureReport(STATUS_FILE, path.join(os.homedir(), 'produccion_radar.log'));
       await safeReply(msg, failureReport, targetChat);
       return;
     }
@@ -1009,7 +930,7 @@ client.on('message_create', async (msg) => {
 
     // ACCIÓN 6: DETENER PRODUCCIÓN Y VACIAR COLA (!parar / cancela lo que estés haciendo)
     if (classified.intent === 'stop') {
-      const clearedQueue = productionQueue.clear();
+      const clearedQueue = productionQueue.requestStop();
       agyQueue.length = 0;
       if (activeAgyChild) {
         try { activeAgyChild.kill('SIGTERM'); } catch (e) {}
@@ -1045,14 +966,30 @@ client.on('message_create', async (msg) => {
     await safeReply(msg, '🤖 *Revisando en el servidor AWS...* ⏳', targetChat);
     agyQueue.push({ msg, targetChat, cleanBody: body, historySnapshot });
     runNextAgyTask();
-  } catch (globalErr) {
-    console.error('[WA-BOT CRITICAL HANDLER ERROR]:', globalErr);
-    try {
-      const fallbackTarget = (!msg.fromMe ? msg.from : msg.to) || ownerWid;
-      if (fallbackTarget) {
-        await trackAndSend(fallbackTarget, `🤖 ⚠️ Hubo una incidencia interna al procesar el mensaje: ${globalErr.message}`);
-      }
-    } catch (e) {}
+}
+
+const handling = new Map();
+function processMessage(msg) {
+  const id = serializedMessageId(msg.id);
+  if (!id) return Promise.reject(new Error('Mensaje pendiente sin identificador.'));
+  if (!handling.has(id)) {
+    const result = handleMessage(msg)
+      .then(() => processedMsgIds.add(id))
+      .catch(error => { throw new Error('Mensaje pendiente ' + id + ' · ' + error.message); })
+      .finally(() => handling.delete(id));
+    handling.set(id, result);
+  }
+  return handling.get(id);
+}
+
+client.on('message_create', async msg => {
+  try {
+    // Durante la reconexión, la cola recuperada establece el orden de los pedidos.
+    if (recoveringUnread && !['server_status', 'failure_report', 'project_condition'].includes(
+        classifyWhatsAppIntent(msg.body).intent)) await recoveringUnread;
+    await processMessage(msg);
+  } catch (error) {
+    console.error('[WA-BOT] Mensaje pendiente:', error.message);
   }
 });
 
@@ -1128,6 +1065,9 @@ app.post('/send-delivery', async (req, res) => {
   const cleanedPhone = phone ? String(phone).replace(/[^\d]/g, '') : '';
   const targetWid = cleanedPhone ? `${cleanedPhone}@c.us` : ownerWid;
 
+  if (req.body.expectedOwner && req.body.expectedOwner !== targetWid) {
+    return res.status(409).json({error: 'El titular actual difiere del destinatario del pedido.'});
+  }
   if (!targetWid) {
     return res.status(400).json({ error: 'No se especificó número y no hay dueño registrado.' });
   }

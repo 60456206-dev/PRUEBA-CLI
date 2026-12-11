@@ -428,6 +428,47 @@ def _is_preprint_venue(paper: Dict[str, Any]) -> bool:
     return any(k in venue for k in ("zenodo", "ssrn", "preprint", "researchgate", "figshare", "osf.io"))
 
 
+def _merge_paper_records(papers: List[Dict[str, Any]], query: str) -> List[Dict[str, Any]]:
+    """Reconcile the same work while keeping the provider and URL of its best passage."""
+    groups = []
+    for paper in papers:
+        title = " ".join(re.findall(r"[^\W_]+", str(paper.get("title") or "").casefold()))
+        if not title:
+            continue
+        doi = re.search(r"\b10\.\d{4,9}/[^\s?#]+", str(paper.get("doi") or paper.get("url") or ""), re.I)
+        groups.append((doi.group().casefold() if doi else "", title, paper))
+
+    by_title = {}
+    for doi, title, _ in groups:
+        if doi:
+            by_title.setdefault(title, set()).add(doi)
+    works = {}
+    for doi, title, paper in groups:
+        known_dois = by_title.get(title, set())
+        if not doi and len(known_dois) > 1:
+            # This title is ambiguous. Its unlinked record cannot prove another work.
+            continue
+        identity = ("doi", doi or next(iter(known_dois))) if doi or known_dois else ("title", title)
+        works.setdefault(identity, []).append(paper)
+
+    result = []
+    for records in works.values():
+        def passage_quality(record):
+            passage = record.get("abstract") or ""
+            return (bool(passage and record.get("url")), len(passage) >= 60,
+                    _paper_relevance_score({"abstract": passage}, query), len(passage),
+                    str(record.get("provider")), str(record.get("url")))
+        records.sort(key=passage_quality, reverse=True)
+        best = dict(records[0])
+        for other in records[1:]:
+            for field in ("year", "journal", "institution", "doi"):
+                if not best.get(field) and other.get(field):
+                    best[field] = other[field]
+        best["citations"] = max(int(record.get("citations") or 0) for record in records)
+        result.append(best)
+    return result
+
+
 def fetch_scholar_dossier(
     topic_title: str,
     topic_id: str = "",
@@ -458,15 +499,7 @@ def fetch_scholar_dossier(
             if len(papers) < 2:
                 papers.extend(search_semantic_scholar_papers(query, limit=3))
 
-    # Deduplicar por título normalizado y priorizar relevancia temática + abstract sustancioso + citas
-    deduped: List[Dict[str, Any]] = []
-    seen_titles = set()
-    for p in papers:
-        norm_t = re.sub(r"[^a-z0-9]", "", str(p.get("title") or "").lower())[:60]
-        if not norm_t or norm_t in seen_titles:
-            continue
-        seen_titles.add(norm_t)
-        deduped.append(p)
+    deduped = _merge_paper_records(papers, query_en)
 
     deduped.sort(
         key=lambda p: (
@@ -561,6 +594,13 @@ def build_verified_reference_pack(item: Dict[str, Any]) -> str:
     y técnico verificado del tema (`summary`, `summary_full`, `article_text`, `link`).
     Así el modelo y el auditor comparten exactamente la misma evidencia completa.
     """
+    from news_radar import is_article_link
+
+    if "evidence_passages" in item:
+        return "\n\n".join(
+            f"[{row['provider']} · {row['url']}]\n{row['text']}"
+            for row in item["evidence_passages"] if row.get("text") and is_article_link(row.get("url", "")) and row.get("provider")
+        )[:6200]
     dossier = item.get("scholar_dossier") or {}
     blocks: List[str] = []
 
@@ -572,7 +612,8 @@ def build_verified_reference_pack(item: Dict[str, Any]) -> str:
         if val and val not in enc_body_parts:
             enc_body_parts.append(val)
     enc_text = "\n".join(enc_body_parts)[:2400].strip()
-    if enc_text:
+    from_catalog = item.get("topic_id") in TOPIC_SCHOLAR_QUERIES
+    if enc_text and is_article_link(enc_url) and (item.get("fetched_ok") or from_catalog):
         header = f"[Expediente Enciclopédico y Técnico Verificado · {enc_authority}"
         if enc_url:
             header += f" ({enc_url})"
@@ -587,13 +628,9 @@ def build_verified_reference_pack(item: Dict[str, Any]) -> str:
         p_url = str(paper.get("url") or paper.get("doi") or "").strip()
         p_journal = str(paper.get("journal") or paper.get("provider") or "Estudio").strip()
         p_year = paper.get("year") or "s/f"
-        if p_title and p_abs:
+        if p_title and p_abs and is_article_link(p_url):
             ref_head = f"[Estudio Académico ({p_year}, {p_journal}){f' · {p_url}' if p_url else ''}: {p_title}]"
             blocks.append(f"{ref_head}\n{p_abs[:1400]}")
-
-    combined_acad = str(dossier.get("combined_academic_context") or "").strip()
-    if not blocks and combined_acad:
-        blocks.append(f"[Contexto Científico Verificado]\n{combined_acad[:2400]}")
 
     return "\n\n".join(blocks)[:6200].strip()
 
@@ -601,9 +638,7 @@ def build_verified_reference_pack(item: Dict[str, Any]) -> str:
 def _parse_audit_verdict(raw_review: str) -> Tuple[bool, str]:
     """Interpreta la respuesta del auditor aceptando RESPALDADO limpio y extrayendo el motivo de REVISAR."""
     cleaned = (raw_review or "").strip()
-    first_line = cleaned.splitlines()[0].strip() if cleaned else ""
-    normalized_head = re.sub(r"^[\"'«»*\s]+|[\"'«»*.\s]+$", "", first_line).upper()
-    if normalized_head == "RESPALDADO" or normalized_head.startswith("RESPALDADO:") or normalized_head.startswith("RESPALDADO "):
+    if re.fullmatch(r"(?:RESPALDADO|\*\*RESPALDADO\*\*|\*RESPALDADO\*|`RESPALDADO`)\.?", cleaned, re.I):
         return True, ""
     critique = re.sub(r"^\s*REVISAR\s*[:\-–]?\s*", "", cleaned, flags=re.IGNORECASE).strip()
     return False, (critique[:700] or "Elimina cualquier dato, cifra o afirmación no presente de forma explícita en las fuentes.")
@@ -664,6 +699,7 @@ def generate_feynman_sikelpa_script(
     reference_pack = build_verified_reference_pack(item)
 
     key = os.getenv("GEMINI_API_KEY", "").strip()
+    last_critique = ""
     if key and reference_pack:
         notes_block = (
             f"\nPedido específico del usuario para esta versión: {notes}\n"
@@ -734,6 +770,7 @@ GUION:
                         )
                         return txt
 
+                    last_critique = critique
                     if repair_round < 2:
                         print(
                             f"[GUION] {model}: ajustando observación del revisor (ronda {repair_round + 1}/2)...",
@@ -761,4 +798,4 @@ GUION A CORREGIR:
                 print(f"[SCHOLAR-FEYNMAN] ⚠️ Aviso en {model}: {e}", flush=True)
                 time.sleep(0.6)
 
-    raise ScriptReviewError("Guion educativo pendiente de revisión: se necesita un texto contrastado con fuentes.")
+    raise ScriptReviewError("Guion educativo pendiente de revisión: " + (last_critique or "se necesita un texto contrastado con fuentes."))

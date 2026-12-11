@@ -198,21 +198,30 @@ def log(msg: str) -> None:
 
 
 def verify_mp4(path: Path) -> bool:
-    """Verifica con ffprobe que el archivo MP4 exista, no esté corrupto y dure > 1.5s."""
-    if not path.exists() or path.stat().st_size < 25_000:
+    """Cuenta los fotogramas decodificados y mide solo el intervalo de imagen."""
+    if not path.is_file():
         return False
     try:
-        cmd = [
-            "ffprobe", "-v", "error",
-            "-select_streams", "v:0",
-            "-show_entries", "format=duration",
-            "-of", "default=noprint_wrappers=1:nokey=1",
-            str(path),
-        ]
-        out = subprocess.check_output(cmd, stderr=subprocess.STDOUT, timeout=10).decode().strip()
-        dur = float(out)
-        return dur >= 1.5
-    except Exception:
+        probe = subprocess.run([
+            "ffprobe", "-v", "error", "-err_detect", "explode", "-select_streams", "V:0",
+            "-show_frames", "-show_entries",
+            "stream=width,height,nb_frames:frame=best_effort_timestamp_time,duration_time,pkt_duration_time",
+            "-of", "json", str(path),
+        ], capture_output=True, check=True, timeout=30)
+        if probe.stderr.strip():
+            return False
+        data = json.loads(probe.stdout)
+        stream = data["streams"][0]
+        frames = data["frames"]
+        if min(stream["width"], stream["height"]) <= 0 or len(frames) < 2:
+            return False
+        if stream.get("nb_frames") not in (None, "N/A") and int(stream["nb_frames"]) != len(frames):
+            return False
+        start = float(frames[0]["best_effort_timestamp_time"])
+        end = float(frames[-1]["best_effort_timestamp_time"])
+        last_duration = frames[-1].get("duration_time") or frames[-1].get("pkt_duration_time")
+        return end - start + float(last_duration or 0) >= 1.5
+    except (OSError, ValueError, IndexError, KeyError, subprocess.SubprocessError):
         return False
 
 

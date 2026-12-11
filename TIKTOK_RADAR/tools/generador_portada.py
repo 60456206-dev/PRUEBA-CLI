@@ -104,126 +104,22 @@ def _is_edutainment_3d_genre(genre: str) -> bool:
 # ==============================================================================
 
 def generate_tiktok_hashtags(genre: str, title: str, source: str = "") -> Dict[str, Any]:
-    """Genera el lote de hashtags categorizados y el copy optimizado para máxima viralidad."""
-    genre_up = (genre or "").upper()
-    if _is_edutainment_3d_genre(genre_up):
-        core_edu = ["#aprendecontiktok", "#curiosidades", "#sabiasque", "#animacion3d", "#parati", "#fyp", "#viral"]
-        if genre_up.startswith("E2") or "HISTORIA" in genre_up:
-            cat_tags = ["#historia", "#historiareal", "#misterios", "#antiguedad", "#culturageneral", "#documental"]
-            topic_emoji = "🏛️"
-            category_name = "HISTORIA INMERSIVA VERIFICADA"
-            question_cta = f"Reconstrucción paso a paso basada en registros históricos reales ({source or 'Archivo Histórico'})."
-        elif genre_up.startswith("E3") or "INGENIERIA" in genre_up or "MENTE" in genre_up:
-            cat_tags = ["#ingenieria", "#comofunciona", "#mente", "#psicologia", "#ciencia", "#experimentos"]
-            topic_emoji = "⚙️"
-            category_name = "INGENIERÍA & MENTE VERIFICADA"
-            question_cta = f"Así funciona realmente por dentro según la evidencia científica ({source or 'Ciencia Verificada'})."
-        elif genre_up.startswith("E4") or "ESPACIO" in genre_up or "PARADOJA" in genre_up:
-            cat_tags = ["#espacio", "#universo", "#ciencia", "#oceano", "#astronomia", "#fisica"]
-            topic_emoji = "🪐"
-            category_name = "COSMOS & EXTREMOS FÍSICOS"
-            question_cta = f"Datos físicos reales verificados paso a paso ({source or 'Astrofísica & Oceanografía'})."
-        else:
-            cat_tags = ["#ciencia", "#cuerpohumano", "#quepasariasi", "#biologia", "#fisica", "#datoscuriosos"]
-            topic_emoji = "🧬"
-            category_name = "CIENCIA EXTREMA & CUERPO HUMANO"
-            question_cta = f"Explicación física y biológica verificada al detalle ({source or 'Fisiología Científica'})."
-
-        clean_words = re.findall(r"[a-záéíóúñA-ZÁÉÍÓÚÑ0-9]{4,}", title or "")
-        stop_w = {"para", "este", "esta", "como", "sobre", "entre", "desde", "hasta", "pasa", "pasaria", "exactamente", "dentro", "cuando"}
-        dyn_tags = []
-        for w in clean_words:
-            wl = w.lower()
-            if wl not in stop_w and len(dyn_tags) < 3:
-                tg = f"#{wl}"
-                if tg not in cat_tags and tg not in core_edu:
-                    dyn_tags.append(tg)
-        unique_edu = list(dict.fromkeys(cat_tags + dyn_tags + core_edu))
-        hashtags_str = " ".join(unique_edu)
-        tiktok_caption = (
-            f"{topic_emoji} {title}\n\n"
-            f"✓ {question_cta}\n\n"
-            f"{hashtags_str}"
-        )
-        return {
-            "category_name": category_name,
-            "topic_emoji": topic_emoji,
-            "question_cta": question_cta,
-            "hashtags": unique_edu,
-            "hashtags_str": hashtags_str,
-            "tiktok_caption": tiktok_caption,
-        }
-
-    is_cyber, is_ai, is_space = _detect_category_flags(genre, title)
-
-    # Tags fundamentales de alcance masivo en TikTok
-    core_tags = ["#tiktoknoticias", "#noticiashoy", "#parati", "#fyp", "#ultimahora", "#viral", "#aprendecontiktok"]
-
-    # Tags temáticos según categoría
-    if is_cyber:
-        cat_tags = ["#ciberseguridad", "#hackers", "#seguridadinformatica", "#ransomware", "#tecnologia", "#darkweb", "#cybersecurity", "#ciberataque", "#techtok"]
-        topic_emoji = "💻"
-        category_name = "ALERTA DE CIBERSEGURIDAD"
-        question_cta = "El incidente pone a prueba la resiliencia de los sistemas críticos frente a vectores de última generación."
-    elif is_ai:
-        cat_tags = ["#inteligenciaartificial", "#ia", "#chips", "#hardware", "#semiconductores", "#nvidia", "#tecnologia", "#futuro", "#techcrunch", "#techtok"]
-        topic_emoji = "🤖"
-        category_name = "TECNOLOGÍA & GUERRA DE CHIPS"
-        question_cta = "Un avance decisivo en la arquitectura de cómputo que redefine la carrera global de hardware."
-    elif is_space:
-        cat_tags = ["#espacio", "#nasa", "#astronomia", "#universo", "#ciencia", "#exploracionespacial", "#satelite", "#cohete", "#cienciatiktok"]
-        topic_emoji = "🚀"
-        category_name = "MISIÓN ESPACIAL & CIENCIA EXTREMA"
-        question_cta = "Un hito astronómico que abre una nueva era en la comprensión de nuestro sistema y el cosmos."
-    elif _is_non_aviation_disaster(genre, title):
-        cat_tags = ["#emergencia", "#alerta", "#catastrofe", "#climaextremo", "#desastrenatural", "#ultimahora", "#prevencion"]
-        topic_emoji = "🚨"
-        category_name = "ALERTA DE EMERGENCIA & CATÁSTROFES"
-        question_cta = "Autoridades y equipos de rescate monitorean la evolución crítica en las zonas afectadas."
-    else:
-        # Default: Aviación
-        cat_tags = ["#aviacion", "#accidenteaereo", "#emergenciaaerea", "#vuelo", "#pilotos", "#cajanegra", "#boeing", "#aeropuerto", "#seguridadaerea"]
-        topic_emoji = "✈️"
-        category_name = "AVIACIÓN & SEGURIDAD AÉREA"
-        question_cta = "Las autoridades aeronáuticas y peritos analizan los parámetros de vuelo para el dictamen oficial."
-
-    # Extracción de palabras clave del título
-    clean_words = re.findall(r"[a-záéíóúñA-ZÁÉÍÓÚÑ0-9]{4,}", title)
-    stop_words = {"para", "este", "esta", "estos", "estas", "como", "sobre", "entre", "desde", "hasta", "segun", "noticia", "reporte", "incluye", "medidas", "dictaran"}
-    dynamic_tags = []
-    for w in clean_words:
-        w_low = w.lower()
-        if w_low not in stop_words and len(dynamic_tags) < 3:
-            tag = f"#{w_low}"
-            if tag not in cat_tags and tag not in core_tags:
-                dynamic_tags.append(tag)
-
-    all_tags = cat_tags + dynamic_tags + core_tags
-    # Deduplicar manteniendo orden
-    seen = set()
-    unique_tags = []
-    for t in all_tags:
-        if t not in seen:
-            seen.add(t)
-            unique_tags.append(t)
-
-    hashtags_str = " ".join(unique_tags)
-
-    # Redacción del Copy listo para pegar en TikTok
-    tiktok_caption = (
-        f"{topic_emoji} 🔴 {title.upper()}\n\n"
-        f"🚨 Informe completo de última hora. {question_cta}\n\n"
-        f"📡 Cobertura 24/7 en TikTok Radar.\n"
-        f"{hashtags_str}"
-    )
-
+    """Construye el texto de publicación a partir del titular editorial."""
+    educational = _is_edutainment_3d_genre(genre)
+    stop = {"para", "este", "esta", "estos", "estas", "como", "cómo", "sobre", "entre",
+            "desde", "hasta", "según", "cuando", "durante", "tiene", "puede", "unos", "unas"}
+    words = re.findall(r"[^\W_]{4,}", (title or "").casefold())
+    topical = list(dict.fromkeys("#" + word for word in words if word not in stop))
+    common = ["#curiosidades", "#animacion3d"] if educational else ["#noticias"]
+    tags = list(dict.fromkeys(topical[:8] + common))
+    hashtags = " ".join(tags)
     return {
-        "category_name": category_name,
-        "topic_emoji": topic_emoji,
-        "question_cta": question_cta,
-        "hashtags": unique_tags,
-        "hashtags_str": hashtags_str,
-        "tiktok_caption": tiktok_caption,
+        "category_name": "Educación" if educational else "Noticias",
+        "topic_emoji": "🎓" if educational else "📰",
+        "question_cta": "",
+        "hashtags": tags,
+        "hashtags_str": hashtags,
+        "tiktok_caption": f"{title}\n\n{hashtags}",
     }
 
 

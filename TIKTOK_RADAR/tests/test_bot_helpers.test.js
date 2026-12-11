@@ -49,7 +49,12 @@ test('la entrega de Miga requiere la revisión favorable de sus propios planos',
   write('QC_AUDIT_REPORT.json', qc);
   assert.equal(hasApprovedVisualReview(folder), false);
   write('QC_AUDIT_REPORT.json', {...qc,...hashes});
+  assert.equal(hasApprovedVisualReview(folder), false);
+  write('metadata.json', {beats:[{shot_id:'SH01'}]});
+  write('REVISION_VISUAL.json', {...hashes, modalidad:'noticia', firma_editorial:'revision',
+    recomendacion:'conservar', repeticiones:[], portada_legible:true, planos:[{id:'SH01', visible:true}]});
   assert.equal(hasApprovedVisualReview(folder), true);
+  fs.unlinkSync(path.join(folder, 'REVISION_VISUAL.json'));
   write('metadata.json', {serie: 'ingenieria', beats: [{shot_id: 'SH01'}]});
   assert.equal(hasApprovedVisualReview(folder), false);
   const review = {recomendacion: 'conservar', portada_legible: true, repeticiones: [], planos: [{id: 'SH01', visible: true}]};
@@ -473,6 +478,12 @@ test('POST /send-delivery envía los bytes revisados y reanuda los dos adjuntos 
   fs.writeFileSync(path.join(home,'QC_AUDIT_REPORT.json'),JSON.stringify({
     verdict:'PASS',score:100,sha256_master:sha(master),sha256_portada:sha(cover),
   }));
+  fs.writeFileSync(path.join(home, 'metadata.json'), JSON.stringify({beats:[{shot_id:'SH01'}]}));
+  fs.writeFileSync(path.join(home, 'REVISION_VISUAL.json'), JSON.stringify({
+    modalidad:'noticia', firma_editorial:'revision', planos:[{id:'SH01',visible:true}],
+    portada_legible:true, recomendacion:'conservar', repeticiones:[],
+    sha256_master:sha(master), sha256_portada:sha(cover),
+  }));
   fs.writeFileSync(path.join(home,'.whatsapp_owner.json'),JSON.stringify({ownerWid:'propietario'}));
 
   const routes = new Map();
@@ -698,4 +709,125 @@ test('el bot consulta el turno incluso desde una ruta de trabajo larga', async t
   });
   assert.equal(await controlTurn(directory, 'estado'), 'activo');
   assert.equal(await controlTurn(path.join(directory, 'vacio'), 'estado'), '');
+});
+
+test('el alta exige las credenciales configuradas y conserva al titular persistido', () => {
+  const sender = '111111@c.us';
+  const botWid = '999999@c.us';
+  function authorize(senderWid, ownerWid, env, body = '!generar') {
+    return authorizeMessage({msg:{fromMe:false}, senderWid, ownerWid, env, body, botWid});
+  }
+  const both = {WA_ADMIN_PIN: '4821', WHATSAPP_OWNER_PHONE: '+111111'};
+  for (const result of [
+    authorize(sender, null, {}), authorize(sender, null, {WA_ADMIN_PIN:'4821'}),
+    authorize(sender, null, both), authorize(sender, null, both, '!admin 0000'),
+    authorize('111111@lid', null, both, '!admin 4821'), authorize('222222@c.us', null, both, '!admin 4821'),
+  ]) assert.deepEqual([result.allowed, result.bindOwner], [false, false]);
+  assert.equal(authorize(sender, null, both, '!admin 4821').bindOwner, true);
+  const known = authorize(sender, sender, both);
+  assert.deepEqual([known.allowed, known.bindOwner], [true, false]);
+});
+
+test('ready espera los pedidos en orden y los recupera tras una caída sin duplicar la llegada en directo', async t => {
+  const {ProductionQueue} = require('../whatsapp_bot/production_queue');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'radar-mensajes-'));
+  t.after(() => fs.rmSync(home, {recursive:true, force:true}));
+  const queue = new ProductionQueue(home);
+  const owner = '111111@c.us';
+  const source = require.resolve('../whatsapp_bot/bot.js');
+  const localRequire = require('node:module').createRequire(source);
+  const rows = Array.from({length:7}, (_, i) => ({
+    from:owner, id:{_serialized:'mensaje' + (i+1)}, body:'!generar tema: episodio ' + (i+1),
+    async reply(_text, _id, options) { assert.equal(options.sendSeen,false); },
+  }));
+  let seen = 0;
+  const chat = {isGroup:false, isUser:true, unreadCount:7, id:{_serialized:owner}, lastMessage:rows.at(-1),
+    async fetchMessages({limit}) {return rows.slice(-limit);}, async sendSeen(){seen++;}};
+  fs.writeFileSync(path.join(home,'.whatsapp_owner.json'),JSON.stringify({ownerWid:owner}));
+  const errors = [];
+  function connect(fail) {
+    const events = new Map();
+    class Client {
+      info = {wid:{_serialized:'222222@c.us',user:'222222'}};
+      on(name, fn){events.set(name, fn);}
+      async getChats(){return [chat];}
+    }
+    class Queue extends ProductionQueue {
+      add(job, id) {
+        if (fail && id === 'mensaje4') throw new Error('disco');
+        return super.add(job, id);
+      }
+    }
+    const express = Object.assign(() => ({get(){},post(){},use(){},listen(){}}), {json(){}});
+    const overrides = {express, 'whatsapp-web.js':{Client, LocalAuth:class {}}, os:{...os, homedir:()=>home},
+      'qrcode-terminal':{}, './production_queue':{ProductionQueue:Queue, stateDirectory:()=>home, controlTurn:async()=>''}};
+    require('node:vm').runInNewContext(fs.readFileSync(source,'utf8'),{
+      require: id => overrides[id] || localRequire(id), __dirname:path.dirname(source), Buffer,
+      process:{env:{},on(){}}, console:{log(){},warn(...args){errors.push(args.join(' '));},error(){}}, setInterval(){},
+    });
+    return events;
+  }
+  await connect(true).get('ready')();
+  assert.equal(queue.length,3);
+  assert.equal(seen,0);
+  assert.ok(errors.some(error => error.includes('mensaje4')));
+  const events = connect(false);
+  const ready = events.get('ready')();
+  await Promise.all([ready, events.get('message_create')(rows[4])]);
+  const saved = queue.pending().map(f => JSON.parse(fs.readFileSync(path.join(queue.dir,f))));
+  assert.deepEqual(saved.map(x => x.messageId), rows.map(m=>m.id._serialized));
+  assert.equal(seen,1);
+});
+
+test('!fallas identifica estado desconocido, resultado fechado, mantenimiento y bloqueo', t => {
+  const {getFailureReport} = require('../whatsapp_bot/bot_helpers');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(),'radar-fallas-'));
+  t.after(() => fs.rmSync(dir, {recursive:true, force:true}));
+  const stateFile = path.join(dir,'estado');
+  const log = path.join(dir,'log');
+  for (const value of [null, '', '{']) {
+    if (value !== null) fs.writeFileSync(stateFile,value);
+    assert.match(getFailureReport(stateFile,log), /Estado desconocido/);
+  }
+  fs.writeFileSync(log,'ERROR en el turno anterior');
+  for (const [state, label] of Object.entries({completed:'Turno completado', cancelled:'Cancelado',
+      running:'Turno en curso', blocked_qc:'Bloqueado por calidad', failed:'Fallo de producción'})) {
+    fs.writeFileSync(stateFile,JSON.stringify({state, updated_at:'2026-12-11T10:00Z', last_error:'sin portada',
+      delivery_dir:'/tmp/pelton', maintenance_warning:'rotación pendiente'}));
+    const report = getFailureReport(stateFile,log);
+    for (const part of [label, '2026-12-11', 'pelton', 'rotación pendiente']) assert.ok(report.includes(part));
+    assert.doesNotMatch(report, /100% OPERATIVO|ERROR en el turno anterior/);
+  }
+});
+
+test('Whisper espera en segundo plano, limita concurrencia y limpia el audio temporal', async () => {
+  const paths = [];
+  let started, release;
+  const active = new Promise(resolve => {started = resolve;});
+  const gate = new Promise(resolve => {release = resolve;});
+  const options = {apiKey:'', runLocal:async (_cmd,args,opts) => {
+    assert.equal(opts.timeout,25000);
+    paths.push(args.at(-1));
+    assert.equal(fs.existsSync(args.at(-1)),true);
+    started();
+    await gate;
+    return {stdout:'!generar'};
+  }};
+  const first = transcribeAudioBase64('YQ==','audio/ogg','/',options);
+  const second = transcribeAudioBase64('YQ==','audio/ogg','/',options);
+  await active;
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(paths.length,1);
+  release();
+  assert.deepEqual(await Promise.all([first,second]),['!generar','!generar']);
+  for (const output of [new Error('ETIMEDOUT'), new Error('código 1'), '']) {
+    await assert.rejects(transcribeAudioBase64('YQ==','audio/wav','/',{apiKey:'',runLocal:async (_c,args) => {
+      paths.push(args.at(-1)); if (output instanceof Error) throw output; return {stdout:output};
+    }}));
+  }
+  const remote = await transcribeAudioBase64('YQ==','audio/wav','/',{...options,apiKey:'prueba',
+    fetchImpl:async()=>({ok:true,json:async()=>({candidates:[{content:{parts:[{text:'remoto'}]}}]})})});
+  assert.equal(remote,'remoto');
+  assert.equal(paths.length,5);
+  for (const file of paths) assert.equal(fs.existsSync(path.dirname(file)),false);
 });

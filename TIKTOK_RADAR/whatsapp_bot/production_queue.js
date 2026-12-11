@@ -59,18 +59,40 @@ class ProductionQueue {
 
   get length() { return this.pending().length; }
 
-  add(job) {
+  add(job, messageId = null) {
     fs.mkdirSync(this.dir, {recursive: true, mode: 0o700});
-    const last = this.pending().at(-1);
+    const names = fs.readdirSync(this.dir);
+    let token = randomUUID();
+    if (messageId) {
+      const hash = createHash('sha256').update(messageId).digest('hex').slice(0, 32);
+      token = [hash.slice(0, 8), hash.slice(8, 12), hash.slice(12, 16), hash.slice(16, 20), hash.slice(20)].join('-');
+      // El trabajador conserva el nombre al pasar el pedido a en-curso, completado o cancelado.
+      const existing = names.find(name => name.split('.')[0].endsWith('-' + token) && !name.endsWith('.tmp'));
+      if (existing) return existing.split('.')[0];
+    }
+    const last = names.filter(name => /^\d+-[a-f0-9-]{36}\./.test(name)).sort().at(-1);
     const sequence = Math.max(Date.now(), last ? Number(last.split('-')[0]) + 1 : 0);
-    const id = sequence + '-' + randomUUID();
-    writeReceipt(path.join(this.dir, id + '.json'), job);
+    const id = sequence + '-' + token;
+    writeReceipt(path.join(this.dir, id + '.json'), {...job, messageId});
     return id;
+  }
+
+  requestStop() {
+    const count = this.clear();
+    if (fs.existsSync(this.dir)) {
+      for (const name of fs.readdirSync(this.dir).filter(entry => entry.endsWith('.en-curso'))) {
+        writeReceipt(path.join(this.dir, name.replace(/\.en-curso$/, '.cancelacion')), {requestedAt: new Date().toISOString()});
+      }
+    }
+    return count;
   }
 
   clear() {
     const entries = this.pending();
-    for (const name of entries) fs.rmSync(path.join(this.dir, name), {force: true});
+    for (const name of entries) {
+      try { fs.renameSync(path.join(this.dir, name), path.join(this.dir, name.replace(/\.json$/, '.cancelado'))); }
+      catch (error) { if (error.code !== 'ENOENT') throw error; }
+    }
     return entries.length;
   }
 }

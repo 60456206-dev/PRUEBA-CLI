@@ -34,7 +34,7 @@ class TurnosRadarTests(unittest.TestCase):
             self.assertFalse(audit(root))
 
     def test_failed_news_sources_stop_before_script_and_voice(self):
-        with (patch.object(news_radar, "get_top_news_by_genre", return_value=[]),
+        with (patch.object(news_radar, "scan_all_sources", return_value=[]),
               patch.object(pipeline_autonomo, "generate_monetizable_storyboard") as script):
             self.assertEqual(news_radar.get_daily_4_genres(), {})
             with self.assertRaisesRegex(pipeline_autonomo.ScriptReviewError, "Sin artículo"):

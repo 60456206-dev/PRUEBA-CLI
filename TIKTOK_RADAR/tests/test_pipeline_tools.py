@@ -124,6 +124,7 @@ class TestWhatsAppMonitor(unittest.TestCase):
 
             d2 = root / "2026-11-13_1300_G3"
             (d2 / "shots").mkdir(parents=True)
+            (d2 / "WHATSAPP_AVISOS").touch()
             sh2 = d2 / "shots" / "SH01.mp4"
             sh2.write_bytes(b"x" * 60_000)
 
@@ -404,18 +405,23 @@ class TestVideoQCAndCover(unittest.TestCase):
             m_urlopen.assert_not_called()
             self.assertEqual(bg.size, (1080, 1920))
 
-    def test_synthesize_voiceover_guarantees_monetizable_duration(self):
+    def test_synthesize_voiceover_rejects_short_take_and_preserves_previous_audio(self):
         import asyncio
         import subprocess
         with tempfile.TemporaryDirectory() as tmp:
-            out_mp3 = Path(tmp) / "LOCUCION_NOTICIERO_62S.mp3"
-            subprocess.run(
-                ["ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", "55.49", "-b:a", "64k", str(out_mp3)],
-                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            )
-            with mock.patch.object(pipeline_autonomo, "generate_speech", return_value=55.49):
-                final_dur = asyncio.run(pipeline_autonomo.synthesize_voiceover("Guion de prueba.", out_mp3))
-            self.assertGreaterEqual(final_dur, 61.1)
+            path = Path(tmp) / "voz.mp3"
+            path.write_bytes(b"anterior")
+
+            def short(text, take, **kwargs):
+                subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=d=10", str(take)], check=True)
+                take.with_name("WORD_BOUNDARIES.json").write_text(
+                    json.dumps([{"text": text, "start": .1, "end": 10}]))
+                return 10
+
+            with mock.patch.object(pipeline_autonomo, "generate_speech", side_effect=short):
+                with self.assertRaisesRegex(ValueError, "Locución incompleta"):
+                    asyncio.run(pipeline_autonomo.synthesize_voiceover("Guion de prueba.", path))
+            self.assertEqual(path.read_bytes(), b"anterior")
 
 
 class TestEjecutarTodoQCGuard(unittest.TestCase):
@@ -1024,7 +1030,7 @@ class TestRenderAndSyncUpgrades(unittest.TestCase):
             )
 
             async def call_from_loop():
-                return await pipeline_autonomo.synthesize_voiceover("Uno dos. Tres cuatro.", out_loop)
+                return audio_generator.generate_speech("Uno dos. Tres cuatro.", out_loop)
 
             sample_audio = out_loop.read_bytes()
 
@@ -1034,12 +1040,10 @@ class TestRenderAndSyncUpgrades(unittest.TestCase):
 
             with mock.patch.object(audio_generator, "generate_speech_gemini", side_effect=render_gemini) as m_gem_ok, \
                  mock.patch.object(audio_generator, "_generate_speech_edge_async") as m_edge_skip, \
-                 mock.patch.object(audio_generator, "extract_word_boundaries_whisper", return_value=None), \
-                 mock.patch.object(audio_generator, "probe_duration", return_value=62.5), \
-                 mock.patch.object(pipeline_autonomo, "probe_duration", return_value=62.5):
+                 mock.patch.object(audio_generator, "extract_word_boundaries_whisper", return_value=None):
                 dur = asyncio.run(call_from_loop())
 
-            self.assertEqual(dur, 62.5)
+            self.assertAlmostEqual(dur, 2, places=2)
             m_gem_ok.assert_called_once()
             self.assertEqual(m_gem_ok.call_args.kwargs["voice"], "Puck")
             self.assertIn("peruano", m_gem_ok.call_args.kwargs["style"].lower())
@@ -1058,11 +1062,10 @@ class TestRenderAndSyncUpgrades(unittest.TestCase):
 
             (d / "WORD_BOUNDARIES.json").unlink(missing_ok=True)
             with mock.patch.object(audio_generator, "generate_speech_gemini", return_value=False) as m_gem_fail, \
-                 mock.patch.object(audio_generator, "_generate_speech_edge_async", side_effect=fake_edge), \
-                 mock.patch.object(audio_generator, "probe_duration", return_value=62.1), \
-                 mock.patch.object(pipeline_autonomo, "probe_duration", return_value=62.1):
+                 mock.patch.object(audio_generator, "_generate_speech_edge_async", side_effect=fake_edge):
                 dur_fb = asyncio.run(call_from_loop())
-            self.assertEqual(dur_fb, 62.1)
+            self.assertAlmostEqual(dur_fb, 2, places=2)
+            self.assertEqual(audio_generator.read_voice_profile(out_loop)["body"]["provider"], "edge_tts")
             m_gem_fail.assert_called_once()
             self.assertEqual(edge_calls, [("en-US-AndrewMultilingualNeural", "+6%", "+0Hz")])
 
@@ -1108,56 +1111,44 @@ class TestRenderAndSyncUpgrades(unittest.TestCase):
         import asyncio
         import subprocess
 
-        with tempfile.TemporaryDirectory() as tmp:
-            d = Path(tmp)
-            # Caso 1: audio largo >65.2s se compacta suavemente <= 65.0s y reescala marcas
-            long_mp3 = d / "LONG.mp3"
-            subprocess.run(
-                ["ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", "66.8", "-b:a", "64k", str(long_mp3)],
-                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            )
-            (d / "WORD_BOUNDARIES.json").write_text(
-                json.dumps([{"text": "fin", "start": 64.0, "end": 66.5}]),
-                encoding="utf-8",
-            )
-            with mock.patch.object(pipeline_autonomo, "generate_speech", return_value=66.8):
-                natural = asyncio.run(pipeline_autonomo.synthesize_voiceover("Guion educativo.", long_mp3, compact=False))
-                self.assertGreaterEqual(natural, 66.8)
-                marks = json.loads((d / "WORD_BOUNDARIES.json").read_text())
-                self.assertEqual(marks[0]["end"], 66.5)
-                adj_dur = asyncio.run(pipeline_autonomo.synthesize_voiceover("Noticia.", long_mp3, compact=True))
-            self.assertLessEqual(adj_dur, 65.0)
-            self.assertGreaterEqual(adj_dur, 61.1)
-            rescaled = json.loads((d / "WORD_BOUNDARIES.json").read_text(encoding="utf-8"))
-            self.assertLess(rescaled[0]["end"], 66.0)
+        script = " ".join(["Una frase completa."] * 60)
+        def generated(text, path, **kwargs):
+            subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i",
+                            f"sine=d={seconds}", str(path)], check=True)
+            step = (seconds - .6) / len(text.split())
+            rows = [{"text": w, "start": i * step + .1, "end": (i+1) * step + .1}
+                    for i, w in enumerate(text.split())]
+            path.with_name("WORD_BOUNDARIES.json").write_text(json.dumps(rows))
+            audio_generator.write_voice_profile(path, {"body": {"provider": "gemini", "voice": "Puck"}})
+            return seconds
 
-            # Caso 2: audio ligeramente corto (<61.1s) usa factor >= 0.96 sin ralentizar de más
-            short_mp3 = d / "SHORT.mp3"
-            subprocess.run(
-                ["ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", "54.0", "-b:a", "64k", str(short_mp3)],
-                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            )
-            with mock.patch.object(pipeline_autonomo, "generate_speech", return_value=54.0):
-                short_dur = asyncio.run(pipeline_autonomo.synthesize_voiceover("Guion corto.", short_mp3))
-            # 54.0 / 0.96 = 56.25s + apad hasta 61.5s (nunca 54/0.85 ralentizado)
-            self.assertGreaterEqual(short_dur, 61.1)
-            self.assertLessEqual(short_dur, 62.0)
+        with tempfile.TemporaryDirectory() as tmp, \
+             mock.patch.object(pipeline_autonomo, "generate_speech", side_effect=generated):
+            path = Path(tmp) / "voz.mp3"
+            for seconds, compact, minimum, maximum in [(66.8, False, 66.7, 66.9), (66.8, True, 63, 65),
+                                                       (59, True, 61.1, 62)]:
+                with self.subTest(seconds=seconds, compact=compact):
+                    duration = asyncio.run(pipeline_autonomo.synthesize_voiceover(script, path, compact=compact))
+                    self.assertTrue(minimum <= duration <= maximum)
+                    coverage = audio_generator.read_voice_profile(path)["coverage"]
+                    self.assertLessEqual(duration - coverage["last_voice_seconds"], 2)
+                    self.assertEqual(coverage["word_count"], len(script.split()))
 
     def test_generate_dynamic_news_script_condenses_overlong_output(self):
         import io
         long_text = " ".join([f"palabra{i}" for i in range(265)])
-        condensed_text = " ".join([f"palabra{i}" for i in range(228)])
-        responses = [
-            io.BytesIO(json.dumps({"candidates": [{"content": {"parts": [{"text": long_text}]}}]}).encode("utf-8")),
-            io.BytesIO(json.dumps({"candidates": [{"content": {"parts": [{"text": condensed_text}]}}]}).encode("utf-8")),
-        ]
+        condensed_text = " ".join(("La alerta en cabina se registró".split() * 38))
+        source_text = "El vuelo TG925 aterrizó tras recibir una alerta en cabina."
         with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "fake-key"}), \
-             mock.patch("urllib.request.urlopen", side_effect=responses) as m_open:
+             mock.patch.object(pipeline_autonomo, "_request_script_text",
+                               side_effect=[long_text, condensed_text, "RESPALDADO"]) as request:
             out = pipeline_autonomo.generate_dynamic_news_script(
-                {"title": "Prueba vuelo TG925", "source_name": "Aviation24", "summary": "Alerta en cabina."},
+                {"title": "Prueba vuelo TG925", "source_name": "Aviation24",
+                 "article_text": source_text, "receipt_quote": source_text, "fetched_ok": True},
                 "G1_AVIACION",
             )
-        self.assertEqual(m_open.call_count, 2)
+        self.assertEqual(request.call_count, 3)
+        self.assertIn(condensed_text, request.call_args.args[1])
         self.assertEqual(len(out.split()), 228)
 
 
@@ -2043,7 +2034,7 @@ class TestAutonomousResilienceAndSelfHealing(unittest.TestCase):
                     "beats": [],
                 }
 
-            async def fake_vo(script, out_p, voice=None, *, compact):
+            async def fake_vo(script, out_p, voice=None, *, compact, require_puck):
                 self.assertFalse(compact)
                 out_p.write_bytes(b"mp3")
                 return 61.5
@@ -2066,11 +2057,18 @@ class TestAutonomousResilienceAndSelfHealing(unittest.TestCase):
             (d / "PORTADA_TIKTOK_916.jpg").write_bytes(b"jpg")
             (d / "NOTICIERO_FINAL_62S.mp4").write_bytes(b"x" * 1_200_000)
             hashes = {"sha256_master": digest(d / MASTER), "sha256_portada": digest(d / "PORTADA_TIKTOK_916.jpg")}
+            news_meta = {"beats": [{"shot_id": "SH01"}]}
+            news_review = {**hashes, "modalidad": "noticia", "firma_editorial": "revision",
+                           "recomendacion": "conservar", "repeticiones": [], "portada_legible": True,
+                           "planos": [{"id": "SH01", "visible": True}]}
+            (d / "metadata.json").write_text(json.dumps(news_meta))
+            (d / "REVISION_VISUAL.json").write_text(json.dumps(news_review))
             (d / "QC_AUDIT_REPORT.json").write_text(
                 json.dumps({"verdict": "PASS", "score": 100, "errors": [], **hashes}),
                 encoding="utf-8",
             )
 
+            (d / "WHATSAPP_PENDIENTE").touch()
             receipt = {"success": True, "deliveryDir": str(d.resolve()), "messageId": "mp4-prueba",
                        "ack": 1, "portada_messageId": "imagen-prueba", "portada_ack": 1, **hashes}
 
@@ -2140,8 +2138,8 @@ class TestAutonomousResilienceAndSelfHealing(unittest.TestCase):
                 }))
                 self.assertEqual(whatsapp_monitor._reviewed_package_hashes(d) is not None, allowed)
             (d / "REVISION_LOCAL.json").unlink()
-            (d / "metadata.json").unlink()
-            (d / "REVISION_VISUAL.json").unlink()
+            (d / "metadata.json").write_text(json.dumps(news_meta))
+            (d / "REVISION_VISUAL.json").write_text(json.dumps(news_review))
             receipt_path = d / "WHATSAPP_RECIBO.json"
             for invalid in ("{", "null", json.dumps({**saved, "ack": True}),
                             json.dumps({k: saved[k] for k in ("sha256_master","messageId","ack")}),

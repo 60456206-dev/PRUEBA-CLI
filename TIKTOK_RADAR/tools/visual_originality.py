@@ -127,9 +127,15 @@ def load_history(root):
     directory.mkdir(exist_ok=True)
     archived = {}
     for path in directory.glob("*.json"):
-        entry = read_json(path)
-        if not entry.get("episode", "").startswith("."):
+        try:
+            entry = read_json(path)
+            if entry["episode"].startswith("."):
+                continue
+            if entry["sha256"] != path.stem or not isinstance(entry["shots"], list):
+                raise ValueError("identidad o planos inválidos")
             archived[path.stem] = entry
+        except (OSError, ValueError, AttributeError, KeyError, TypeError) as error:
+            raise ValueError(f"Huella visual ilegible en {path}: {error}") from error
     for video in sorted((root / "entregas").glob("*/" + MASTER)):
         if video.parent.name.startswith("."):
             continue
@@ -148,6 +154,7 @@ def load_history(root):
             else []
         )
         scenes = read_json(path / PLAN) if (path / PLAN).exists() else None
+        print(f"[ARCHIVO] Reconstruyendo la huella ausente de {path.name}.", flush=True)
         entry = record(video, meta, words, scenes)
         archive(root, entry)
         archived[sha] = entry
@@ -176,6 +183,13 @@ def check_strategies(scenes, history):
         meshes.add(geometry)
 
 
+class RepeatedShot(ValueError):
+    def __init__(self, index, reference):
+        self.index = index
+        self.reference = reference
+        super().__init__(f"Plano {index + 1}: composición visual demasiado próxima a {reference}")
+
+
 def check_pictures(entry, history):
     def features(s):
         a = (
@@ -186,7 +200,7 @@ def check_pictures(entry, history):
         a -= a.mean(axis=1, keepdims=True)
         return a / np.maximum(np.linalg.norm(a, axis=1, keepdims=True), 1)
 
-    previous = [(e["episode"], features(s)) for e in history for s in e["shots"]]
+    previous = [(f"{e['episode']} SH{n:02d}", features(s)) for e in history for n, s in enumerate(e["shots"], 1)]
     for i, shot in enumerate(entry["shots"]):
         images = features(shot)
         idx = np.rint(
@@ -195,9 +209,7 @@ def check_pictures(entry, history):
         for label, other in previous:
             similarity = (images[idx] @ other.T).max(axis=1)
             if (similarity > 0.985).sum() >= 3:
-                raise ValueError(
-                    f"Plano {i + 1}: composición visual demasiado próxima a {label}"
-                )
+                raise RepeatedShot(i, label)
         previous.append((f"plano {i + 1} de esta entrega", images))
 
 

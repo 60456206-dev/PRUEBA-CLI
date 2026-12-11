@@ -41,11 +41,11 @@ def identity(folder):
             "guion": hashlib.sha256(meta["script"].encode()).hexdigest()}
 
 
-def schedule(folder, error, send):
+def schedule(folder, error, send, *, pedido=None):
     path = folder / MARKER
     if (folder / MASTER).exists() or path.exists():
         return
-    save(path, {**identity(folder), "enviar": send, "intentos": 0,
+    save(path, {**identity(folder), "enviar": send, "pedido": pedido, "intentos": 0,
                 "desde": time.time() + DELAYS[0], "motivo": str(error)})
 
 

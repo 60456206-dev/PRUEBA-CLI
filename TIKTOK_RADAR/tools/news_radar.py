@@ -15,6 +15,7 @@ from html.parser import HTMLParser
 import json
 import re
 import sys
+import heapq
 import urllib.request
 from urllib.parse import urlsplit
 import xml.etree.ElementTree as ET
@@ -677,6 +678,13 @@ def _looks_like_boilerplate(text: str) -> bool:
     noise_markers = (
         "accept all cookies", "cookie policy", "subscribe to our newsletter",
         "sign up for our", "all rights reserved", "privacy policy",
+        "subscribe now", "subscribers only", "subscribe to continue", "subscribe to read",
+        "subscription to continue", "subscription to read", "subscriber-only",
+        "log in to read", "sign in to continue", "register to continue",
+        "suscríbete", "suscribete", "suscríbase", "hazte suscriptor", "solo para suscriptores",
+        "exclusivo para suscriptores", "inicia sesión para", "regístrate para",
+        "activa tu suscripción", "contrata una suscripción", "continuar leyendo",
+        "seguir leyendo", "desbloquea el acceso", "unlimited access", "unlock this article",
         "terms of service", "política de privacidad", "aceptar cookies",
     )
     return any(m in low for m in noise_markers)
@@ -692,7 +700,7 @@ def extract_article_text_from_html(html_str: str, max_chars: int = 4000) -> str:
         parser.close()
     except Exception:
         pass
-    chosen = parser.article_paragraphs if sum(len(p) for p in parser.article_paragraphs) >= 160 else parser.body_paragraphs
+    chosen = parser.article_paragraphs or parser.body_paragraphs
     joined = " ".join(chosen)
     joined = re.sub(r"\s+", " ", joined).strip()
     if len(joined) <= max_chars:
@@ -821,6 +829,8 @@ def fetch_full_article_context(
     """
     article_text = ""
     fetched_ok = False
+    downloaded = False
+    rejection = "El enlace no identifica un artículo"
     clean_url = (url or "").strip()
     if is_article_link(clean_url):
         headers = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36"}
@@ -837,22 +847,34 @@ def fetch_full_article_context(
                     charset = m_cs.group(1)
                 html_str = raw_bytes.decode(charset, errors="replace")
             extracted = extract_article_text_from_html(html_str, max_chars=4000)
-            if len(extracted) >= 80:
+            downloaded = True
+            terms = title_tokens(title) - {"del", "sus", "that", "this", "after", "new", "news",
+                                           "says", "how", "what", "why", "son", "cómo", "qué"}
+            matches = terms & title_tokens(extracted)
+            if len(extracted) < 80:
+                rejection = "Sin cuerpo editorial suficiente después de filtrar avisos"
+            elif title and (not terms or len(matches) < min(2, len(terms))):
+                rejection = "El cuerpo descargado no corresponde al titular"
+            else:
                 article_text = extracted
                 fetched_ok = True
+                rejection = ""
         except Exception as e:
+            rejection = f"Falló la descarga del artículo ({type(e).__name__})"
             print(f"[RADAR-FULLTEXT] Aviso leyendo artículo ({clean_url[:60]}): {e}", flush=True)
 
     if not article_text:
         article_text = re.sub(r"\s+", " ", (fallback_summary or title or "")).strip()
 
-    facts = extract_verified_receipt_facts(article_text, title=title, source=source)
+    facts = extract_verified_receipt_facts(article_text, title="" if fetched_ok else title, source=source)
     return {
         "article_text": article_text,
         "receipt_quote": facts["receipt_quote"],
         "highlight_phrase": facts["highlight_phrase"],
         "numbers": facts["numbers"],
         "technical_cause": facts["technical_cause"],
+        "downloaded": downloaded,
+        "rejection_reason": rejection,
         "fetched_ok": fetched_ok,
     }
 
@@ -885,6 +907,8 @@ def enrich_news_item(item: Dict[str, Any], fetch_remote: bool = True) -> Dict[st
     enriched["extracted_numbers"] = ctx["numbers"]
     enriched["technical_cause"] = ctx["technical_cause"]
     enriched["fetched_ok"] = ctx["fetched_ok"]
+    enriched["article_rejection"] = ctx.get("rejection_reason", "")
+    enriched["article_downloaded"] = ctx.get("downloaded", ctx["fetched_ok"])
     return enriched
 
 
@@ -958,7 +982,7 @@ Responde ÚNICAMENTE con un JSON con los índices ordenados y el motivo breve:
     return candidates
 
 
-def get_top_news_by_genre(genre_key: str, limit: int = 5) -> List[Dict[str, Any]]:
+def get_top_news_by_genre(genre_key: str, limit: Optional[int] = 5, *, all_news=None) -> List[Dict[str, Any]]:
     """
     Obtiene las mejores N noticias para un género específico, aplicando:
     1. En G1: Incidentes de vuelo reales siempre por encima de notas administrativas/comerciales.
@@ -966,7 +990,8 @@ def get_top_news_by_genre(genre_key: str, limit: int = 5) -> List[Dict[str, Any]
     3. Deduplicación para que los N vídeos sean sobre temas distintos.
     4. Ajuste acotado por impacto humano con Gemini.
     """
-    all_news = scan_all_sources()
+    if all_news is None:
+        all_news = scan_all_sources()
     genre_items = [item for item in all_news if item["genre"] == genre_key]
     is_g1 = genre_key == "G1_AVIACION_CATASTROFES"
 
@@ -979,6 +1004,10 @@ def get_top_news_by_genre(genre_key: str, limit: int = 5) -> List[Dict[str, Any]
         ),
         reverse=True
     )
+
+    if limit is None:
+        # El selector verificará primero las URL alternativas del mismo suceso.
+        return rerank_by_human_impact_gemini(genre_items, genre_key=genre_key)
 
     # Deduplicación inteligente: asegurar que cada puesto sea una noticia diferente
     unique_items: List[Dict[str, Any]] = []
@@ -998,21 +1027,28 @@ def get_top_news_by_genre(genre_key: str, limit: int = 5) -> List[Dict[str, Any]
     return unique_items[:limit]
 
 
-def get_daily_4_genres() -> Dict[str, Dict[str, Any]]:
-    """
-    Selecciona la primera noticia disponible en cada género con candidatos RSS reales.
-    """
-    genre_names = {
-        "G1_AVIACION_CATASTROFES": "✈️ AVIACIÓN INTERNACIONAL",
-        "G2_CIBERATAQUES_HACKERS": "💻 CIBERATAQUES & AMENAZAS",
-        "G3_IA_ROBOTICA": "🤖 INTELIGENCIA ARTIFICIAL & TECH",
-        "G4_ESPACIO_CIENCIA": "🚀 ESPACIO & CIENCIA EXTREMA",
-    }
+NEWS_GENRES = {
+    "G1_AVIACION_CATASTROFES": "✈️ AVIACIÓN INTERNACIONAL",
+    "G2_CIBERATAQUES_HACKERS": "💻 CIBERATAQUES & AMENAZAS",
+    "G3_IA_ROBOTICA": "🤖 INTELIGENCIA ARTIFICIAL & TECH",
+    "G4_ESPACIO_CIENCIA": "🚀 ESPACIO & CIENCIA EXTREMA",
+}
 
+
+def ranked_news_candidates(genres):
+    """Merge genre rankings from one RSS snapshot, retaining aviation incident priority."""
+    snapshot = scan_all_sources()
+    rankings = [get_top_news_by_genre(genre, limit=None, all_news=snapshot) for genre in genres]
+    return heapq.merge(*rankings, key=lambda item: (item["score"], item.get("timestamp", 0)), reverse=True)
+
+
+def get_daily_4_genres() -> Dict[str, Dict[str, Any]]:
+    """Selecciona una noticia por género de un único barrido RSS."""
+    snapshot = scan_all_sources()
     selected: Dict[str, Dict[str, Any]] = {}
 
-    for g, label in genre_names.items():
-        top_list = get_top_news_by_genre(g, limit=1)
+    for g, label in NEWS_GENRES.items():
+        top_list = get_top_news_by_genre(g, limit=1, all_news=snapshot)
         if top_list:
             chosen = top_list[0]
             chosen["genre_label"] = label

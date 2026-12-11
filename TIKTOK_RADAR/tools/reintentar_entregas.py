@@ -1,6 +1,7 @@
 """Retoma los documentos de WhatsApp pendientes sin producir ni reenviar otros vídeos."""
 from datetime import datetime, timezone
 from pathlib import Path
+import json
 import subprocess
 import sys
 from reintento_diseno import MARKER, due
@@ -17,7 +18,8 @@ def complete_retried_delivery(folder):
     if not current or Path(current).resolve() != folder.resolve():
         return
     failed_delivery = (status.get("state") == "failed" and
-                       status.get("last_error") == f"RuntimeError: El MP4 queda pendiente de envío en {folder.name}")
+                       status.get("last_error") in (f"RuntimeError: El MP4 queda pendiente de envío en {folder.name}",
+                                                    f"El MP4 queda pendiente de envío en {folder.name}"))
     interrupted_delivery = (status.get("state") == "running" and
                             str(status.get("phase", "")).startswith("Enviando paquete final"))
     if failed_delivery or interrupted_delivery:
@@ -57,7 +59,7 @@ def main():
         return 0
     for marker in sorted((ROOT / "entregas").glob("*/" + MARKER)):
         try:
-            if not marker.is_symlink() and not marker.parent.is_symlink() and due(marker.parent):
+            if not marker.is_symlink() and not marker.parent.is_symlink() and not json.loads(marker.read_text()).get("pedido") and due(marker.parent):
                 worker = Path(__file__).with_name("ejecutar_todo.py")
                 result = subprocess.run([sys.executable, str(worker), "--retomar-diseno", "--dir", str(marker.parent)])
                 failures |= result.returncode != 0

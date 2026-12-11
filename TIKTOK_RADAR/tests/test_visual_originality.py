@@ -27,7 +27,7 @@ class OriginalityTests(unittest.TestCase):
                 record.assert_not_called()
                 final = draft.parent.with_name("emisora")
                 draft.parent.rename(final)
-                entry = {"sha256": sha, "episode": final.name}
+                entry = {"sha256": sha, "episode": final.name, "shots": []}
                 record.return_value = entry
                 self.assertEqual(visual.load_history(root), [entry])
                 self.assertEqual(visual.read_json(root / "historial_visual" / (sha + ".json")), entry)
@@ -164,7 +164,7 @@ class OriginalityTests(unittest.TestCase):
                 ],
             }
 
-            async def fresh_voice(script, path, *, compact):
+            async def fresh_voice(script, path, *, compact, require_puck):
                 path.write_bytes(b"new recording")
                 visual.save_json(
                     path.parent / "WORD_BOUNDARIES.json",

@@ -56,7 +56,7 @@ function seriesReviewApproved(meta, review, deliveryDir) {
     if (!meta.shots.every((shot, i) => shot.id === meta.beats[i].shot_id && shot.location?.trim() &&
         (shot.reactionAt == null || review.planos?.[i]?.reaccion_posterior === true))) return false;
   }
-  if (review.firma_editorial) {
+  if (meta.serie && review.firma_editorial) {
     const local = JSON.parse(fs.readFileSync(path.join(deliveryDir, 'REVISION_LOCAL.json'), 'utf8'));
     if (local.estado !== 'conservar' || local.sha256_master !== review.sha256_master) return false;
   }
@@ -82,13 +82,11 @@ function readApprovedDelivery(deliveryDir) {
     const metadata = path.join(deliveryDir, 'metadata.json');
     const meta = fs.existsSync(metadata) ? JSON.parse(fs.readFileSync(metadata, 'utf8')) : {};
     const visualPath = path.join(deliveryDir, 'REVISION_VISUAL.json');
-    let report = qc;
-    if (meta.serie) {
-      report = JSON.parse(fs.readFileSync(visualPath, 'utf8'));
-      if (!seriesReviewApproved(meta, report, deliveryDir)) return null;
-    } else if (fs.existsSync(visualPath) || fs.existsSync(path.join(deliveryDir, 'REVISION_LOCAL.json'))) {
-      return null;
-    }
+    const report = JSON.parse(fs.readFileSync(visualPath, 'utf8'));
+    if (!meta.serie && (report.modalidad !== 'noticia' || !report.firma_editorial)) return null;
+    if (meta.serie && (report.modalidad ?? 'serie') !== 'serie') return null;
+    const timeline = (!meta.serie && meta.beat_timeline) || meta.beats;
+    if (!seriesReviewApproved({...meta, beats: timeline}, report, deliveryDir)) return null;
     // Conservar los mismos bytes hasta el envío, aunque otro proceso sustituya el archivo.
     const cover = fs.readFileSync(path.join(deliveryDir, 'PORTADA_TIKTOK_916.jpg'));
     const coverHash = createHash('sha256').update(cover).digest('hex');
@@ -325,59 +323,22 @@ function authorizeMessage({ msg, senderWid, ownerWid, botWid, botLid = null, bod
     return { allowed: true, isSelfChat: true, bindOwner: false, reason: 'self_chat' };
   }
 
-  const trimmed = String(body || '').trim();
-  const pinMatch = /^!(vincular|admin)(?:\s+(\S+))?/i.exec(trimmed);
+  const bindCommand = /^!(?:vincular|admin)(?:\s+(\S+))?$/i.exec(String(body).trim());
   const configuredPin = (env.WA_ADMIN_PIN || '').trim();
-  const configuredOwnerPhone = normalizePhone(env.WHATSAPP_OWNER_PHONE || '');
-  const senderPhone = normalizePhone(senderWid);
+  const configuredPhone = normalizePhone(env.WHATSAPP_OWNER_PHONE);
+  const decision = (allowed, bindOwner, reason) => ({allowed, isSelfChat: false, bindOwner, reason});
+  if (senderWid === ownerWid) return decision(true, false, 'owner_match');
 
-  if (pinMatch) {
-    const providedPin = (pinMatch[2] || '').trim();
-    if (configuredPin) {
-      if (providedPin && providedPin === configuredPin) {
-        return { allowed: true, isSelfChat: false, bindOwner: true, reason: 'pin_bind' };
-      }
-      return { allowed: false, isSelfChat: false, bindOwner: false, reason: 'invalid_pin' };
-    }
-    // Sin WA_ADMIN_PIN configurado: solo permitir si aún no hay dueño válido o si ya es el dueño
-    const ownerIsSelfBot = Boolean(ownerWid && botWid && normalizePhone(ownerWid) === normalizePhone(botWid));
-    if (!ownerWid || ownerIsSelfBot) {
-      if (configuredOwnerPhone && senderPhone !== configuredOwnerPhone) {
-        return { allowed: false, isSelfChat: false, bindOwner: false, reason: 'owner_phone_mismatch' };
-      }
-      return { allowed: true, isSelfChat: false, bindOwner: true, reason: 'initial_bind' };
-    }
-    const alreadyOwner =
-      senderWid === ownerWid ||
-      (Boolean(normalizePhone(ownerWid)) && senderPhone === normalizePhone(ownerWid));
-    return alreadyOwner
-      ? { allowed: true, isSelfChat: false, bindOwner: false, reason: 'owner_match' }
-      : { allowed: false, isSelfChat: false, bindOwner: false, reason: 'owner_already_bound' };
+  // Un LID identifica una cuenta y no acredita un número de teléfono.
+  if (configuredPhone && (!senderWid.endsWith('@c.us') || normalizePhone(senderWid) !== configuredPhone)) {
+    return decision(false, false, 'owner_phone_mismatch');
   }
-
-  if (configuredOwnerPhone) {
-    const matchesConfigured = Boolean(senderPhone && senderPhone === configuredOwnerPhone);
-    if (!matchesConfigured && senderWid !== ownerWid) {
-      return { allowed: false, isSelfChat: false, bindOwner: false, reason: 'unauthorized_sender' };
-    }
-    if (matchesConfigured && (!ownerWid || ownerWid !== senderWid)) {
-      return { allowed: true, isSelfChat: false, bindOwner: true, reason: 'configured_owner_bind' };
-    }
-    return { allowed: true, isSelfChat: false, bindOwner: false, reason: 'configured_owner_match' };
+  if (configuredPin) {
+    if (!bindCommand || bindCommand[1] !== configuredPin) return decision(false, false, 'invalid_pin');
+    return decision(true, true, 'pin_bind');
   }
-
-  const ownerIsSelfBot = Boolean(ownerWid && botWid && normalizePhone(ownerWid) === normalizePhone(botWid));
-  if (!ownerWid || ownerIsSelfBot) {
-    return { allowed: true, isSelfChat: false, bindOwner: true, reason: 'first_owner_bind' };
-  }
-
-  const ownerPhone = normalizePhone(ownerWid);
-  const matchesOwner = senderWid === ownerWid || (Boolean(ownerPhone) && senderPhone === ownerPhone);
-  if (!matchesOwner) {
-    return { allowed: false, isSelfChat: false, bindOwner: false, reason: 'unauthorized_sender' };
-  }
-
-  return { allowed: true, isSelfChat: false, bindOwner: false, reason: 'owner_match' };
+  if (configuredPhone) return decision(true, true, 'configured_owner_bind');
+  return decision(false, false, 'unauthorized_sender');
 }
 
 /**
@@ -804,7 +765,62 @@ function buildAgyWhatsAppPrompt(cleanBody, historyContext = '') {
   );
 }
 
+async function recoverUnread(chat, processMessage) {
+  const count = chat.unreadCount;
+  if (!(count > 0) || chat.isGroup || !chat.isUser) return;
+  const frontier = serializedMessageId(chat.lastMessage?.id);
+  let limit = count;
+  let previousSize = -1;
+  let messages;
+  while (true) {
+    const fetched = await chat.fetchMessages({limit});
+    const end = frontier ? fetched.findIndex(msg => serializedMessageId(msg.id) === frontier) : fetched.length - 1;
+    messages = fetched.slice(0, end + 1).filter(msg => !msg.fromMe);
+    if (messages.length >= count) break;
+    if (fetched.length < limit || fetched.length === previousSize) {
+      throw new Error('No se recuperó la frontera de mensajes pendientes del chat.');
+    }
+    previousSize = fetched.length;
+    limit *= 2;
+  }
+  for (const msg of messages.slice(-count)) await processMessage(msg);
+  // sendSeen marca todo el chat. Un mensaje recibido durante el lote debe seguir pendiente.
+  const [latest] = await chat.fetchMessages({limit: 1, fromMe: false});
+  if (latest && serializedMessageId(latest.id) === serializedMessageId(messages.at(-1).id)) {
+    await chat.sendSeen();
+  }
+}
+
+function getFailureReport(statusFile, logFile) {
+  const status = readReceipt(statusFile);
+  let log = '';
+  let logDate = '';
+  try {
+    log = fs.readFileSync(logFile, 'utf8').trim().split('\n').filter(Boolean).at(-1) || '';
+    logDate = fs.statSync(logFile).mtime.toISOString();
+  } catch {}
+  const states = {running: 'Turno en curso', completed: 'Turno completado', deferred: 'Diseño en espera de reintento', cancelled: 'Cancelado por el usuario',
+    blocked_qc: 'Bloqueado por calidad', failed: 'Fallo de producción'};
+  const lines = ['*Último estado de producción registrado*'];
+  if (states[status?.state]) {
+    const date = status.updated_at || (status.state === 'completed' ? status.completed_at : status.failed_at) || status.started_at;
+    lines.push(states[status.state] + ' · ' + (date || 'fecha desconocida'));
+    if (status.delivery_dir) lines.push('Entrega · ' + path.basename(status.delivery_dir));
+    if (status.phase) lines.push(status.phase);
+    if (status.last_error && ['blocked_qc', 'failed', 'cancelled'].includes(status.state)) lines.push(status.last_error);
+    if (status.maintenance_warning) lines.push('Mantenimiento · ' + status.maintenance_warning);
+    lines.push('Fuentes · estado del turno' + (log ? ' y registro de producción' : ''));
+  } else {
+    lines.push('Estado desconocido');
+    if (log) lines.push('Última línea del registro (' + logDate + ') · ' + log.slice(-200));
+    else lines.push('Sin datos legibles del turno ni del registro.');
+  }
+  return lines.join('\n');
+}
+
 module.exports = {
+  recoverUnread,
+  getFailureReport,
   deliveryReference,
   findSentDocument,
   findSentCover,

@@ -65,4 +65,4 @@ class ReintentoLocucionTests(unittest.TestCase):
             self.assertAlmostEqual(duration, audio.probe_duration(target))
             self.assertGreater(duration, 0)
             self.assertEqual(json.loads((root / "WORD_BOUNDARIES.json").read_text())[0]["text"], "Nueva.")
-            self.assertEqual({p.name for p in root.iterdir()}, {"voz.mp3", "WORD_BOUNDARIES.json"})
+            self.assertEqual({p.name for p in root.iterdir()}, {"voz.mp3", "WORD_BOUNDARIES.json", audio.VOICE_PROFILE})

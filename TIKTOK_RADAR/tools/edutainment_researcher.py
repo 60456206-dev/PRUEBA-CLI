@@ -24,8 +24,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
 
-from news_radar import extract_verified_receipt_facts, title_tokens
-from scholar_researcher import fetch_scholar_dossier
+from news_radar import extract_verified_receipt_facts, is_article_link, title_tokens
+from scholar_researcher import ScriptReviewError, build_english_scholar_query, fetch_scholar_dossier
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_HISTORY_PATH = ROOT_DIR / "historial_temas_educativos.json"
@@ -589,7 +589,7 @@ def fetch_wikipedia_verified_extract(
     encoded_title = urllib.parse.quote(article_title.replace(" ", "_"))
     api_url = (
         f"https://{lang}.wikipedia.org/w/api.php?"
-        f"action=query&prop=extracts&explaintext=1&exchars={max_chars}&redirects=1&format=json&titles={encoded_title}"
+        f"action=query&prop=extracts%7Cinfo&inprop=url&explaintext=1&exchars={max_chars}&redirects=1&format=json&titles={encoded_title}"
     )
     headers = {
         "User-Agent": "TikTokRadarEdutainmentVerifier/2.0 (Educational Fact-Checking; Python/urllib)"
@@ -603,9 +603,9 @@ def fetch_wikipedia_verified_extract(
             if str(page_id) == "-1" or not isinstance(page_obj, dict):
                 continue
             extract = re.sub(r"\s+", " ", str(page_obj.get("extract") or "")).strip()
-            canon_title = str(page_obj.get("title") or article_title).strip()
-            if len(extract) >= 120:
-                wiki_url = f"https://{lang}.wikipedia.org/wiki/{urllib.parse.quote(canon_title.replace(' ', '_'))}"
+            canon_title = str(page_obj.get("title") or "").strip()
+            if len(extract) >= 120 and canon_title:
+                wiki_url = page_obj.get("fullurl") or f"https://{lang}.wikipedia.org/wiki/{urllib.parse.quote(canon_title.replace(' ', '_'))}"
                 return {
                     "ok": True,
                     "extract": extract[:max_chars],
@@ -688,39 +688,41 @@ def _build_verified_edutainment_item(
     fallback_facts = str(seed.get("verified_fallback_facts") or "").strip()
     clean_notes = " ".join((editorial_notes or str(seed.get("editorial_notes") or "")).split()).strip()
 
-    wiki_chunks: List[str] = []
+    require_evidence = seed.get("require_evidence", False)
+    passages = []
     canonical_url = str(seed.get("link") or "")
-    fetched_ok = False
+    topic_terms = title_tokens(build_english_scholar_query(seed["title"])) | title_tokens(seed["title"])
+    topic_terms -= {"qué", "cómo", "pasa", "pasaría", "puede", "pueden", "cuando", "cuándo",
+                    "ocurre", "sucede", "explica", "funciona", "tiene", "sirve", "realmente", "del"}
+
+    def add_passage(text, url, provider, heading=""):
+        if not is_article_link(url) or not text or not provider:
+            return False
+        if require_evidence and not (topic_terms & title_tokens(heading + " " + text)):
+            return False
+        passages.append({"text": text, "url": url, "provider": provider})
+        return True
 
     if fetch_remote:
-        if seed.get("wiki_es"):
-            res_es = fetch_wikipedia_verified_extract(str(seed["wiki_es"]), lang="es")
-            if res_es["ok"]:
-                wiki_chunks.append(res_es["extract"])
-                canonical_url = res_es["url"]
-                fetched_ok = True
-        if not wiki_chunks and seed.get("wiki_en"):
-            res_en = fetch_wikipedia_verified_extract(str(seed["wiki_en"]), lang="en")
-            if res_en["ok"]:
-                wiki_chunks.append(res_en["extract"])
-                canonical_url = canonical_url or res_en["url"]
-                fetched_ok = True
+        for lang in ("es", "en"):
+            if seed.get("wiki_" + lang):
+                result = fetch_wikipedia_verified_extract(str(seed["wiki_" + lang]), lang=lang)
+                if result["ok"] and add_passage(result["extract"], result["url"], "Wikipedia " + lang,
+                                                 result.get("canonical_title", "")):
+                    canonical_url = result["url"]
+                    break
         if clean_notes and dossier is None:
             sup_q = search_wikipedia_for_query(f"{seed.get('title', '')} {clean_notes[:120]}", lang="es")
             if sup_q and sup_q != seed.get("wiki_es"):
-                sup_res = fetch_wikipedia_verified_extract(sup_q, lang="es", max_chars=1600)
-                if sup_res["ok"]:
-                    wiki_chunks.append(sup_res["extract"])
-                    fetched_ok = True
+                result = fetch_wikipedia_verified_extract(sup_q, lang="es", max_chars=1600)
+                if result["ok"]:
+                    add_passage(result["extract"], result["url"], "Wikipedia es", result.get("canonical_title", ""))
 
-    if fallback_facts:
-        combined_text = f"{fallback_facts} {' '.join(wiki_chunks)}".strip()
-    else:
-        combined_text = " ".join(wiki_chunks).strip()
-
-    if not canonical_url:
-        wiki_slug = str(seed.get("wiki_es") or seed.get("wiki_en") or "Ciencia")
-        canonical_url = f"https://es.wikipedia.org/wiki/{urllib.parse.quote(wiki_slug.replace(' ', '_'))}"
+    fetched_ok = bool(passages)
+    combined_text = " ".join([fallback_facts, *(p["text"] for p in passages)]).strip()
+    if not canonical_url and not require_evidence and seed.get("wiki_es"):
+        wiki_slug = str(seed["wiki_es"]).replace(" ", "_")
+        canonical_url = f"https://es.wikipedia.org/wiki/{urllib.parse.quote(wiki_slug)}"
 
     authority = str(seed.get("authority") or p_meta["badge_prefix"])
     title = str(seed.get("title") or "¿Qué ocurre realmente detrás de este fenómeno extremo?")
@@ -744,7 +746,18 @@ def _build_verified_edutainment_item(
         if acad_ctx:
             combined_text = f"{combined_text}\n\n{acad_ctx}".strip()
 
-    facts = extract_verified_receipt_facts(combined_text or title, title=title, source=authority)
+    if require_evidence:
+        for paper in scholar_dossier.get("papers") or []:
+            if len(str(paper.get("abstract") or "").strip()) >= 30:
+                add_passage(paper["abstract"], paper.get("url") or "", paper.get("provider"), paper.get("title", ""))
+        if not passages:
+            raise ScriptReviewError(f"Sin evidencia con enlace y pasaje pertinente para el tema manual «{title}».")
+        canonical_url = passages[0]["url"]
+        authority = passages[0]["provider"]
+        combined_text = " ".join(row["text"] for row in passages)
+        fetched_ok = True
+
+    facts = extract_verified_receipt_facts(combined_text or title, title="" if require_evidence else title, source=authority)
 
     # Extraer unidades científicas extra frecuentes en Edutainment (°C, atm, bares, decibelios, G, metros, años, días, %)
     sci_nums = re.findall(
@@ -764,6 +777,8 @@ def _build_verified_edutainment_item(
 
     world_kind = str(seed.get("world_kind") or p_meta["world_kind"])
     brick_plaque = str(scholar_dossier.get("brick_plaque") or authority.split("·")[0].strip().upper()[:22])
+    if require_evidence:
+        brick_plaque = authority
     use_reviewed_script = bool(seed.get("reviewed_script") and not clean_notes)
     if use_reviewed_script:
         brick_plaque = seed.get("reviewed_authority") or authority
@@ -772,6 +787,7 @@ def _build_verified_edutainment_item(
         "content_mode": "edutainment_3d_npc",
         "visual_style": "blocky_scholar_cinema",
         "topic_id": t_id,
+        **({"evidence_passages": passages} if require_evidence else {}),
         "reviewed_script": seed.get("reviewed_script", "") if use_reviewed_script else "",
         "reviewed_sources": seed.get("reviewed_sources", []) if use_reviewed_script else [],
         "editorial_notes": clean_notes,
@@ -835,9 +851,12 @@ def research_manual_curiosity(
 
     if best_seed and best_overlap >= 0.55:
         merged_seed = dict(best_seed)
-        merged_seed["title"] = clean_topic if clean_topic.endswith("?") or len(clean_topic) >= 24 else best_seed["title"]
+        merged_seed["title"] = clean_topic
         if merged_seed["title"] != best_seed["title"] or editorial_notes:
             merged_seed.pop("reviewed_script", None)
+        if not merged_seed.get("reviewed_script"):
+            merged_seed["require_evidence"] = True
+            merged_seed.pop("verified_fallback_facts", None)
         merged_seed["topic_id"] = f"manual_{slugify_topic(clean_topic)}"
         if pillar_hint:
             merged_seed["pillar"] = infer_pillar_for_topic(clean_topic, pillar_hint)
@@ -870,10 +889,7 @@ def research_manual_curiosity(
         "wiki_en": wiki_en_title or "",
         "authority": authority_label[:44],
         "world_kind": p_meta["world_kind"],
-        "verified_fallback_facts": (
-            f"Investigación educativa verificada sobre: {formatted_title}. "
-            f"Se explica desde primeros principios físicos, biológicos o históricos comprobables."
-        ),
+        "require_evidence": True,
     }
     return _build_verified_edutainment_item(
         dynamic_seed,

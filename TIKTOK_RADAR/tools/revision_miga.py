@@ -22,6 +22,14 @@ except Exception:
     pass
 
 
+def cover_crop_box(size):
+    width, height = size
+    crop_width = min(width, height * 3 // 4)
+    crop_height = min(height, width * 4 // 3)
+    left, top = (width - crop_width) // 2, (height - crop_height) // 2
+    return left, top, left + crop_width, top + crop_height
+
+
 def contact_sheet(folder, beats, scenes=None, total_frames=None):
     tile_w, tile_h = 160, 284
     sheet = Image.new("RGB", (tile_w*9, ((len(beats)+2)//3)*(tile_h+20)), "#21252b")
@@ -117,13 +125,19 @@ def disputed_references(folder, references, master_sha, correction=None):
 
 
 def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None):
-    beats = meta["beats"]
+    series = bool(meta.get("serie"))
+    beats = (meta.get("beat_timeline") if not series else None) or meta.get("beats")
+    if not beats or not all(b.get("text") and b.get("shot_id") and "start_sec" in b and "end_sec" in b for b in beats):
+        raise ValueError("La revisión visual requiere las frases y los cortes del montaje.")
     expected = [b["shot_id"] for b in beats]
     plan_path = folder/PLAN
-    scenes = read_json(plan_path)
+    scenes = read_json(plan_path) if series or plan_path.is_file() else []
     locations = [s.get("location", "") for s in scenes]
-    local = inspect_master(folder, scenes, beats)
-    save_json(folder/"REVISION_LOCAL.json",local)
+    if series:
+        local = inspect_master(folder, scenes, beats)
+        save_json(folder/"REVISION_LOCAL.json",local)
+    else:
+        local = {"sha256_master": digest(folder / MASTER), "estado": "conservar"}
     audit_path = folder/"REVISION_VISUAL.json"
     karlo = meta.get("presenter") == "Karlo" and bool(meta.get("serie"))
     if karlo and (not (meta.get("setting") or "").strip() or len(locations) != len(beats)
@@ -160,15 +174,15 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
                      and isinstance(review.get("observacion_escenario"), str)
                      and bool(review["observacion_escenario"].strip())))
                 and all(isinstance(r.get("reaccion_posterior"), bool) for r in rows if r["id"] in reactions))
-    references = setting_references(Path(__file__).resolve().parents[1]/"entregas", history, local["sha256_master"]) if meta.get("setting") else {}
+    references = setting_references(Path(__file__).resolve().parents[1]/"entregas", history, local["sha256_master"])
     expanded = disputed_references(folder, references, local["sha256_master"], meta.get("observaciones_visuales"))
     cover_bytes = (folder / "PORTADA_TIKTOK_916.jpg").read_bytes()
     cover_hash = hashlib.sha256(cover_bytes).hexdigest()
-    signature_parts = [local["sha256_master"], digest(plan_path),
+    signature_parts = [local["sha256_master"], digest(plan_path) if plan_path.is_file() else None, meta.get("title"),
         cover_hash, [(b["shot_id"],b["text"],b["start_sec"],b["end_sec"]) for b in beats],
         [(s["id"],s.get("action","")) for s in meta.get("shots",[])],
         meta.get("setting",""), locations, [(place,digest(path)) for place,path in references.items()],
-        karlo, "miga-editorial-8", [(place,digest(path)) for place,path in expanded.items()]]
+        series, karlo, "editorial-9-recorte", [(place,digest(path)) for place,path in expanded.items()]]
     if comparison_stills:
         signature_parts.append([(p.name, digest(p)) for p in comparison_stills])
     if origin_sheet is not None:
@@ -208,8 +222,7 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
               "qué cambia, qué lo provoca y cuál es el resultado. Comprueba que los subtítulos, el brillo del vidrio, "
               "las sombras, los movimientos secundarios y la cámara dejan ver la acción principal. "
               "Evalúa que el objeto principal sea "
-              "reconocible, la imagen explique su frase, el personaje de bloques y su pasador turquesa "
-              "aparezcan en la apertura, el vestuario cuadre con el episodio y no haya planos repetidos. "
+              "reconocible, la imagen explique su frase y no haya planos repetidos. "
               "Compara la frase y la acción prevista con lo que se distingue dentro del encuadre. "
               "Marca visible=false si falta la parte que explica la acción (por ejemplo, la punta que "
               "indica la dirección de una flecha de fuerza), o si los objetos salen antes de que pueda "
@@ -221,6 +234,11 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
               +json.dumps([{"id":b["shot_id"], "frase":b["text"], "accion":actions.get(b["shot_id"], "")}
                            for b in beats],ensure_ascii=False))
     parts = [{"text":prompt}]
+    parts.append({"text": f"Titular editorial: {meta.get('title', '')}. Comprueba que la portada corresponde "
+                  "al titular, el texto completo es legible en las dos vistas y deja visible la acción principal. "
+                  "Si alguna vista falla, indica portada_legible=false y explica el ajuste en motivo."})
+    if series:
+        parts.append({"text": "Comprueba el personaje de bloques, su pasador turquesa y el vestuario de la apertura."})
     if karlo:
         parts.append({"text":"Devuelve apertura_con_accion (booleano). Karlo se presenta con el fenómeno "
                       "ya en cuadro y la primera acción del tema ocurre en ese mismo plano. Un saludo aislado falla. "
@@ -249,8 +267,11 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
         for y in range(0,sheet.height,608):
             append_image(sheet.crop((0,y,sheet.width,min(y+608,sheet.height))))
     with Image.open(io.BytesIO(cover_bytes)) as cover:
+        crop = cover.crop(cover_crop_box(cover.size))
         cover.thumbnail((810,1440))
         append_image(cover)
+        crop.thumbnail((810,1080))
+        append_image(crop)
     if origin_sheet is not None:
         parts.append({"text":"Estos fotogramas proceden del máster de origen del mismo guion. Contrasta "
                       "las acciones y el recorrido por el lugar con las muestras de la revisión actual. "
@@ -297,7 +318,7 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
         row["reaccion_posterior"] = boolean
         parts.append({"text":"En los planos que no tienen gesto de reacción previsto, indica reaccion_posterior=true."})
     fields = {"planos":{"type":"ARRAY","items":{"type":"OBJECT","properties":row,"required":list(row)}},
-              "portada_legible":boolean, "repeticiones":{"type":"ARRAY","items":string},
+              "portada_legible":boolean, "motivo":string, "repeticiones":{"type":"ARRAY","items":string},
               "recomendacion":{"type":"STRING","enum":["conservar","ajustar"]}}
     if karlo:
         pair = {k:string for k in ("plano_actual","referencia","indicio_actual","indicio_archivo")}
@@ -329,6 +350,7 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
                 review["referencias_ampliadas"] = list(expanded)
             if not approved(review):
                 review["recomendacion"]="ajustar"
+            review["modalidad"]="serie" if series else "noticia"
             review["modelo"]=model
             review["sha256_master"]=local["sha256_master"]
             review["sha256_portada"]=cover_hash
