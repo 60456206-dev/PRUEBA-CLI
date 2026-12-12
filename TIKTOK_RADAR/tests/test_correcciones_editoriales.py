@@ -131,6 +131,13 @@ class TestEditorial(unittest.TestCase):
             with self.subTest(html=html):
                 self.assertEqual(radar.extract_article_text_from_html(html), self.article)
 
+    def test_article_with_only_the_rss_teaser_has_no_independent_body(self):
+        with patch("urllib.request.urlopen", return_value=Page(self.url, self.article, self.paywall)):
+            ctx = radar.fetch_full_article_context(self.url, fallback_summary=self.article, title=self.title)
+        self.assertTrue(ctx["downloaded"])
+        self.assertFalse(ctx["fetched_ok"])
+        self.assertIn("RSS", ctx["rejection_reason"])
+
     def test_auto_reaches_second_page_and_only_audited_rss_copy_reaches_voice(self):
         inaccessible = "https://agencia.test/observatorio"
         feeds = [dict(id="a"), dict(id="b")]
@@ -217,6 +224,11 @@ class TestEditorial(unittest.TestCase):
         self.assertEqual(dossier["papers_count"], 2)
         self.assertCountEqual([p["evidence"] for p in dossier["papers"]], [p["abstract"] for p in full])
         self.assertEqual({p["provider"] for p in dossier["papers"]}, {"OpenAlex"})
+        self.assertCountEqual(item["evidence_passages"],
+                              [{"provider": "OpenAlex", "text": p["abstract"], "url": p["url"]} for p in full])
+        pack = scholar.build_verified_reference_pack(item)
+        for p in full:
+            self.assertIn(f"[OpenAlex · {p['url']}]\n{p['abstract']}", pack)
         for records in (short+full, full+short):
             self.assertEqual({p["url"] for p in scholar._merge_paper_records(records, "mechanism")},
                              {p["url"] for p in full})

@@ -861,8 +861,12 @@ def fetch_full_article_context(
             terms = title_tokens(title) - {"del", "sus", "that", "this", "after", "new", "news",
                                            "says", "how", "what", "why", "son", "cómo", "qué"}
             matches = terms & title_tokens(extracted)
+            body_words = re.findall(r"\w+", extracted.casefold())
+            summary_words = re.findall(r"\w+", html.unescape(fallback_summary or "").casefold())
             if len(extracted) < 80:
                 rejection = "Sin cuerpo editorial suficiente después de filtrar avisos"
+            elif body_words and " " + " ".join(body_words) + " " in " " + " ".join(summary_words) + " ":
+                rejection = "La página solo reproduce el resumen RSS"
             elif title and (not terms or len(matches) < min(2, len(terms))):
                 rejection = "El cuerpo descargado no corresponde al titular"
             else:

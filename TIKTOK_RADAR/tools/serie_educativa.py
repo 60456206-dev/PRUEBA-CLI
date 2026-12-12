@@ -50,6 +50,7 @@ def choose_topic(series, topic, rank, used):
 
 def research(series, topic, rank, used, fetch_remote, notes):
     from edutainment_researcher import _build_verified_edutainment_item, slugify_topic
+    from news_radar import is_article_link
     from scholar_researcher import fetch_scholar_dossier
     from editorial_director import _call_gemini_json
 
@@ -59,7 +60,8 @@ def research(series, topic, rank, used, fetch_remote, notes):
     dossier = fetch_scholar_dossier(title, topic_id, query, fetch_remote=fetch_remote,
                                    extra_query=context_query)
     if fetch_remote:
-        candidates = [p for p in dossier["papers"] if p.get("url") and len(p.get("abstract", "")) >= 60]
+        candidates = [p for p in dossier["papers"] if is_article_link(p.get("url", "")) and
+                      p.get("provider") and len(p.get("abstract") or "") >= 60]
         # Referencias por índice: el modelo clasifica y el texto citado sale del artículo.
         passages = []
         for index, paper in enumerate(candidates):

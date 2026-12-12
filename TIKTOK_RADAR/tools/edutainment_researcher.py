@@ -756,6 +756,15 @@ def _build_verified_edutainment_item(
         authority = passages[0]["provider"]
         combined_text = " ".join(row["text"] for row in passages)
         fetched_ok = True
+    elif dossier is not None and dossier.get("papers"):
+        # In series production the researcher has selected literal evidence from
+        # distinct papers. Keep each quote paired with its own source in the audit.
+        academic_passages = [
+            {"text": p["evidence"], "url": p["url"], "provider": p["provider"]}
+            for p in dossier["papers"] if p.get("evidence") and p.get("provider") and is_article_link(p.get("url", ""))
+        ]
+        if academic_passages:
+            passages = academic_passages + passages
 
     facts = extract_verified_receipt_facts(combined_text or title, title="" if require_evidence else title, source=authority)
 
@@ -787,7 +796,7 @@ def _build_verified_edutainment_item(
         "content_mode": "edutainment_3d_npc",
         "visual_style": "blocky_scholar_cinema",
         "topic_id": t_id,
-        **({"evidence_passages": passages} if require_evidence else {}),
+        **({"evidence_passages": passages} if require_evidence or dossier is not None and passages else {}),
         "reviewed_script": seed.get("reviewed_script", "") if use_reviewed_script else "",
         "reviewed_sources": seed.get("reviewed_sources", []) if use_reviewed_script else [],
         "editorial_notes": clean_notes,
