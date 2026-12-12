@@ -1,6 +1,8 @@
 # Dónde nos quedamos
 
-Actualizado: 2026-12-09.
+Actualizado: 2026-12-11.
+
+El usuario comunicó la nueva IP del servidor AWS de TikTok Radar. El acceso previsto es `ubuntu@3.19.28.53`, en `~/TIKTOK-NEWS`. Identidad SSH verificada con la clave histórica el 11 de diciembre. Cron y el bot estaban activos. El registro de activación del 9 de diciembre indica 31 archivos instalados. Al comparar por SHA-256 los 374 archivos versionados de TikTok Radar con producción, 329 coincidían, 39 diferían y 6 faltaban. En las 33 rutas del commit de correcciones `c8f8575`, AWS coincidía con la revisión anterior `8f94578` (28 archivos anteriores y 5 ausentes). Despliegue de estas correcciones pendiente. Segunda comprobación en AWS a las 15:49 UTC: mismo resultado por SHA-256. Las tres pruebas rápidas del plan reprodujeron los fallos E2, M8 y M3: el auditor aprobó un dictamen con una fuente pendiente, la ficha de cumpleaños incluyó #astronomia y #oceano, y el verificador aceptó un MP4 con solo audio.
 
 ## TikTok Radar · Reparación del flujo y reinicio solicitado
 
@@ -47,7 +49,7 @@ El usuario eligió **Karlo** como nombre del personaje. Cada vídeo nuevo incluy
 
 Verificación en AWS del 8 de diciembre. La producción con Puck usa la toma revisada de «Soy Karlo» y conserva las marcas de la narración posterior. La revisión exige que la presentación comparta plano con la primera acción y comprueba el orden del gesto. En una prueba sobre el MP4 de la balanza aprobó la acción y rechazó el escenario propuesto de lonja porque solo veía una mesa y una pared lisa. Se contrastaron 23 referencias visuales del historial de 26 másteres. WhatsApp exige que los controles correspondan al MP4 de la serie. En AWS se comprobó la pista de voz y el subtítulo con una narración de prueba. Pasaron 91 pruebas de Python y 13 del bot en cada copia. La primera entrega de Karlo por turno automático sigue pendiente.
 
-Acceso de producción vigente desde el 8 de diciembre: `ubuntu@77.114.11.7`, directorio `~/TIKTOK-NEWS`. Identidad SSH cotejada con la clave histórica. El historial recuperado del servidor contiene siete temas, incluida la carta de Smith.
+Acceso de producción utilizado el 8 de diciembre: `ubuntu@77.114.11.7`, directorio `~/TIKTOK-NEWS`. Identidad SSH cotejada con la clave histórica. El historial recuperado del servidor contiene siete temas, incluida la carta de Smith.
 
 ## TikTok News · Escenarios y entrega de «La carta de Smith» R4
 
