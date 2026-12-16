@@ -24,7 +24,14 @@ def inspect_layout(jobs, inspector=None):
     inspector = inspector or ENGINE / "inspect_miga.mjs"
     result = subprocess.run(["node", str(inspector)], input=json.dumps(jobs), text=True,
                             capture_output=True, check=True, timeout=300)
-    return json.loads(result.stdout)
+    rows = json.loads(result.stdout)
+    if (not isinstance(rows,list) or len(rows) != len(jobs)
+            or any(not isinstance(row,dict) or row.get("id") != job.get("id")
+                   or row.get("fotogramas") != job["frames"]
+                   or not isinstance(row.get("incidencias"),list)
+                   for row,job in zip(rows,jobs))):
+        raise ValueError("El control de encuadre no devolvió un dictamen por plano y duración.")
+    return rows
 
 
 def shot_jobs(scenes, starts, total):

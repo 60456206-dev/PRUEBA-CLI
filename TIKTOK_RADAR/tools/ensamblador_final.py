@@ -285,6 +285,66 @@ def _caption_words(script, duration, voice_audio, word_file, sentence_file, max_
             for item in distribute_words(words, start, end)]
 
 
+def _caption_font():
+    from PIL import ImageFont
+    try:
+        font = subprocess.check_output(
+            ["fc-match", "-f", "%{file}", "Montserrat Black:style=Bold"], text=True, timeout=5)
+        return ImageFont.truetype(font, 78)
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def _caption_lines(chunks, timeline):
+    """Medir la línea con espacio para la expansión, el borde y la barra lateral."""
+    font = _caption_font()
+    available = (1080 - 65 - 170 - 18) / 1.06
+
+    def width(tokens):
+        text = " ".join(tokens).upper()
+        return (font.getlength(text) if font else 64*len(text)) + 1.2*len(text)
+
+    cursor = 0
+    for chunk in chunks:
+        stop = cursor + len(chunk)
+        while cursor < stop:
+            end = stop
+            for i in range(cursor+1,stop):
+                if timeline[i]["start"] - timeline[i-1]["end"] >= .32:
+                    end = i
+                    break
+            # Antes de comprimir, buscar un corte natural sin destellos breves.
+            words = [row["text"] for row in timeline[cursor:end]]
+            if width(words) > available:
+                splits = [i for i in range(cursor+1,end)
+                          if timeline[i-1]["end"] - timeline[cursor]["start"] >= .30
+                          and timeline[end-1]["end"] - timeline[i]["start"] >= .30
+                          and not _is_proclitic_word(timeline[i-1]["text"])]
+                if splits:
+                    end = min(splits, key=lambda i:max(width(words[:i-cursor]),width(words[i-cursor:])))
+                    words = words[:end-cursor]
+            scale = min(1.,available/max(1.,width(words)))
+            yield timeline[cursor:end], max(1,math.floor(78*scale))
+            cursor = end
+
+
+def _timed_ass_line(rows, font_size):
+    """Resaltar cada palabra a su entrada sin duplicar el texto en el archivo."""
+    start = rows[0]["start"]
+    header = (rf"{{\fs{font_size}\fscx94\fscy94\t(0,60,\fscx106\fscy106)"
+              r"\t(60,145,\fscx100\fscy100)}")
+    colors = {"yellow":"0000EAFF", "cyan":"00FFFF00", "white":"00FFFFFF"}
+    tones = classify_word_tones([r["text"] for r in rows])
+    parts = []
+    for row,tone in zip(rows,tones):
+        ms = max(0,round((row["start"]-start)*1000))
+        color = colors[tone]
+        tag = (rf"{{\c&H00D2D2D2&\t({ms},{ms+45},\c&H{color}&)}}" if ms
+               else rf"{{\c&H{color}&}}")
+        parts.append(tag + row["text"].upper())
+    return header + " ".join(parts)
+
+
 def generate_kinetic_ass(
     script: str,
     total_duration: float,
@@ -355,14 +415,9 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
     events = []
     timeline = _caption_words(script, total_duration, voice_audio, word_boundaries_file, sentence_boundaries_file, 3)
-    offset = 0
-    for c in chunks:
-        real_start = timeline[offset]["start"]
-        offset += len(c)
-        real_end = timeline[offset - 1]["end"]
-        styled_text = colorize_words_ass(c)
-        anim_tag = r"{\fscx82\fscy82\t(0,60,\fscx112\fscy112)\t(60,130,\fscx100\fscy100)}"
-        full_text = f"{anim_tag}{styled_text}"
+    for rows,font_size in _caption_lines(chunks, timeline):
+        real_start,real_end = rows[0]["start"],rows[-1]["end"]
+        full_text = _timed_ass_line(rows, font_size)
         events.append(
             f"Dialogue: 1,{format_ass_time(real_start)},{format_ass_time(real_end)},CapCutBouncing,,0,0,0,,{full_text}"
         )
@@ -1346,12 +1401,12 @@ def _render_two_pass_loudnorm(
     master_m4a: Path,
 ) -> None:
     """
-    Ejecuta masterización EBU R128 en 2 pasadas (`linear=true`) para clavar exactamente
-    -14.0 LUFS / -1.0 dBTP sin artefactos de bombeo en voz, con fallback limpio a 1 pasada.
+    Masterización EBU R128 con objetivo de -14.8 LUFS y límite de -1.5 dBTP.
+    En tomas sin una medición finita se utiliza una sola pasada.
     """
     pass1_fc = ";".join([
         *fc_parts,
-        f"{raw_label}loudnorm=I=-14.0:TP=-1.5:LRA=7:print_format=json[aout]",
+        f"{raw_label}loudnorm=I=-14.8:TP=-1.5:LRA=7:print_format=json[aout]",
     ])
     cmd_p1 = [
         "ffmpeg", "-y",
@@ -1367,20 +1422,20 @@ def _render_two_pass_loudnorm(
         matches = re.findall(r"\{[^{}]*\"input_i\"[^{}]*\}", p1.stdout or "", re.DOTALL)
         if matches:
             parsed = json.loads(matches[-1])
-            if all(k in parsed for k in ("input_i", "input_tp", "input_lra", "input_thresh", "target_offset")):
+            if all(math.isfinite(float(parsed[k])) for k in ("input_i", "input_tp", "input_lra", "input_thresh", "target_offset")):
                 measured = parsed
     except Exception:
         measured = None
 
     if measured:
         ln_filter = (
-            f"{raw_label}loudnorm=I=-14.0:TP=-1.5:LRA=7:"
+            f"{raw_label}loudnorm=I=-14.8:TP=-1.5:LRA=7:"
             f"measured_I={measured['input_i']}:measured_TP={measured['input_tp']}:"
             f"measured_LRA={measured['input_lra']}:measured_thresh={measured['input_thresh']}:"
             f"offset={measured['target_offset']}:linear=true:print_format=summary[aout]"
         )
     else:
-        ln_filter = f"{raw_label}loudnorm=I=-14.0:TP=-1.5:LRA=7[aout]"
+        ln_filter = f"{raw_label}loudnorm=I=-14.8:TP=-1.5:LRA=7[aout]"
 
     pass2_fc = ";".join([*fc_parts, ln_filter])
     cmd_p2 = [
@@ -1431,7 +1486,7 @@ def synthesize_broadcast_audio_master(
        y caída musical dramática (`music_drop_window`) en el beat de revelación.
     3. Paleta de SFX diegéticos contextuales (`sfx_events`: boom, riser, paper, highlighter, click)
        o fallback legado si no se provee `sfx_events`.
-    4. Masterización EBU R128 de 2 pasadas a -14.0 LUFS en estéreo espacial 48kHz.
+    4. Masterización EBU R128 de 2 pasadas a -14.8 LUFS en estéreo espacial 48kHz.
     """
     assets_dir = ROOT_DIR / "audio_assets"
     full_ost: Optional[Path] = None
@@ -1585,7 +1640,7 @@ def synthesize_broadcast_audio_master(
         else:
             fc_parts.append(f"[voice_main][bg_ducked]amix=inputs=2:duration=first:normalize=0[mixed]")
 
-        log(f"Mezclando diseño sonoro editorial + Epidemic Sound ({music_label}) con loudnorm 2 pasadas (-14.0 LUFS)...")
+        log(f"Mezclando diseño sonoro editorial + Epidemic Sound ({music_label}) con loudnorm 2 pasadas (-14.8 LUFS)...")
         _render_two_pass_loudnorm(inputs, fc_parts, "[mixed]", total_dur, master_m4a)
         return
 
@@ -2108,7 +2163,7 @@ def _assemble_legacy_video(
     story_metrics = meta.get("story_metrics") or {}
     dissolve_times = [b["start_sec"] for b in aligned_beats if b.get("transition_in") == "dissolve"]
 
-    # Construir ventana Music Drop + paleta SFX diegética y mezclar audio (-14.0 LUFS) en FFmpeg
+    # Construir ventana Music Drop + paleta SFX diegética y mezclar audio (-14.8 LUFS) en FFmpeg
     drop_beat = next((b for b in aligned_beats if b.get("music_drop")), None)
     music_drop_window: Optional[Tuple[float, float]] = None
     if drop_beat:
@@ -2136,7 +2191,7 @@ def _assemble_legacy_video(
     audio_manifest_path = work_dir / "audio_cache_manifest.json"
     v_stat = voice_mp3.stat()
     audio_hash = hashlib.sha256(json.dumps({
-        "version": "veritasium_audio_v9_pe_ost",
+        "version": "veritasium_audio_v10_pe_ost",
         "voice_size": v_stat.st_size,
         "voice_mtime_ns": v_stat.st_mtime_ns,
         "genre": genre,
@@ -2153,9 +2208,9 @@ def _assemble_legacy_video(
             audio_cached = False
 
     if audio_cached:
-        log("2/4 [CACHÉ] Audio masterizado -14.0 LUFS reutilizado desde caché modular.")
+        log("2/4 [CACHÉ] Audio masterizado -14.8 LUFS reutilizado desde caché modular.")
     else:
-        log("2/4 Sintetizando banda sonora Epidemic Sound + Music Drop + SFX diegéticos (-14.0 LUFS)...")
+        log("2/4 Sintetizando banda sonora Epidemic Sound + Music Drop + SFX diegéticos (-14.8 LUFS)...")
         synthesize_broadcast_audio_master(
             voice_mp3,
             total_dur,
@@ -2278,7 +2333,7 @@ def _assemble_legacy_video(
                     except Exception:
                         pass
             if remotion_ok and remotion_visual_mp4.exists() and remotion_visual_mp4.stat().st_size > 50_000:
-                log("4/4 [MUX] Uniendo vídeo maestro Remotion + audio -14.0 LUFS sin recodificar (-c:v copy -c:a copy)...")
+                log("4/4 [MUX] Uniendo vídeo maestro Remotion + audio -14.8 LUFS sin recodificar (-c:v copy -c:a copy)...")
                 cmd_mux = [
                     "ffmpeg", "-y",
                     "-i", str(remotion_visual_mp4),

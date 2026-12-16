@@ -73,6 +73,31 @@ class OrderRecoveryTests(unittest.TestCase):
                     transport.assert_not_called()
                     text.assert_not_called()
 
+    def test_cron_skips_damaged_retry_without_authorizing_a_send_or_stalling(self):
+        import reintentar_entregas as cron
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            first, second = [root / "entregas" / name for name in ("a", "b")]
+            for folder in (first, second):
+                folder.mkdir(parents=True)
+                (folder / "metadata.json").write_text(json.dumps({"serie":"paradoja", "script":"Prueba"}))
+                (folder / "LOCUCION_NOTICIERO_62S.mp3").write_bytes(b"voz")
+                with patch.object(retry.time, "time", return_value=0):
+                    retry.schedule(folder, "diseño", False)
+            broken = retry.read_retry(first)
+            for value in ([], dict(broken, enviar="false"), dict(broken, intentos=-1)):
+                (first / retry.MARKER).write_text(json.dumps(value))
+                with self.assertRaises(ValueError):
+                    retry.claim(first)
+                with (patch.object(cron, "ROOT", root), patch.object(cron, "acquire_production_lock"),
+                      patch.object(cron.subprocess, "run", return_value=SimpleNamespace(returncode=0)) as child,
+                      patch.object(cron, "send_whatsapp_delivery") as send):
+                    self.assertEqual(cron.main(), 1)
+                    child.assert_called_once()
+                    self.assertEqual(child.call_args.args[0][-1], str(second))
+                    send.assert_not_called()
+
     def test_design_retry_persists_explicit_delivery_choice_before_cron_resumes(self):
         for omit_delivery in (True, False):
             with self.subTest(omit_delivery=omit_delivery), tempfile.TemporaryDirectory() as temp:
@@ -213,6 +238,28 @@ class OrderRecoveryTests(unittest.TestCase):
                 self.assertEqual(first.with_suffix(".revision").read_text(), request)
                 self.assertEqual(first.with_suffix(".progreso").read_text(), content)
                 self.assertEqual(next_command(queue)[-1], second.stem)
+
+    def test_broken_order_is_preserved_and_does_not_stop_next_order(self):
+        for broken in ["{", "null", '{"args":[12]}',
+                       '{"args":["tools/ejecutar_todo.py","--count","0"]}']:
+            with self.subTest(broken=broken), tempfile.TemporaryDirectory() as temp:
+                queue = Path(temp)
+                first = queue / "100-aaaaaaaa-0000-0000-0000-000000000000.json"
+                second = queue / "101-bbbbbbbb-0000-0000-0000-000000000000.json"
+                first.write_text(broken)
+                second.write_text(json.dumps({"args": ["tools/ejecutar_todo.py", "--no-whatsapp"]}))
+                with (patch.object(runner, "acquire_production_lock") as lock,
+                      patch.object(monitor, "write_production_status") as status,
+                      patch.object(monitor, "send_whatsapp") as send):
+                    lock.side_effect = runner.ProductionBusyError("ocupado")
+                    next_command(queue)
+                    self.assertTrue(first.exists())
+                    status.assert_not_called()
+                    lock.side_effect = None
+                    self.assertEqual(next_command(queue)[-1], second.stem)
+                    self.assertEqual(first.with_suffix(".revision").read_text(), broken)
+                    self.assertIn(first.stem, status.call_args.args[0]["last_error"])
+                    send.assert_not_called()
 
     def test_old_ambiguous_order_and_cancellation(self):
         with tempfile.TemporaryDirectory() as temp:

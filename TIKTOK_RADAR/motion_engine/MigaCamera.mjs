@@ -1,6 +1,9 @@
 import {Box3,Euler,MathUtils,Matrix4,Quaternion,Vector3} from "three";
 
 export function vector(node, field, t, fallback) {
+  if (field==="size" && node.speech?.length) {
+    return node.speech[Math.round(t*(node.speech.length-1))];
+  }
   let prior = node[field] || fallback;
   let start = 0;
   for (const key of node.keys || []) {
@@ -8,7 +11,10 @@ export function vector(node, field, t, fallback) {
     if (!next) continue;
     if (t <= key.t) {
       const u = MathUtils.clamp((t-start)/(key.t-start),0,1);
-      const ease = u*u*(3-2*u);
+      const ease = node.curve==="linear" ? u : u*u*(3-2*u);
+      if (node.curve==="fall" && field==="pos") {
+        return prior.map((v,i)=>v+(next[i]-v)*(i===1 ? u*u : u));
+      }
       return prior.map((v,i)=>v+(next[i]-v)*ease);
     }
     start = key.t;
@@ -61,13 +67,20 @@ export function fitSubjects(camera,bounds,width,height) {
   if (bounds.isEmpty()) {camera.clearViewOffset(); camera.updateProjectionMatrix(); return;}
   camera.setViewOffset(width,height,0,height*.11,width,height);
   const tan = Math.tan(MathUtils.degToRad(camera.fov/2));
+  // Corregir el exceso de aire a un lado sin perseguir cada gesto.
+  // El centro se calcula sobre la trayectoria completa de la acción.
+  const centre = bounds.getCenter(new Vector3()).applyMatrix4(camera.matrixWorldInverse);
+  const span = Math.max(0,-centre.z*tan*camera.aspect);
+  const shift = MathUtils.clamp(centre.x*.62, -span*.24, span*.24);
+  camera.translateX(shift);
+  camera.updateMatrixWorld();
   const point = new Vector3();
   let back = 0;
   for (const x of [bounds.min.x,bounds.max.x]) for (const y of [bounds.min.y,bounds.max.y])
     for (const z of [bounds.min.z,bounds.max.z]) {
       point.set(x,y,z).applyMatrix4(camera.matrixWorldInverse);
       const needX = Math.abs(point.x)/(tan*camera.aspect*.84);
-      const needY = Math.abs(point.y)/(tan*(point.y>=0?.64:.57));
+      const needY = Math.abs(point.y)/(tan*(point.y>=0?.62:.49));
       back = Math.max(back, point.z + Math.max(needX,needY));
     }
   if (back>0) camera.translateZ(back);

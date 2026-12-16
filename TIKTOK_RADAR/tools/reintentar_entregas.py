@@ -1,10 +1,9 @@
 """Retoma los documentos de WhatsApp pendientes sin producir ni reenviar otros vídeos."""
 from datetime import datetime, timezone
 from pathlib import Path
-import json
 import subprocess
 import sys
-from reintento_diseno import MARKER, due
+from reintento_diseno import MARKER, due, read_retry
 
 from ejecutar_todo import acquire_production_lock, ProductionBusyError
 from retencion_entregas import ROOT, rotate
@@ -59,7 +58,10 @@ def main():
         return 0
     for marker in sorted((ROOT / "entregas").glob("*/" + MARKER)):
         try:
-            if not marker.is_symlink() and not marker.parent.is_symlink() and not json.loads(marker.read_text()).get("pedido") and due(marker.parent):
+            if marker.is_symlink() or marker.parent.is_symlink():
+                continue
+            record = read_retry(marker.parent)
+            if not record.get("pedido") and due(marker.parent, record):
                 worker = Path(__file__).with_name("ejecutar_todo.py")
                 result = subprocess.run([sys.executable, str(worker), "--retomar-diseno", "--dir", str(marker.parent)])
                 failures |= result.returncode != 0

@@ -125,7 +125,8 @@ class RecuperacionPlanosTests(unittest.TestCase):
                                 f"trim=start_frame={first}:end_frame={last+1},setpts=PTS-STARTPTS",
                                 "-c:v","libx264","-crf","0",clip], check=True)
                 return {clip:True}
-            with patch.object(miga, "FRAMES_PER_SEGMENT", 5), patch("remotion_renderer.render_remotion_batch", side_effect=render):
+            with (patch.object(miga, "FRAMES_PER_SEGMENT", 5), patch.object(miga, "FRAME_SIZE", (96,160)),
+                  patch("remotion_renderer.render_remotion_batch", side_effect=render)):
                 clip = folder / "SH01.mp4"
                 job = dict(inputProps={"durationInFrames":12})
                 with self.assertRaisesRegex(RuntimeError, "fotogramas 5–9"):

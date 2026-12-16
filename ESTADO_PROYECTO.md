@@ -1,6 +1,30 @@
 # Dónde nos quedamos
 
-Actualizado el 11 de diciembre de 2026.
+Actualizado el 16 de diciembre de 2026.
+
+## TikTok Radar · Sincronización del motor
+
+Servidor verificado por su clave SSH histórica en `ubuntu@3.141.97.172`. Cron usa `~/TIKTOK-NEWS`. La carpeta `~/PRUEBA-CLI/TIKTOK_RADAR` es de desarrollo. La integración conserva los commits `7453c70` y `c6776c3` y las mejoras del 12 de diciembre. Objetivo de mezcla de −14,8 LUFS. Pasaron 185 pruebas de Python y 27 del bot en copias aisladas local y de AWS. WhatsApp conectado y recuperación de pendientes completada. Cron activo.
+
+Respaldos e inventario en `~/.local/state/tiktok-radar/despliegues/sync-20261216/`. Conservar los recursos de audio excluidos de Git, los historiales, los pedidos, las sesiones y las entregas de cada entorno. El episodio de paradojas del 12 de diciembre quedó interrumpido. Su último estado registrado indicaba ejecución, sin proceso de producción activo al revisar. No se reanudó ni se envió. Pendiente verificar el siguiente turno real.
+
+## TikTok Radar · Prueba local de la voz de Karlo
+
+Pasaron 163 pruebas de Python y 26 del bot en la copia aislada del motor de `PRUEBA-CLI` (`8898583`). El saludo Puck original coincide en las dos carpetas locales y decodifica completo (1,0605 s). Para exportar desde la raíz con Git LFS activo, usar `git archive HEAD TIKTOK_RADAR`. Al exportar con `HEAD:TIKTOK_RADAR` se perdió la configuración raíz de LFS y llegaron punteros de texto en lugar del saludo y dos efectos. Se restauraron los tres WAV en la prueba y se verificaron por SHA-256.
+
+La copia independiente `STANDALONE_TIKTOK_RADAR` tiene cambios propios pendientes. De las 33 rutas de `c8f8575`, 28 difieren y 5 faltan allí. AWS no respondió por SSH en dos intentos. No se sincronizó ni desplegó nada.
+
+## TikTok Radar · Motor de Karlo instalado el 12 de diciembre
+
+Se evolucionó el motor existente en desarrollo y en la instalación de cron. Comparten cámara entre render y control, materiales con relieve, luz y profundidad ajustadas a la escena, gestos y articulación aproximada por energía y palabra, dirección vocal de Puck, mezcla a −14,8 LUFS y subtítulos adaptativos. Se comprueban tiempos y formato antes de firmar cada tramo. La segunda revisión reforzó los controles de encuadre, audio y recuperación.
+
+Pasaron 185 pruebas de Python y 27 del bot en copias aisladas de ambas instalaciones. El saludo real de Puck generó 25 fotogramas en Remotion a 1080 × 1920 y 24 fps, con dictamen automático de conservar. Se probó también EGL. Los montajes de calibración de Karlo y RSS de 62,63 s pasaron con proveedores y transporte simulados. Se comprobó el bloqueo de entregas sin subtítulos y de planos repetidos. Sin episodios oficializados, envíos reales ni cambios de infraestructura. Pendiente observar el siguiente episodio con proveedores reales. Manifiesto y reversión ensayada en ~/.local/state/tiktok-radar/despliegues/motor-karlo-20261212-d3S5CXFf/.
+
+## TikTok Radar · Correcciones instaladas el 12 de diciembre
+
+En este servidor, cron usa `~/TIKTOK-NEWS`. Se actualizaron 35 archivos bajo el cerrojo de producción. El código, las pruebas y la configuración cotejados coinciden con `~/PRUEBA-CLI/TIKTOK_RADAR`. Pasaron 171 pruebas de Python y 27 del bot en copias aisladas de ambas instalaciones. Comprobados en producción el rechazo de dictámenes con reservas y MP4 sin imagen, las etiquetas de cumpleaños, el estado de espera y la reconexión del bot con recuperación de pendientes completada. Cron activo y cola vacía.
+
+Los ensayos aislados de la serie de Karlo y de RSS utilizaron audio y vídeo de calibración, FFmpeg y control técnico reales, con proveedores y transporte simulados. Ambos paquetes superaron el control. Sin entregas de prueba al usuario ni cambios en el historial de producción. Pendiente observar el siguiente turno programado con proveedores y acuses reales. Respaldo y pruebas en `~/.local/state/tiktok-radar/despliegues/validacion-20261212-UXebHzhE/`. La carpeta `consolidado/` contiene el manifiesto final y la reversión verificada en una copia temporal.
 
 ## TikTok Radar · Estado del servidor AWS
 

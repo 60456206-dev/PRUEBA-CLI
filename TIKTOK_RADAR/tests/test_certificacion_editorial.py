@@ -55,7 +55,7 @@ class CertificacionEditorial(unittest.TestCase):
             subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=90x160:r=24:d=1",
                             str(master)], check=True)
             Image.new("RGB", (180, 320), "blue").save(folder / "PORTADA_TIKTOK_916.jpg")
-            meta = {"title":"Puerto", "beat_timeline":[{"shot_id":"SH01", "text":"Llega el barco.",
+            meta = {"title":"Puerto", "presenter":"Karlo", "serie":"", "beat_timeline":[{"shot_id":"SH01", "text":"Llega el barco.",
                     "start_sec":0, "end_sec":1}]}
             history.save_json(folder / "metadata.json", meta)
             history.save_json(folder / "QC_AUDIT_REPORT.json", {

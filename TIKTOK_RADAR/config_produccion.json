@@ -164,8 +164,8 @@
     "intro_cinematica": true
   },
   "diseno_sonoro_epidemic_sound": {
-    "motor_audio": "Soundtrack FULL 65s arreglado (Epidemic Sound EditRecording) con Hueco Vocal EQ, Sidechain Ducking Dinámico y Music Drop (-14.0 LUFS)",
-    "estandar_lufs": -14.0,
+    "motor_audio": "Soundtrack FULL 65s arreglado (Epidemic Sound EditRecording) con Hueco Vocal EQ, Sidechain Ducking Dinámico y Music Drop (-14.8 LUFS)",
+    "estandar_lufs": -14.8,
     "ducking_suave_db": -4.0,
     "pistas_por_categoria": {
       "G3_IA_HARDWARE": {

@@ -50,7 +50,7 @@ test('la entrega de Miga requiere la revisión favorable de sus propios planos',
   assert.equal(hasApprovedVisualReview(folder), false);
   write('QC_AUDIT_REPORT.json', {...qc,...hashes});
   assert.equal(hasApprovedVisualReview(folder), false);
-  write('metadata.json', {beats:[{shot_id:'SH01'}]});
+  write('metadata.json', {presenter:'Karlo', serie:'', beat_timeline:[{shot_id:'SH01'}]});
   write('REVISION_VISUAL.json', {...hashes, modalidad:'noticia', firma_editorial:'revision',
     recomendacion:'conservar', repeticiones:[], portada_legible:true, planos:[{id:'SH01', visible:true}]});
   assert.equal(hasApprovedVisualReview(folder), true);
@@ -741,7 +741,7 @@ test('ready espera los pedidos en orden y los recupera tras una caída sin dupli
     async reply(_text, _id, options) { assert.equal(options.sendSeen,false); },
   }));
   let seen = 0;
-  const chat = {isGroup:false, isUser:true, unreadCount:7, id:{_serialized:owner}, lastMessage:rows.at(-1),
+  const chat = {isGroup:false, unreadCount:7, id:{_serialized:owner}, lastMessage:rows.at(-1),
     async fetchMessages({limit}) {return rows.slice(-limit);}, async sendSeen(){seen++;}};
   fs.writeFileSync(path.join(home,'.whatsapp_owner.json'),JSON.stringify({ownerWid:owner}));
   const errors = [];
@@ -750,7 +750,8 @@ test('ready espera los pedidos en orden y los recupera tras una caída sin dupli
     class Client {
       info = {wid:{_serialized:'222222@c.us',user:'222222'}};
       on(name, fn){events.set(name, fn);}
-      async getChats(){return [chat];}
+      async getChatById(id){assert.equal(id, owner); return chat;}
+      async getChats(){throw new Error('No consultar grupos ajenos al pedido');}
     }
     class Queue extends ProductionQueue {
       add(job, id) {
@@ -790,6 +791,11 @@ test('!fallas identifica estado desconocido, resultado fechado, mantenimiento y 
     assert.match(getFailureReport(stateFile,log), /Estado desconocido/);
   }
   fs.writeFileSync(log,'ERROR en el turno anterior');
+  fs.writeFileSync(stateFile, JSON.stringify({state:'idle', phase:'Esperando el primer vídeo'}));
+  const idle = getFailureReport(stateFile, log);
+  assert.match(idle, /En espera/);
+  assert.match(idle, /Esperando el primer vídeo/);
+  assert.doesNotMatch(idle, /Estado desconocido|fecha desconocida|ERROR en el turno anterior/);
   for (const [state, label] of Object.entries({completed:'Turno completado', cancelled:'Cancelado',
       running:'Turno en curso', blocked_qc:'Bloqueado por calidad', failed:'Fallo de producción'})) {
     fs.writeFileSync(stateFile,JSON.stringify({state, updated_at:'2026-12-11T10:00Z', last_error:'sin portada',
@@ -830,4 +836,35 @@ test('Whisper espera en segundo plano, limita concurrencia y limpia el audio tem
   assert.equal(remote,'remoto');
   assert.equal(paths.length,5);
   for (const file of paths) assert.equal(fs.existsSync(path.dirname(file)),false);
+});
+
+test('recupera sólo el chat directo del titular cuando falla la ficha de WhatsApp', async () => {
+  const {getOwnerChat, recoverUnread} = require('../whatsapp_bot/bot_helpers');
+  const owner = '12345@lid';
+  const rows = ['primero', 'segundo', 'nuevo'].map(id => ({id:{_serialized:id}, fromMe:false}));
+  const raw = {id:{_serialized:owner}, unreadCount:2, lastReceivedKey:rows[1].id};
+  const client = {
+    async getChatById() {throw new Error('r');},
+    pupPage:{async evaluate(fn, id) {
+      assert.equal(id, owner);
+      const getChat = async (wid, options) => {
+        assert.equal(wid, owner);
+        assert.equal(options.getAsModel, false);
+        return raw;
+      };
+      return require('node:vm').runInNewContext('(' + fn + ')(id)', {window:{WWebJS:{getChat}}, id});
+    }},
+  };
+  class Chat {
+    constructor(client, data) {Object.assign(this, data);}
+    async fetchMessages({limit}) {return rows.slice(-limit);}
+    async sendSeen() {assert.fail('El mensaje nuevo debe seguir pendiente');}
+  }
+  const saved = [];
+  const chat = await getOwnerChat(client, owner, Chat);
+  await recoverUnread(chat, async msg => saved.push(msg.id._serialized));
+  assert.deepEqual(saved, ['primero', 'segundo']);
+  raw.id = {_serialized:'22222@lid'};
+  await assert.rejects(getOwnerChat(client, owner, Chat), /titular registrado/);
+  await assert.rejects(getOwnerChat(client, '12345@g.us', Chat), /chat directo/);
 });

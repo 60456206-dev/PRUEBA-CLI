@@ -121,13 +121,15 @@ class TestWhatsAppMonitor(unittest.TestCase):
                 encoding="utf-8",
             )
             sh1 = d1 / "shots" / "SH01.mp4"
-            sh1.write_bytes(b"x" * 60_000)
+            import subprocess
+            subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i",
+                            "color=s=64x96:r=24:d=2", str(sh1)], check=True)
 
             d2 = root / "2026-11-13_1300_G3"
             (d2 / "shots").mkdir(parents=True)
             (d2 / "WHATSAPP_AVISOS").touch()
             sh2 = d2 / "shots" / "SH01.mp4"
-            sh2.write_bytes(b"x" * 60_000)
+            sh2.write_bytes(sh1.read_bytes())
 
             state = {"active_dir": None, "reported_shots": set(), "reported_final": False}
             with mock.patch.object(whatsapp_monitor, "send_whatsapp") as m_send, \

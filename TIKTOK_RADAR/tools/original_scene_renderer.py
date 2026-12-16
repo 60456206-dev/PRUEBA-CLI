@@ -49,12 +49,16 @@ void main(){
     if(exposure>0.){
         float rim=max(dot(N,normalize(vec3(3.,4.,-4.))),0.);
         if(finish==1) base*=.89+.11*sin(83.*local.y+3.*sin(14.*local.x)+5.*local.z);
+        if(finish==6) base*=.91+.08*sin(dot(local,vec3(18.,23.,12.))+sin(11.*local.x));
+        if(finish==7) base*=vec3(1.,.98,.96);
+        if(finish==8) base*=.94+.06*sin(31.*local.z+17.*local.x);
         if(finish==2) base*=.96+.04*sin(150.*local.y)*sin(150.*local.x);
         rgb=base*(fillColor*(.32+.11*N.y)+keyColor*(.22+.80*lit)*diffuse+rimColor*.27*rim);
         rgb+=keyColor*spec*lit*(finish==3?.50:.09);
         if(finish==3) rgb+=rimColor*(.13*edge+.04)*(.45+.55*N.y);
         if(finish==4){ rgb+=rimColor*(.20+.62*edge)+keyColor*spec; alpha=.18+.62*edge; }
         if(finish==5) rgb+=base*.72;
+        if(finish==8) rgb+=rimColor*(.09+.3*edge)+keyColor*spec*.3;
         rgb*=exposure;
     }
     pixel=vec4(pow(clamp(rgb,0.,1.),vec3(1./2.2)),alpha);
@@ -194,6 +198,8 @@ def color(value):
 
 
 def value_at(node, field, t, default):
+    if field == "size" and node.get("speech"):
+        return np.asarray(node["speech"][int(t*(len(node["speech"])-1)+.5)])
     previous_t, previous = 0.0, np.asarray(node.get(field, default))
     for key in node.get("keys", []):
         if field not in key:
@@ -202,7 +208,12 @@ def value_at(node, field, t, default):
         target = np.asarray(key[field])
         if t <= end:
             p = np.clip((t - previous_t) / max(0.00001, end - previous_t), 0, 1)
-            return previous + (target - previous) * (p * p * (3 - 2 * p))
+            weight = p * p * (3 - 2 * p)
+            if node.get("curve") == "linear":
+                weight = p
+            elif node.get("curve") == "fall" and field == "pos":
+                weight = np.array([p, p*p, p])
+            return previous + (target - previous) * weight
         previous_t, previous = end, target
     return previous
 
@@ -301,7 +312,7 @@ class Studio:
         self.material["exposure"].value = lighting.get("exposure",0.)
         for field,uniform in (("key","keyColor"),("fill","fillColor"),("rim","rimColor")):
             self.material[uniform].value = color(lighting.get(field,"#ffffff"))
-        finishes = {"wood":1,"cloth":2,"metal":3,"glass":4,"signal":5}
+        finishes = {"wood":1,"cloth":2,"metal":3,"glass":4,"signal":5,"stone":6,"skin":7,"water":8}
         transparent.sort(key=lambda s: np.linalg.norm(s[2][:3,3]-eye),reverse=True)
         for shape, pigment, matrix, mat in [*opaque,*transparent]:
             if mat=="glass" and lighting:

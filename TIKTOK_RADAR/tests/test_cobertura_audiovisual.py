@@ -47,6 +47,28 @@ class CoberturaAudiovisual(unittest.TestCase):
             inspector.metadata = {"shots": [{"id": sid, "render_mode": "flow"} for sid in ("SH01", "SH02")]}
             self.assertEqual(inspector.inspect_safezone_and_editorial()["missing_flow_shots"], ["SH02"])
 
+    def test_monitor_and_cover_ignore_audio_and_use_small_valid_shot(self):
+        from generador_portada import generate_ai_cover_background
+        from whatsapp_monitor import scan_delivery_state
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shots = root / "shots"
+            shots.mkdir()
+            (root / "WHATSAPP_AVISOS").touch()
+            ffmpeg("-f", "lavfi", "-i", "sine=d=8", "-b:a", "192k", shots / "SH01.mp4")
+            ffmpeg("-f", "lavfi", "-i", "color=c=red:s=64x96:r=24:d=1.5", shots / "SH02.mp4")
+            state = {}
+            with patch("whatsapp_monitor.send_whatsapp") as send, patch("urllib.request.urlopen") as http:
+                scan_delivery_state(root, state)
+                cover = generate_ai_cover_background("G4", "Ensayo", root)
+                http.assert_not_called()
+                self.assertEqual(state["reported_shots"], {"SH02"})
+                send.assert_called_once()
+                self.assertIn("SH02", send.call_args.args[0])
+                red, green, blue, _ = cover.getpixel((540, 960))
+                self.assertGreater(red - max(green, blue), 200)
+
     def test_partial_or_incorrect_marks_are_recovered_by_sentence_or_reported(self):
         script = "uno dos tres cuatro cinco seis siete ocho nueve diez"
         with tempfile.TemporaryDirectory() as tmp:

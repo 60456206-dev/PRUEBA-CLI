@@ -1,3 +1,4 @@
+import {surfacePattern} from "./MigaSurfaces";
 import {
   BufferAttribute, Color, Group, Mesh, MeshPhysicalMaterial,
 } from "three";
@@ -68,7 +69,9 @@ export function bindOptics(group: Group, sky: string[]) {
     const material = mesh.material as MeshPhysicalMaterial;
     const glass = mesh.userData.optic === "glass";
     material.customProgramCacheKey = () => glass ? "miga-glass" : "miga-metal";
-    material.onBeforeCompile = shader => {
+    material.onBeforeCompile = (shader,renderer) => {
+      // Conservar el cepillado al añadir la reflexión trazada.
+      if (!glass) surfacePattern("metal",{value:0})!(shader,renderer);
       Object.assign(shader.uniforms, {
         studioBVH: {value: uniform}, studioColors: {value: colors},
         skyTop: {value: new Color(sky[0])}, skyBottom: {value: new Color(sky[1])},

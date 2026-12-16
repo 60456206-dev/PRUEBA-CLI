@@ -393,7 +393,7 @@ class MigaTests(unittest.TestCase):
             tempfile.TemporaryDirectory() as tmp,
             patch("ensamblador_final._scene_source_hash", side_effect=lambda: engine),
             patch("remotion_renderer.render_remotion_batch", side_effect=render_batch),
-            patch("miga.subprocess.check_output", side_effect=lambda args, **kw: Path(args[-1]).read_text()),
+            patch("miga.verify_frames", side_effect=lambda path, n, _: self.assertEqual(int(path.read_text()),n)),
         ):
             cache = Path(tmp)
             with self.assertRaisesRegex(RuntimeError, "2/2"):
@@ -426,7 +426,7 @@ class MigaTests(unittest.TestCase):
              patch("visual_originality.digest", side_effect=source_digest), patch("original_scene_renderer.Studio"), \
              patch("original_scene_renderer.camera_tracks", return_value=[[{}]]), \
              patch("original_scene_renderer.render_silent_shot", side_effect=draw) as render, \
-             patch("miga.subprocess.check_output", return_value="1"):
+             patch("miga.verify_frames", side_effect=lambda path, n, _: self.assertEqual(n,1)):
             for camera in ("frontal", "frontal", "lateral"):
                 render_shots([{}], [0], 1, Path(temp), backend="egl")
             self.assertEqual(render.call_count, 2)
@@ -437,7 +437,9 @@ class MigaTests(unittest.TestCase):
             patch("ensamblador_final._scene_source_hash", return_value="motor"),
             patch("remotion_renderer.render_remotion_batch",
                   side_effect=lambda jobs, **kw: {jobs[0]["outputLocation"]: True}),
-            patch("miga.subprocess.check_output", return_value="11"),
+            patch("miga.subprocess.run", return_value=Mock(stderr=b"",stdout=json.dumps({
+                "streams":[dict(width=1080,height=1920,nb_frames="12")],
+                "frames":[dict(best_effort_timestamp_time=i/24) for i in range(11)]}))),
         ):
             cache = Path(tmp)
             with self.assertRaisesRegex(RuntimeError, "11 de 12"):

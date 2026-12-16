@@ -1,6 +1,7 @@
 """Reanuda un diseño inconcluso usando la voz y el progreso de su propia entrega."""
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import tempfile
@@ -49,12 +50,21 @@ def schedule(folder, error, send, *, pedido=None):
                 "desde": time.time() + DELAYS[0], "motivo": str(error)})
 
 
+def read_retry(folder):
+    record = json.loads((folder / MARKER).read_text())
+    if (not isinstance(record, dict) or type(record.get("enviar")) is not bool
+            or type(record.get("intentos")) is not int or not 0 <= record["intentos"] <= len(DELAYS)
+            or type(record.get("desde")) not in (int, float) or not math.isfinite(record["desde"])):
+        raise ValueError(f"Ficha de reintento inválida en {folder.name}")
+    return record
+
+
 def claim(folder, *, omit_delivery=False):
     # El proceso maestro ya posee el cerrojo compartido por cron, CLI y WhatsApp.
     path = folder / MARKER
     if not path.is_file():
         return None
-    record = json.loads(path.read_text())
+    record = read_retry(folder)
     if omit_delivery and record["enviar"]:
         record["enviar"] = False
         save(path, record)
@@ -72,6 +82,7 @@ def claim(folder, *, omit_delivery=False):
     return record
 
 
-def due(folder):
-    record = json.loads((folder / MARKER).read_text())
+def due(folder, record=None):
+    if record is None:
+        record = read_retry(folder)
     return (folder / MASTER).is_file() or (record["intentos"] < len(DELAYS) and record["desde"] <= time.time())

@@ -30,6 +30,11 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Dict, Any, Optional
 
+if __package__:
+    from .media_timing import flow_video_duration
+else:
+    from media_timing import flow_video_duration
+
 try:
     from env_loader import load_radar_env
     load_radar_env()
@@ -178,7 +183,7 @@ def _reviewed_package_hashes(delivery_dir: Path):
             return None
         if meta.get("setting") and report.get("escenario_reconocible") is not True:
             return None
-        if meta.get("presenter") == "Karlo":
+        if meta.get("serie") and meta.get("presenter") == "Karlo":
             shots = meta.get("shots", [])
             if (not meta.get("setting", "").strip() or not report.get("firma_editorial")
                     or report.get("apertura_con_accion") is not True or len(shots) != len(rows)):
@@ -486,7 +491,7 @@ def scan_delivery_state(cur_dir: Path, state: Dict[str, Any], notify: bool = Tru
     if shots_dir.exists():
         for shot_file in sorted(shots_dir.glob("SH*.mp4")):
             shot_id = shot_file.stem
-            if shot_id not in reported_shots and shot_file.stat().st_size > 50_000:
+            if shot_id not in reported_shots and flow_video_duration(shot_file) > 0:
                 reported_shots.add(shot_id)
                 if notify and (cur_dir / "WHATSAPP_AVISOS").is_file():
                     size_mb = shot_file.stat().st_size / (1024 * 1024)

@@ -50,7 +50,7 @@ function serializedMessageId(id) {
 
 function seriesReviewApproved(meta, review, deliveryDir) {
   if (meta.setting && review.escenario_reconocible !== true) return false;
-  if (meta.presenter === 'Karlo') {
+  if (meta.serie && meta.presenter === 'Karlo') {
     if (!meta.setting?.trim() || !review.firma_editorial || review.apertura_con_accion !== true ||
         !Array.isArray(meta.shots) || !meta.shots.length || meta.shots.length !== meta.beats?.length) return false;
     if (!meta.shots.every((shot, i) => shot.id === meta.beats[i].shot_id && shot.location?.trim() &&
@@ -765,9 +765,34 @@ function buildAgyWhatsAppPrompt(cleanBody, historyContext = '') {
   );
 }
 
+async function getOwnerChat(client, owner, Chat) {
+  if (!isDirectUserChat(owner)) throw new Error('El titular necesita un chat directo.');
+  let chat;
+  try {
+    chat = await client.getChatById(owner);
+  } catch (error) {
+    // La ficha completa incluye el contenido del último mensaje. Para recuperar
+    // el lote basta la misma consulta sin serialización que utiliza Chat.fetchMessages.
+    if (!client.pupPage) throw error;
+    const row = await client.pupPage.evaluate(async id => {
+      const raw = await window.WWebJS.getChat(id, {getAsModel:false});
+      if (!raw || raw.id?._serialized !== id || raw.groupMetadata) return null;
+      return {unreadCount:raw.unreadCount, frontier:raw.lastReceivedKey?._serialized};
+    }, owner);
+    if (row && Number.isInteger(row.unreadCount)) {
+      chat = new Chat(client, {id:{_serialized:owner}, isGroup:false, unreadCount:row.unreadCount});
+      if (row.frontier) chat.lastMessage = {id:{_serialized:row.frontier}};
+    }
+  }
+  if (!chat || chat.id?._serialized !== owner || chat.isGroup || chat.isChannel) {
+    throw new Error('No se encontró el chat del titular registrado.');
+  }
+  return chat;
+}
+
 async function recoverUnread(chat, processMessage) {
   const count = chat.unreadCount;
-  if (!(count > 0) || chat.isGroup || !chat.isUser) return;
+  if (!(count > 0) || chat.isGroup || chat.isChannel || !isDirectUserChat(chat.id?._serialized)) return;
   const frontier = serializedMessageId(chat.lastMessage?.id);
   let limit = count;
   let previousSize = -1;
@@ -799,11 +824,14 @@ function getFailureReport(statusFile, logFile) {
     log = fs.readFileSync(logFile, 'utf8').trim().split('\n').filter(Boolean).at(-1) || '';
     logDate = fs.statSync(logFile).mtime.toISOString();
   } catch {}
-  const states = {running: 'Turno en curso', completed: 'Turno completado', deferred: 'Diseño en espera de reintento', cancelled: 'Cancelado por el usuario',
+  const states = {idle: 'En espera', running: 'Turno en curso', completed: 'Turno completado', deferred: 'Diseño en espera de reintento', cancelled: 'Cancelado por el usuario',
     blocked_qc: 'Bloqueado por calidad', failed: 'Fallo de producción'};
   const lines = ['*Último estado de producción registrado*'];
   if (states[status?.state]) {
-    const date = status.updated_at || (status.state === 'completed' ? status.completed_at : status.failed_at) || status.started_at;
+    let date = status.updated_at || (status.state === 'completed' ? status.completed_at : status.failed_at) || status.started_at;
+    if (!date) {
+      try { date = fs.statSync(statusFile).mtime.toISOString(); } catch {}
+    }
     lines.push(states[status.state] + ' · ' + (date || 'fecha desconocida'));
     if (status.delivery_dir) lines.push('Entrega · ' + path.basename(status.delivery_dir));
     if (status.phase) lines.push(status.phase);
@@ -819,6 +847,7 @@ function getFailureReport(statusFile, logFile) {
 }
 
 module.exports = {
+  getOwnerChat,
   recoverUnread,
   getFailureReport,
   deliveryReference,

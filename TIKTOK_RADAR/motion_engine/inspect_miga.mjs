@@ -105,6 +105,7 @@ function inspect(shot, frames) {
   }
   const issues=[];
   const rows=subjects.map(s=>{
+    if (!s.checked) issues.push(s.name+" no tiene fotogramas en su intervalo de visibilidad");
     if(s.clipped>0) issues.push(s.name+" sale del encuadre");
     if(s.checked && (s.required ? s.covered>0 : s.visible<Math.min(2,s.checked))) issues.push(s.name+" queda oculto");
     if(s.checked && s.largest<18) issues.push(s.name+" es demasiado pequeño en 1080p");

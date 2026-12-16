@@ -235,7 +235,8 @@ def validate_scene(scene):
         if not isinstance(keys, list) or len(keys) > 32:
             raise ValueError("Curva de movimiento inválida")
         for key in keys:
-            if not isinstance(key, dict) or not last < key.get("t", 0) <= 1:
+            if (not isinstance(key, dict) or type(key.get("t")) not in (int,float)
+                    or not last < key["t"] <= 1):
                 raise ValueError("Fotogramas clave fuera de orden")
             last = key["t"]
             for k in set(key) - {"t"}:
@@ -259,6 +260,15 @@ def validate_scene(scene):
         if (not isinstance(light, dict) or not all(pigment(light.get(k)) for k in ("key","fill","rim"))
                 or type(light.get("exposure")) not in (int,float) or not .7 <= light["exposure"] <= 1.25):
             raise ValueError("La iluminación requiere tres colores y una exposición entre 0.7 y 1.25.")
+    if "reactionAt" in scene:
+        cue = scene["reactionAt"]
+        if type(cue) not in (int,float) or not .05 <= cue <= .85:
+            raise ValueError("Instante de reacción de Karlo inválido")
+    if "sound" in scene:
+        sound = scene["sound"]
+        if (not isinstance(sound,dict) or sound.get("cue") not in ("paper","click","highlighter")
+                or type(sound.get("at")) not in (int,float) or not 0 <= sound["at"] <= 1):
+            raise ValueError("Acento de sonido inválido")
     cam = scene["camera"]
     if (
         not vector(cam["pos"])
@@ -282,8 +292,15 @@ def validate_scene(scene):
         if not isinstance(nodes, list) or depth > 8:
             raise ValueError("Árbol de escena inválido")
         for n in nodes:
+            if not isinstance(n, dict) or n.get("curve","smooth") not in ("smooth","linear","fall"):
+                raise ValueError("Pieza o trayectoria de movimiento inválida")
             if n.get("material", "paint") not in MATERIALS or not isinstance(n.get("focus", False), bool):
                 raise ValueError("Material o sujeto de encuadre inválido")
+            if "speech" in n:
+                sizes = n["speech"]
+                if (n.get("facial") != "mouth" or not isinstance(sizes,list) or not sizes
+                        or any(not vector(v) or min(v) <= 0 or max(v) > .2 for v in sizes)):
+                    raise ValueError("Curva facial inválida")
             if "proof" in n and (not isinstance(n["proof"],str) or not n["proof"].strip()):
                 raise ValueError("La evidencia del plano necesita un nombre")
             if "visibleDuring" in n:
@@ -295,6 +312,10 @@ def validate_scene(scene):
             if count > 220:
                 raise ValueError("Demasiados objetos por plano")
             transforms(n, ("pos", "rot", "size"))
+            if n.get("curve") == "fall":
+                path = [k["pos"] for k in n.get("keys",[]) if "pos" in k]
+                if len(path) != 1 or "pos" not in n or path[0][1] >= n["pos"][1]:
+                    raise ValueError("La caída necesita una única posición final bajo la inicial.")
             animated = animated or bool(n.get("keys"))
             if "shape" in n and (
                 n["shape"] not in ("box", "sphere", "torus", "cone", "cylinder")

@@ -540,6 +540,31 @@ def _finalize_voice_audio(raw_wav: bytes, output_path: Path) -> None:
         tmp_wav.unlink(missing_ok=True)
 
 
+def _match_narration_gain(greeting: Path, narration: Path) -> float:
+    """Acercar la intensidad de ambas tomas sin desplazar marcas ni saturar picos."""
+    import numpy as np
+
+    def levels(path):
+        raw = subprocess.run([
+            "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", str(path),
+            "-map", "0:a:0", "-ar", "48000", "-ac", "1", "-f", "f32le", "-",
+        ], check=True, stdout=subprocess.PIPE, timeout=90).stdout
+        samples = np.frombuffer(raw, dtype="<f4")
+        # Comparar ventanas de voz activa en los dos lados del empalme.
+        count = min(samples.size // 2400, 160)
+        if not count or not np.isfinite(samples).all():
+            raise ValueError("La toma de Karlo carece de muestras válidas.")
+        rms = np.sqrt(np.mean(samples[:2400*count].reshape(count,2400)**2, axis=1))
+        voiced = rms[rms > .003]
+        if not voiced.size:
+            raise ValueError("La toma de Karlo empieza sin voz audible.")
+        return float(np.percentile(voiced,75)), float(np.max(np.abs(samples)))
+
+    reference,_ = levels(greeting)
+    level,peak = levels(narration)
+    return round(min(.94/peak, max(.71,min(1.41,.92*reference/level))),5)
+
+
 def generate_presented_speech(script: str, output_path: Path, **voice_options) -> float:
     """Monta la toma revisada de Puck y traslada las marcas originales del cuerpo del episodio."""
     intro = "Soy Karlo."
@@ -553,16 +578,24 @@ def generate_presented_speech(script: str, output_path: Path, **voice_options) -
         body_dir = work / "cuerpo"
         body_dir.mkdir()
         narration = body_dir / "locucion.wav"
-        generate_speech(body, narration, **{**voice_options, "voice_gemini": "Puck", "require_gemini": True})
+        style = voice_options.get("style") or DEFAULT_PERUVIAN_COLLOQUIAL_STYLE
+        style += (
+            " Empieza con curiosidad, como continuación de tu saludo. Cuenta la demostración a una sola persona. "
+            "Haz una breve pausa antes del hallazgo y baja ligeramente el tono al explicar la causa. "
+            "Destaca solo una palabra por idea. Lee cada cifra y su unidad juntas y cierra con calma. "
+            "Respeta el texto literalmente, sin añadir otro saludo ni leer las indicaciones."
+        )
+        generate_speech(body, narration, **{**voice_options, "style": style, "voice_gemini": "Puck", "require_gemini": True})
         body_profile = read_voice_profile(narration)
         if body_profile.get("body") != {"provider": "gemini", "voice": "Puck"}:
             raise ValueError("No se acreditó una toma de Puck para el cuerpo de Karlo.")
+        gain = _match_narration_gain(greeting, narration)
         offset = probe_duration(greeting) + .12
         mixed = work / output_path.name
         layout = "stereo" if output_path.suffix.lower() == ".wav" else "mono"
         audio_filter = (f"[0:a]aresample=48000,aformat=channel_layouts={layout},volume=0.92,"
                         "afade=t=out:st=1.04:d=0.020,apad=pad_dur=0.12[a];"
-                        f"[1:a]aresample=48000,aformat=channel_layouts={layout}[b];"
+                        f"[1:a]aresample=48000,aformat=channel_layouts={layout},volume={gain},afade=t=in:d=0.006[b];"
                         "[a][b]concat=n=2:v=0:a=1")
         subprocess.run(["ffmpeg","-nostdin","-v","error","-i",str(greeting),"-i",str(narration),
                         "-filter_complex",audio_filter,"-b:a","256k",str(mixed)],check=True)
@@ -587,7 +620,7 @@ def generate_presented_speech(script: str, output_path: Path, **voice_options) -
         for filename, rows in (("WORD_BOUNDARIES.json", shifted), ("SENTENCE_BOUNDARIES.json", sentences)):
             (work/filename).write_text(json.dumps(rows,ensure_ascii=False),encoding="utf-8")
         duration = _verified_voice_duration(mixed)
-        write_voice_profile(mixed, {**body_profile, "greeting": {"provider": "gemini", "voice": "Puck",
+        write_voice_profile(mixed, {**body_profile, "narration_gain": gain, "greeting": {"provider": "gemini", "voice": "Puck",
                                          "sha256": hashlib.sha256(greeting.read_bytes()).hexdigest()}})
         _publish_voice_take(mixed, output_path)
         return duration

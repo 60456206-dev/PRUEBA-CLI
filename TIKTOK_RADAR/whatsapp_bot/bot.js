@@ -23,6 +23,7 @@ const os = require('os');
 const { exec, spawn } = require('child_process');
 
 const {
+  getOwnerChat,
   recoverUnread,
   getFailureReport,
   deliveryReference,
@@ -615,6 +616,7 @@ client.on('auth_failure', (msg) => {
 });
 
 let recoveringUnread = null;
+let unreadRecovery = 'waiting';
 client.on('ready', async () => {
   isReady = true;
   currentQR = null;
@@ -630,20 +632,23 @@ client.on('ready', async () => {
     console.log(`[WA-BOT] Esperando primer mensaje autorizado para registrar dueño...`);
   }
 
-  recoveringUnread = (async () => {
-    for (const chat of await client.getChats()) {
-      if (ownerWid && chat.id._serialized !== ownerWid) continue;
-      await recoverUnread(chat, processMessage);
-    }
+  // Consultar solo al titular. Un grupo que no se pueda cargar no debe impedir sus pedidos.
+  unreadRecovery = 'running';
+  const recovery = (async () => {
+    if (!ownerWid) return;
+    const chat = await getOwnerChat(client, ownerWid, Chat);
+    await recoverUnread(chat, processMessage);
   })();
+  recoveringUnread = recovery;
   try {
-    await recoveringUnread;
+    await recovery;
+    if (recoveringUnread === recovery) unreadRecovery = ownerWid ? 'completed' : 'unbound';
   } catch (error) {
+    if (recoveringUnread === recovery) unreadRecovery = 'failed';
     console.warn('[WA-BOT] Mensajes pendientes de recuperar:', error.message);
   } finally {
-    recoveringUnread = null;
+    if (recoveringUnread === recovery) recoveringUnread = null;
   }
-
 });
 
 client.on('disconnected', (reason) => {
@@ -986,7 +991,10 @@ client.on('message_create', async msg => {
   try {
     // Durante la reconexión, la cola recuperada establece el orden de los pedidos.
     if (recoveringUnread && !['server_status', 'failure_report', 'project_condition'].includes(
-        classifyWhatsAppIntent(msg.body).intent)) await recoveringUnread;
+        classifyWhatsAppIntent(msg.body).intent)) {
+      // El manejador de ready registra los fallos. Conservar el mensaje recién llegado.
+      await recoveringUnread.catch(() => {});
+    }
     await processMessage(msg);
   } catch (error) {
     console.error('[WA-BOT] Mensaje pendiente:', error.message);
@@ -1002,6 +1010,7 @@ app.use(express.json({ limit: '100mb' }));
 app.get('/status', (req, res) => {
   res.json({
     ready: isReady,
+    unreadRecovery,
     owner: ownerWid,
     bot: botWid,
     hasQR: !!currentQR,

@@ -10,6 +10,14 @@ Las **141 pruebas de Python y 22 del bot** pasaron en la auditoría previa. Ensa
 
 ## Dónde retomar
 
+### Verificación en el servidor del 12 de diciembre
+
+Se desplegaron las correcciones en `~/TIKTOK-NEWS`. Pasaron 171 pruebas de Python y 27 del bot por copia, sin omisiones. El monitor y el bot aplican los controles de escenario de Karlo a su serie. Las noticias con el mismo presentador se validan con el dictamen de noticia y los cortes del montaje. El monitor y la portada verifican que los planos contengan imagen. Los pedidos ilegibles se conservan para revisión. Un reintento dañado queda bloqueado y permite comprobar el siguiente. La recuperación tras reconexión consulta el chat directo del titular y admite la lectura del contador sin cargar la ficha completa.
+
+Los dos recorridos de integración se completaron en una copia aislada. Se simularon las fuentes, las respuestas de los modelos, el cuerpo de la voz, la imagen de los planos y el transporte. La mezcla, el montaje de prueba, los subtítulos, la portada, la decodificación, las huellas, el respaldo y el control técnico usaron archivos reales. En la serie se verificaron dos fuentes, 14 planos y cero envíos. En RSS se descartó una suscripción, se corrigió una causa sin fuente y se obtuvo un solo acuse de paquete simulado para 18 planos, con identificadores del vídeo y de la portada. Los dos ensayos rechazaron subtítulos vacíos y detectaron la repetición del primer plano.
+
+El siguiente turno programado permitirá comprobar los proveedores, el render final y los acuses reales. El resto del documento conserva el diagnóstico y las pruebas de referencia previas al despliegue.
+
 ### Verificación local posterior a `c8f8575`
 
 | Ficha | Caso reproducido | Resultado de la corrección local |

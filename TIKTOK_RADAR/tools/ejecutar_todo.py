@@ -210,7 +210,7 @@ def produce_single_genre(
         "title": active_title,
         "delivery_dir": str(delivery_dir),
     })
-    print("[FASE 3] Ejecutando Ensamblador Algorítmico NLE (Remotion + Vector HUD + Transiciones + Subtítulos Kinetic + Audio -14.0 LUFS)...")
+    print("[FASE 3] Ejecutando Ensamblador Algorítmico NLE (Remotion + Vector HUD + Transiciones + Subtítulos Kinetic + Audio -14.8 LUFS)...")
     from original_episode import TechnicalRejection, VisualCorrectionRequired
     from reintento_diseno import DELAYS, MARKER, SceneDesignError, schedule
     corrected = False
@@ -337,7 +337,7 @@ def produce_single_genre(
     return final_mp4
 
 
-def main():
+def parse_production_args(argv=None):
     parser = argparse.ArgumentParser(description="Orquestador Maestro TikTok Radar 24/7")
     parser.add_argument("--skip-flow", action="store_true", help="Omitir generación en Flow y ensamblar directamente")
     parser.add_argument("--no-whatsapp", action="store_true", help="Omitir envío automático de paquete por WhatsApp")
@@ -363,7 +363,7 @@ def main():
     parser.add_argument("--all", action="store_true", help="Producir los 4 pilares automáticamente en lote")
     parser.add_argument("--retomar-diseno", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--pedido", help=argparse.SUPPRESS)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     args.control_turno = not args.no_lock
     if args.pedido and (args.no_lock or not re.fullmatch(r"\d+-[0-9a-f-]{36}", args.pedido)):
         parser.error("Pedido de cola inválido.")
@@ -374,6 +374,11 @@ def main():
     if args.all and args.count != 1:
         parser.error("Usa --all o --count para definir el lote.")
 
+    return args
+
+
+def main():
+    args = parse_production_args()
     try:
         _run_production(args)
     except QualityControlError:

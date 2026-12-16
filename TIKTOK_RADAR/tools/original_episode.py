@@ -370,7 +370,7 @@ def assemble(delivery, legacy, render_engine, *, force_rebuild=False, clean_cach
                     shutil.copy2(source, work / source.name)
         voice = work / voice.name
         profile = meta.get("voice_profile", {}).copy()
-        for key in ("sha256", "body", "greeting", "coverage"):
+        for key in ("sha256", "body", "greeting", "coverage", "narration_gain"):
             profile.pop(key, None)
         meta["voice_profile"] = {**profile, **read_voice_profile(voice)}
         save_json(work / "metadata.json", meta)
@@ -444,6 +444,12 @@ def assemble(delivery, legacy, render_engine, *, force_rebuild=False, clean_cach
                 raise ValueError("Cada corte necesita una escena propia.")
             for scene in scenes:
                 validate_scene(scene)
+            audio_options = {}
+            if meta.get("serie"):
+                from karlo_performance import direct_episode
+                score = direct_episode(scenes, beats, words, duration, voice)
+                meta["karlo_performance"] = score
+                audio_options = {k:score[k] for k in ("sfx_events","music_drop_window")}
             check_strategies(scenes, design_history)
             if meta.get("serie") and not (delivery / MASTER).exists():
                 tmp_plan = delivery / (PLAN + ".tmp")
@@ -464,7 +470,7 @@ def assemble(delivery, legacy, render_engine, *, force_rebuild=False, clean_cach
                     work / "WORD_BOUNDARIES.json",
                 )
                 synthesize_broadcast_audio_master(
-                    voice, duration, [], mixed, genre=meta["genre"]
+                    voice, duration, [], mixed, genre=meta["genre"], **audio_options
                 )
                 try:
                     render(

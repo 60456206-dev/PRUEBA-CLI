@@ -26,7 +26,7 @@ def _normalize_hex_color(value):
 
 
 VECTOR = {"type":"ARRAY","items":{"type":"NUMBER"},"minItems":3,"maxItems":3}
-MATERIALS = ("paint", "rubber", "cloth", "metal", "glass", "ceramic", "wood", "signal")
+MATERIALS = ("paint", "rubber", "cloth", "metal", "glass", "ceramic", "wood", "signal", "stone", "skin", "water")
 CAMERA_MOVES = ("locked", "arc", "dolly", "truck", "pedestal")
 LIGHTING = {"type":"OBJECT","properties":{
     "key":{"type":"STRING"}, "fill":{"type":"STRING"}, "rim":{"type":"STRING"},
@@ -36,6 +36,7 @@ PRIMITIVE = {"type":"OBJECT","properties":{
     "shape":{"type":"STRING","enum":["box","sphere","torus","cylinder","cone"]},
     "color":{"type":"STRING"}, "pos":VECTOR,"size":VECTOR,"rot":VECTOR,
     "material":{"type":"STRING","enum":list(MATERIALS)},
+    "curve":{"type":"STRING","enum":["smooth","linear","fall"]},
     "visibleDuring":{"type":"ARRAY","items":{"type":"NUMBER"},"minItems":2,"maxItems":2},
     "midPos":VECTOR,"midRot":VECTOR,"endPos":VECTOR,"endRot":VECTOR},
     "required":["shape","pos","size","color"]}
@@ -44,6 +45,9 @@ SCENE_SCHEMA = {"type":"OBJECT","properties":{
     "lighting":LIGHTING,
     "camera":{"type":"OBJECT","properties":{"pos":VECTOR,"at":VECTOR,"fov":{"type":"NUMBER"},"move":{"type":"STRING","enum":list(CAMERA_MOVES)}},
               "required":["pos","at","fov"]},
+    "sound":{"type":"OBJECT","properties":{
+        "cue":{"type":"STRING","enum":["paper","click","highlighter"]},
+        "at":{"type":"NUMBER","minimum":0,"maximum":1}},"required":["cue","at"]},
     "gesture":{"type":"STRING","enum":["rest","point","hold","react"]},
     "reactionAt":{"type":"NUMBER","minimum":0.05,"maximum":0.85},
     "nodes":{"type":"ARRAY","items":PRIMITIVE,"minItems":3},
@@ -71,7 +75,10 @@ def author_scene(spec):
         "hexadecimales de la fuente principal (key), el relleno ambiental (fill) y el contraluz (rim), y la "
         "exposición entre 0.7 y 1.25. Motívalos por el espacio y conserva detalle en piel y superficies claras. "
         "Elige material por pieza. Usa glass para vidrio real y metal "
-        "para superficies pulidas. En subjectIndex indica el índice de la pieza que explica la frase (la primera es 0). "
+        "para superficies pulidas. Usa wood para madera, cloth para tejido, stone para piedra y water para agua. "
+        "En curve elige linear para un giro uniforme o una cinta, fall solo para la caída libre desde el reposo "
+        "con endPos más bajo y sin midPos, y smooth para gestos controlados. "
+        "En subjectIndex indica el índice de la pieza que explica la frase (la primera es 0). "
         "En motion indica el índice de la pieza que se mueve, el campo pos o rot y su valor final absoluto "
         "y, si el movimiento vuelve al inicio, su punto intermedio en mid. Esa acción debe verse mientras "
         "suena la frase. En evidence enumera solo las otras piezas imprescindibles para demostrarla, "
@@ -80,7 +87,11 @@ def author_scene(spec):
         "Si la acción la revela en el transcurso del plano, visibleDuring son dos fracciones entre 0 y 1. "
         "Describe anticipación, acción y consecuencia con pos, midPos y endPos o rotaciones. "
         "Anima al menos una respuesta secundaria motivada: giro de rueda, articulación, aguja o pieza que se libera. "
+        "Solo si ocurre un contacto reconocible, indica en sound el instante at (fracción de 0 a 1) y "
+        "el efecto cue: click para un mecanismo, paper para papel, highlighter para un trazo. "
         "Elige un movimiento de cámara que revele la acción. Usa locked si el espectador compara posiciones. "
+        "Conserva contraste de luminosidad entre figura y fondo. Organiza primer término, acción y entorno "
+        "en tres profundidades y evita que se solapen las siluetas de las pruebas. "
         "Reserva debajo de la acción el espacio de subtítulos. sky son dos colores hexadecimales. "
         "Deja sitio para Karlo si participa. Elige su gesto en gesture. Su cuerpo se añade por separado. "
         "Usa react solo si la acción del desglose pide que Karlo reaccione a un resultado visible. En reactionAt indica "
@@ -258,6 +269,7 @@ def contextual_outfit(label):
                        block([-.17,1.02,.22],[.12,.05,.035],"#ec884b")])
     elif coat:
         pieces.append(block([0,.55,0],[.56,.23,.40],base))
+    pieces[0]["material"] = "cloth"
     return pieces
 
 
@@ -282,7 +294,7 @@ def place_host(scene, label="chaleco"):
     # El pivote de la cabeza está en el cuello y el de cada brazo, en el hombro.
     skin, hair, ink = "#bf8662", "#392e35", "#252c3a"
     def part(pos, size, color, material="paint"):
-        return dict(block(pos, size, color), material=material)
+        return dict(block(pos, size, color), material="skin" if color in (skin,"#b57a5b") else material)
     head = [
         part([0,.31,0],[.63,.61,.52],skin),
         part([0,.64,-.012],[.67,.16,.56],hair),
@@ -293,18 +305,18 @@ def place_host(scene, label="chaleco"):
         part([.22,.54,.29],[.17,.065,.07],"#18cfbe","ceramic"),
         part([.29,.59,.29],[.065,.08,.07],"#18cfbe","ceramic"),
         part([0,.255,.269],[.072,.068,.055],"#b57a5b"),
-        part([0,.16,.269],[.135,.029,.025],"#844c46"),
+        dict(part([0,.16,.269],[.135,.029,.025],"#753e3c"), facial="mouth"),
     ]
     for side in (-1,1):
         x = side*.15
         head.extend([part([side*.318,.31,-.008],[.068,.138,.14],skin),
-                     part([x,.441,.263],[.118,.033,.028],hair),
-                     dict(pos=[x,.342,.263], keys=[dict(t=.54,size=[1,1,1]),
+                     dict(part([x,.441,.263],[.118,.033,.028],hair), facial="brow"),
+                     dict(facial="eye",pos=[x,.342,.263], keys=[dict(t=.54,size=[1,1,1]),
                           dict(t=.57,size=[1,.12,1]),dict(t=.607,size=[1,1,1])],
                           children=[part([0,0,.012],[.096,.105,.033],ink),
                                     part([-.018,.026,.032],[.024,.022,.012],"#fff7df")])])
     gesture = pose.get("gesture", scene.pop("gesture", "rest"))
-    head_keys = [dict(t=.65,rot=[1,3,0]),dict(t=1,rot=[0,2,0])]
+    head_keys = [dict(t=.32,rot=[2,5,-1]),dict(t=.63,rot=[1,4,0]),dict(t=1,rot=[0,1,0])]
     cue = scene.pop("reactionAt", None)
     if gesture == "react":
         cue = pose.get("reactionAt", cue)
@@ -323,6 +335,17 @@ def place_host(scene, label="chaleco"):
                    children=[part([0,-.10,0],[.166,.24,.20],base,"cloth"),
                              part([0,-.235,0],[.157,.055,.193],"#536479","cloth"),
                              part([0,-.314,.02],[.148,.145,.18],skin)])
+        if gesture == "point" and side == 1:
+            # Anticipar en el hombro y extender el antebrazo alrededor del codo.
+            arm["keys"] = [dict(t=.14,rot=[-41,-4,12]), dict(t=.43,rot=[-61,-11,17]),
+                           dict(t=.68,rot=[-58,-9,15]),dict(t=1,rot=[-48,-4,9])]
+            wrist, hand = arm["children"][1:]
+            wrist["pos"][1] += .2
+            hand["pos"][1] += .2
+            elbow = dict(pos=[0,-.20,0],rot=[-9,0,0],keys=[
+                dict(t=.18,rot=[-27,0,0]),dict(t=.51,rot=[-12,0,0]),dict(t=1,rot=[-16,0,0])],
+                children=[wrist,hand,part([0,-.20,.06],[.07,.10,.07],skin)])
+            arm["children"][1:] = [elbow]
         if gesture == "react":
             arm["keys"] = [dict(t=cue, rot=arm["rot"]), dict(t=peak, rot=[-32,0,side*48]),
                            dict(t=1, rot=[-15,0,side*24])]
@@ -336,6 +359,7 @@ def place_host(scene, label="chaleco"):
 
 # Remotion cuenta los extremos del intervalo y anima en el reloj del plano completo.
 FRAMES_PER_SEGMENT = 48
+FRAME_SIZE = (1080, 1920)
 
 
 def signed_clip(clip):
@@ -344,25 +368,56 @@ def signed_clip(clip):
     return clip.is_file() and receipt.is_file() and receipt.read_bytes() == digest(clip).encode("ascii")
 
 
+def verify_frames(clip, frames, label):
+    """No confiar en el contador del contenedor si se perdió un fotograma."""
+    try:
+        probe = subprocess.run([
+            "ffprobe", "-v", "error", "-err_detect", "explode", "-select_streams", "V:0",
+            "-show_frames", "-show_entries",
+            "stream=width,height,nb_frames,r_frame_rate:frame=best_effort_timestamp_time", "-of", "json", str(clip),
+        ], capture_output=True, check=True, timeout=max(30,frames//4))
+        if probe.stderr.strip():
+            raise ValueError("Error al decodificar")
+        result = json.loads(probe.stdout)
+        stream = result["streams"][0]
+        times = [float(row["best_effort_timestamp_time"]) for row in result["frames"]]
+        if len(times) != frames:
+            raise RuntimeError(f"{label} incompleto: {len(times)} de {frames} fotogramas.")
+        if ((stream["width"],stream["height"]) != FRAME_SIZE
+                or stream.get("r_frame_rate") != "24/1"
+                or stream.get("nb_frames") not in (None,"N/A",str(frames))
+                or any(not math.isfinite(t) or abs(t - i/24) > .002 for i,t in enumerate(times))):
+            raise ValueError("Formato o reloj inesperado")
+    except (OSError, subprocess.SubprocessError, ValueError, TypeError, KeyError, IndexError) as error:
+        raise RuntimeError(f"{label} inválido para el montaje vertical a 24 fps: {error}") from error
+
+
 def sign_clip(clip, frames, label):
     from visual_originality import digest
-    count = subprocess.check_output([
-        "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
-        "stream=nb_frames", "-of", "csv=p=0", str(clip),
-    ], text=True).strip()
-    if count != str(frames):
-        raise RuntimeError(f"{label} incompleto: {count} de {frames} fotogramas.")
-    clip.with_suffix(".sha256").write_text(digest(clip), encoding="ascii")
+    receipt = clip.with_suffix(".sha256")
+    receipt.unlink(missing_ok=True)
+    verify_frames(clip, frames, label)
+    temporary = receipt.with_suffix(".sha256.tmp")
+    temporary.write_text(digest(clip), encoding="ascii")
+    os.replace(temporary, receipt)
 
 
 def render_segment(job, clip, frames, label):
     from remotion_renderer import render_remotion_batch
-    # El navegador dispone de 180 s por fotograma, además del arranque del proceso.
-    result = render_remotion_batch([dict(job, outputLocation=str(clip))], concurrency=1,
-                                   timeout_sec=180 * (frames + 2))
-    if not result.get(str(clip)):
-        raise RuntimeError(f"Remotion interrumpió el {label}.")
-    sign_clip(clip, frames, label)
+    # Solo repetir una salida recibida pero dañada. Una interrupción del navegador
+    # conserva el punto de reanudación del supervisor.
+    for attempt in range(2):
+        result = render_remotion_batch([dict(job, outputLocation=str(clip))], concurrency=1,
+                                       timeout_sec=180 * (frames + 2))
+        if not result.get(str(clip)):
+            raise RuntimeError(f"Remotion interrumpió el {label}.")
+        try:
+            sign_clip(clip, frames, label)
+            return
+        except RuntimeError as error:
+            if attempt:
+                raise
+            print(f"[MIGA] {error} Se repite únicamente el tramo afectado.", flush=True)
 
 
 def render_shot(job, clip, frames, label):
@@ -475,8 +530,11 @@ def render(scenes, starts, duration, audio, captions, output, cover, *, cache=No
         playlist = render_shots(scenes, starts, total_frames, Path(folder),backend=backend)
         subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "concat",
                         "-i", str(playlist), "-map", "0:v:0", "-c", "copy", str(silent)], check=True)
-    subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-ss",str(max(0,starts[1]/72) if len(starts)>1 else 0),
+    verify_frames(silent,total_frames,"montaje de planos")
+    first_frames = starts[1] if len(starts) > 1 else total_frames
+    cover_frame = round((first_frames - 1)*scenes[0].get("reactionAt",.35))
+    subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-ss",str(cover_frame/24),
                     "-i",str(silent),"-frames:v","1",str(cover)], check=True)
     subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(silent),"-i",str(audio),
-                    "-vf","ass=subtitles.ass","-map","0:v","-map","1:a","-c:v","libx264","-preset","veryfast",
+                    "-vf",f"ass={captions.name}","-map","0:v","-map","1:a","-c:v","libx264","-preset","veryfast",
                     "-crf","17","-c:a","copy","-movflags","+faststart",str(output)],cwd=captions.parent,check=True)
