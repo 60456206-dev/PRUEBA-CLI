@@ -22,6 +22,56 @@ from generador_portada import generate_tiktok_hashtags
 
 
 class CertificacionEditorial(unittest.TestCase):
+    def test_response_is_sampled_before_karlo_reacts_and_checked_before_delivery(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)/"episodio"
+            folder.mkdir()
+            master = folder/history.MASTER
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=90x160:r=24:d=1",
+                            str(master)], check=True)
+            Image.new("RGB",(180,320),"blue").save(folder/"PORTADA_TIKTOK_916.jpg")
+            demo = dict(stage="resultado",mode="response",anchor="baja",cause="carga",effect="giro",
+                        frames=24,action_frame=8,result_frame=16)
+            scene = dict(location="Banco",reactionAt=16/23,experiment=demo)
+            beat = dict(shot_id="SH01",text="La barra baja.",start_sec=0,end_sec=1,discovery_stage="resultado")
+            meta = dict(title="Balanza",serie="ingenieria",presenter="Karlo",setting="Taller",
+                        discovery={"resultado":beat["text"]},beats=[beat],shots=[dict(id="SH01",**scene)])
+            history.save_json(folder/history.PLAN,[scene])
+            history.save_json(folder/"metadata.json",meta)
+            sha = history.digest(master)
+            history.save_json(folder/"QC_AUDIT_REPORT.json",dict(verdict="PASS",sha256_master=sha))
+            local = dict(estado="conservar",fotogramas=24,sha256_master=sha,planos=[])
+            row = dict(id="SH01",visible=True,lugar_visible=True,detalle_lugar="Banco del taller",
+                       reaccion_posterior=True,demostracion_clara=True,evidencia_observada="La barra se inclina.")
+            report = dict(escenario_reconocible=True,observacion_escenario="Banco y balanza.",
+                          apertura_con_accion=True,planos=[row],portada_legible=True,
+                          repeticiones=[],recomendacion="conservar")
+
+            def respond(request, **kwargs):
+                schema = json.loads(request.data)["generationConfig"]["responseSchema"]
+                required = schema["properties"]["planos"]["items"]["required"]
+                self.assertIn("demostracion_clara",required)
+                self.assertIn("evidencia_observada",required)
+                payload = {"candidates":[{"content":{"parts":[{"text":json.dumps(report)}]}}]}
+                return io.BytesIO(json.dumps(payload).encode())
+
+            with patch.object(reviewer,"inspect_master",return_value=local), \
+                 patch.dict(os.environ,{"GEMINI_API_KEY":"simulada"}), patch("urllib.request.urlopen",side_effect=respond):
+                self.assertTrue(reviewer.verify(folder,meta))
+            self.assertIsNotNone(monitor._reviewed_package_hashes(folder))
+            audit = folder/"REVISION_VISUAL.json"
+            checked = history.read_json(audit)
+            for edits in ({"demostracion_clara":False},{"evidencia_observada":" "},{"demostracion_clara":None}):
+                changed = {**row,**edits}
+                if changed["demostracion_clara"] is None:
+                    del changed["demostracion_clara"]
+                history.save_json(audit,dict(checked,planos=[changed]))
+                self.assertIsNone(monitor._reviewed_package_hashes(folder))
+            history.save_json(audit,checked)
+            demo["stage"]="prediccion"
+            history.save_json(folder/"metadata.json",meta)
+            self.assertIsNone(monitor._reviewed_package_hashes(folder))
+
     def test_title_backgrounds_fit_both_crops_and_caption_uses_published_title(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)

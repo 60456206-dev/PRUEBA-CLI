@@ -1,0 +1,99 @@
+<div id="latencia-candidato-c">
+  <style>
+    #latencia-candidato-c{display:grid;gap:1em;--voz:var(--viz-series-1);--piano:var(--viz-series-2);--verso:var(--viz-series-3);--demora:var(--viz-series-4)}
+    #latencia-candidato-c .lc-title{padding-inline-end:88px}
+    #latencia-candidato-c .lc-label{display:flex;justify-content:space-between;align-items:baseline;gap:.25em 1em;flex-wrap:wrap}
+    #latencia-candidato-c .lc-label strong{font-weight:500}
+    #latencia-candidato-c .lc-timeline{display:grid;gap:.75em}
+    #latencia-candidato-c .lc-lane{display:grid;gap:.34em}
+    #latencia-candidato-c .lc-track{display:flex;height:1.18em;background:color-mix(in srgb,var(--foreground) 6%,transparent);border-radius:4px;overflow:hidden}
+    #latencia-candidato-c .lc-track span{display:block;height:100%}
+    #latencia-candidato-c .lc-ticks{display:flex;justify-content:space-between}
+    #latencia-candidato-c .lc-key{display:flex;gap:.5em 1.25em;flex-wrap:wrap}
+    #latencia-candidato-c .lc-key span{display:inline-flex;align-items:center;gap:.42em}
+    #latencia-candidato-c .lc-key i{display:inline-block;width:.8em;height:.8em;border-radius:2px}
+    #latencia-candidato-c .lc-voice{background:var(--voz)}
+    #latencia-candidato-c .lc-piano{background:var(--piano)}
+    #latencia-candidato-c .lc-sing{background:var(--verso)}
+    #latencia-candidato-c .lc-delay{background:repeating-linear-gradient(125deg,var(--demora) 0 3px,color-mix(in srgb,var(--demora) 28%,transparent) 3px 6px)}
+  </style>
+  <div class="lc-title">
+    <h2>Del pedido al primer verso</h2>
+    <div class="text-small text-muted">Simulación · 6 s de piano inicial · sin latencia de red ni de TikTok</div>
+  </div>
+  <div class="viz-controls">
+    <label class="form-label" for="c-gen">Preparar el canto · <output class="tabular-nums" id="c-gen-v" for="c-gen">4 s</output>
+      <input id="c-gen" class="form-range" type="range" min="1" max="10" step="1" value="4">
+    </label>
+    <label class="form-label" for="c-ret">Retraso añadido en OBS · <output class="tabular-nums" id="c-ret-v" for="c-ret">5 s</output>
+      <input id="c-ret" class="form-range" type="range" min="0" max="10" step="1" value="5">
+    </label>
+  </div>
+  <div class="lc-key text-small">
+    <span><i class="lc-voice"></i>Preparación</span><span><i class="lc-piano"></i>Piano</span><span><i class="lc-sing"></i>Inicio del canto</span><span><i class="lc-delay"></i>Retraso de OBS</span>
+  </div>
+  <div class="lc-timeline tabular-nums" aria-live="polite">
+    <div class="lc-lane">
+      <div class="lc-label"><strong>Voz lista</strong><span id="c-voice-time"></span></div>
+      <div class="lc-track" aria-hidden="true"><span id="c-voice" class="lc-voice"></span></div>
+    </div>
+    <div class="lc-lane">
+      <div class="lc-label"><strong>En Unreal</strong><span id="c-ue-time"></span></div>
+      <div class="lc-track" aria-hidden="true"><span id="c-pre" class="lc-piano"></span><span class="lc-sing" id="c-song"></span></div>
+    </div>
+    <div class="lc-lane">
+      <div class="lc-label"><strong>Salida de OBS</strong><span id="c-out-time"></span></div>
+      <div class="lc-track" aria-hidden="true"><span id="c-wait" class="lc-delay"></span><span id="c-out-pre" class="lc-piano"></span><span class="lc-sing" id="c-out-song"></span></div>
+      <div class="lc-ticks text-small text-muted" id="c-axis" aria-hidden="true"></div>
+    </div>
+    <div class="lc-label"><strong id="c-result"></strong><span class="text-small">Compases de 2 s · 120 bpm en 4/4</span></div>
+  </div>
+  <script>
+    (function(){
+      const root = document.getElementById("latencia-candidato-c");
+      const el = key => root.querySelector("#c-"+key);
+      const gen=el("gen"), ret=el("ret");
+      const secs=n=>n+" s";
+      const set=(id,t)=>el(id).textContent=t;
+      function update(){
+        const voice=gen.valueAsNumber, delay=ret.valueAsNumber;
+        const start=Math.max(6,2*Math.ceil(voice/2));
+        const total=24;
+        const length=(key,seconds)=>el(key).style.width=(100*seconds/total)+"%";
+        set("gen-v",secs(voice)); set("ret-v",secs(delay));
+        gen.setAttribute("aria-valuetext",secs(voice)); ret.setAttribute("aria-valuetext",secs(delay));
+        set("voice-time",secs(voice));
+        set("ue-time","Piano 0 s · canto "+secs(start));
+        set("out-time","Piano "+secs(delay)+" · canto "+secs(start+delay));
+        set("result",voice>6?"Piano adicional · "+secs(start-6):"Margen antes del canto · "+secs(6-voice));
+        length("voice",voice);length("pre",start);length("song",4);length("wait",delay);
+        length("out-pre",start);length("out-song",4);
+        const axis=el("axis");
+        axis.replaceChildren();
+        for(let i=0;i<=total;i+=4){
+          const label=document.createElement("span");
+          label.textContent=secs(i); axis.appendChild(label);
+        }
+      }
+      function restore(state){
+        const data=state?.modelContent;
+        const valid=(n,min)=>Number.isInteger(n)&&n>=min&&n<=10;
+        gen.value=valid(data?.preparacion,1)?data.preparacion:4;
+        ret.value=valid(data?.retrasoOBS,0)?data.retrasoOBS:5;
+        update();
+      }
+      restore(window.openai?.widgetState);
+      window.addEventListener("openai:set_globals",({detail})=>{
+        const g=detail?.globals;
+        if(g && "widgetState" in g)restore(g.widgetState);
+      });
+      for(const control of [gen,ret]){
+        control.addEventListener("input",update);
+        control.addEventListener("change",()=>{
+          const modelContent={preparacion:gen.valueAsNumber,retrasoOBS:ret.valueAsNumber};
+          window.openai?.setWidgetState?.({modelContent,privateContent:null}).catch(()=>{});
+        });
+      }
+    })();
+  </script>
+</div>

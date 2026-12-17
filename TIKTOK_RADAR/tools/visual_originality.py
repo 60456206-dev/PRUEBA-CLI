@@ -239,7 +239,10 @@ def validate_scene(scene):
                     or not last < key["t"] <= 1):
                 raise ValueError("Fotogramas clave fuera de orden")
             last = key["t"]
-            for k in set(key) - {"t"}:
+            if "ease" in key and (key["ease"] not in ("smooth","linear","gravity","decelerate","hold")
+                                  or not any(k in key for k in fields)):
+                raise ValueError("Curva del tramo inválida")
+            for k in set(key) - {"t","ease"}:
                 if (
                     k not in fields
                     or not vector(key[k])
@@ -312,6 +315,12 @@ def validate_scene(scene):
             if count > 220:
                 raise ValueError("Demasiados objetos por plano")
             transforms(n, ("pos", "rot", "size"))
+            previous_pos = n.get("pos")
+            for key in n.get("keys", []):
+                if key.get("ease") == "gravity" and (not previous_pos or "pos" not in key
+                                                      or key["pos"][1] >= previous_pos[1]):
+                    raise ValueError("La gravedad requiere que la pieza descienda en ese tramo.")
+                previous_pos = key.get("pos", previous_pos)
             if n.get("curve") == "fall":
                 path = [k["pos"] for k in n.get("keys",[]) if "pos" in k]
                 if len(path) != 1 or "pos" not in n or path[0][1] >= n["pos"][1]:
@@ -383,11 +392,14 @@ def strategy_conflicts(names, history, treatment="", setting="", locations=()):
 
 
 
-def design_scenes(meta, history, checkpoint=None, frame_counts=None):
+def design_scenes(meta, history, checkpoint=None, frame_counts=None, *, marks=None):
     from editorial_director import _call_gemini_json
     from reintento_diseno import SceneDesignError
 
     lines = [b["text"] for b in meta["beats"]]
+    experiment = bool(meta.get("serie") and meta.get("discovery"))
+    if experiment and (not marks or frame_counts is None):
+        raise ValueError("Faltan el reloj y las marcas de palabra del experimento.")
     past = sorted({s["strategy"] for e in history for s in e["shots"] if s["strategy"]})
     prompt = (
         f"Dirige un corto educativo 3D de miniaturas para {meta['title']}. Necesito exactamente {len(lines)} planos. No fusiones frases. Frases en orden: "
@@ -406,6 +418,13 @@ def design_scenes(meta, history, checkpoint=None, frame_counts=None):
     if meta.get("serie"):
         prompt += (f" Karlo viste {meta['npc_suit']}. Integra su acción en la apertura "
                    "y en el descubrimiento central. El espectador debe ver el mecanismo al oírlo.")
+    if experiment:
+        from karlo_experiment import STAGING
+        prompt += (" Dirige cada frase según su etapa. Conserva la identidad y la escala de las piezas, "
+                   "los apoyos y el sentido del movimiento. Muestra la variable modificada y su efecto. "
+                   "Antes del resultado deja al espectador decidir. Evita anticipar la solución. "
+                   + json.dumps([b["discovery_stage"] for b in meta["beats"]]) + " "
+                   + json.dumps(STAGING, ensure_ascii=False))
     if meta.get("serie") or meta.get("presenter") == "Karlo":
         prompt += (" Karlo se presenta en primera persona mientras ya se ve el suceso en la apertura. "
                    "Referencia visual complementaria: @thevanroblox. Si ayuda a explicar una frase, pasa "
@@ -420,8 +439,10 @@ def design_scenes(meta, history, checkpoint=None, frame_counts=None):
     notes = meta.get("observaciones_visuales")
     signature = signature_of(["escenarios-v2",meta.get("title"),lines,notes,meta.get("serie"),
                               meta.get("presenter"),meta.get("npc_suit")])
+    if experiment:
+        signature = signature_of(["experimento-v1",signature,meta["discovery"],marks,frame_counts])
     saved = read_json(checkpoint) if checkpoint and checkpoint.exists() else {}
-    if saved.get("signature") == signature_of(["escenarios-v1",lines,notes,archive_entries]):
+    if not experiment and saved.get("signature") == signature_of(["escenarios-v1",lines,notes,archive_entries]):
         saved.update(signature=signature,archive_signature=archive_signature)
     elif saved.get("signature") != signature:
         saved = {}
@@ -465,6 +486,10 @@ def design_scenes(meta, history, checkpoint=None, frame_counts=None):
     def fit_scene(scene, index):
         if frame_counts is None:
             return scene
+        if experiment:
+            from karlo_experiment import validate_experiment
+            validate_scene(scene)
+            validate_experiment(scene, meta["beats"][index], marks, frame_counts[index])
         from revision_local_miga import LayoutCorrectionRequired, prepare_layout
         candidate = [scene]
         try:
@@ -485,7 +510,9 @@ El toro tiene el agujero vertical. Sólidos unitarios. Escala positiva. Animaci�
 keys es una lista en orden con t de 0.01 a 1, y pos, rot o size absolutas. Escenifica la acción,
 no solo la cámara. 12 a 35 piezas bien colocadas. Encuadre vertical 9:16 de ancho visible aproximado 2.8
 unidades, que mantenga el sujeto dentro. Sin texto, URLs ni medios externos. Color en formato #rrggbb."""
-        needs_host = bool(meta.get("serie")) and (index in (0, len(lines)//2) or meta["npc_suit"].casefold() in line.casefold())
+        beat = meta["beats"][index]
+        discovery = beat.get("music_drop") if experiment else index == len(lines)//2
+        needs_host = bool(meta.get("serie")) and (index == 0 or discovery or meta["npc_suit"].casefold() in line.casefold())
         if index == 0 and meta.get("presenter") == "Karlo":
             needs_host = True
             spec += " Reserva espacio para Karlo junto a la acción. Su figura se añade al montar la escena."
@@ -505,7 +532,11 @@ unidades, que mantenga el sujeto dentro. Sin texto, URLs ni medios externos. Col
             spec += " En el encuadre anterior: " + layout_feedback[str(index)]
         for _ in range(5):
             try:
-                scene = author_scene(spec) if meta.get("serie") else _call_gemini_json(spec, timeout_sec=75)
+                if experiment:
+                    words = marks[beat["word_start_idx"]:beat["word_end_idx"]+1]
+                    scene = author_scene(spec,beat=beat,marks=words,frames=frame_counts[index])
+                else:
+                    scene = author_scene(spec) if meta.get("serie") else _call_gemini_json(spec, timeout_sec=75)
                 if not scene:
                     raise ValueError("Los servicios de diseño no devolvieron una maqueta.")
                 scene["strategy"] = name
@@ -545,7 +576,7 @@ unidades, que mantenga el sujeto dentro. Sin texto, URLs ni medios externos. Col
             if scene is not None:
                 try:
                     scenes[i] = fit_scene(scene, i)
-                except ValueError as exc:
+                except (ValueError, KeyError, TypeError, IndexError) as exc:
                     layout_feedback[str(i)] = str(exc)
                     scenes[i] = None
 

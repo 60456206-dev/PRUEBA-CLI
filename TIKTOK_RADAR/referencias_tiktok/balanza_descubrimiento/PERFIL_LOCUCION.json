@@ -1,0 +1,41 @@
+{
+  "body": {
+    "provider": "gemini",
+    "voice": "Puck"
+  },
+  "direction": {
+    "target_wpm": 170,
+    "source_wpm": 183.2,
+    "source_seconds": 63.225167,
+    "body_tempo": 0.9828,
+    "reflections": [
+      {
+        "word_index": 32,
+        "status": "extended",
+        "start": 11.261,
+        "end": 12.361,
+        "added_seconds": 0.08,
+        "quiet_seconds": 0.92
+      }
+    ],
+    "greeting_gain": 0.45327,
+    "take_wpm": 178.4,
+    "previous_source_seconds": 51.696458,
+    "delivered_wpm": 177.2
+  },
+  "sha256": "211ef52d5862fbe1a454b751ecdf4b8574a433aae5b5689a2ac4d9ff864c6523",
+  "narration_gain": 1.03599,
+  "greeting": {
+    "provider": "gemini",
+    "voice": "Puck",
+    "sha256": "279d1acc022a536170a32c32a1f1c20f5a702d8c2b103e5ad786534159eca97d"
+  },
+  "coverage": {
+    "raw_seconds": 65.58125,
+    "tempo": 1.0,
+    "last_voice_seconds": 65.56,
+    "padding_seconds": 0.429,
+    "word_count": 195,
+    "duration_seconds": 66.01025
+  }
+}

@@ -61,6 +61,12 @@ function seriesReviewApproved(meta, review, deliveryDir) {
     if (local.estado !== 'conservar' || local.sha256_master !== review.sha256_master) return false;
   }
   if (!Array.isArray(review.planos)) return false;
+  const experiment = 'discovery' in meta || meta.beats?.some(beat => 'discovery_stage' in beat);
+  if (experiment && (!meta.serie || meta.presenter !== 'Karlo' || !meta.discovery ||
+      !meta.beats.every((beat, i) => Object.hasOwn(meta.discovery, beat.discovery_stage) &&
+        meta.shots[i].experiment?.stage === beat.discovery_stage) ||
+      !review.planos.every(row => row.demostracion_clara === true &&
+        typeof row.evidencia_observada === 'string' && row.evidencia_observada.trim()))) return false;
   const requiresLocation = meta.revision_lugar_por_plano === true ||
     review.planos.some(row => 'lugar_visible' in row || 'detalle_lugar' in row);
   if (requiresLocation && !review.planos.every(row => row.lugar_visible === true &&
@@ -72,6 +78,7 @@ function seriesReviewApproved(meta, review, deliveryDir) {
     Array.isArray(meta.beats) && meta.beats.length > 0 &&
     review.planos.length === meta.beats.length &&
     review.planos.every((row, index) => row.visible === true && row.id === meta.beats[index].shot_id &&
+      (!('demostracion_clara' in row) || row.demostracion_clara === true) &&
       (!('reaccion_posterior' in row) || row.reaccion_posterior === true));
 }
 

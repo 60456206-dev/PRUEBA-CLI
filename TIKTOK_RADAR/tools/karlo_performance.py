@@ -86,15 +86,20 @@ def _direct_face(parts, sizes, cue, seed, direction):
             if span >= 16:
                 # Mirada previa a la acción y regreso al espectador.
                 gaze = [dict(t=max(.03,cue-.12),pos=[x+direction*.011,y-.004,z]),
-                        dict(t=min(.94,cue+.13),pos=[x+direction*.011,y-.004,z]),
+                        dict(t=max(cue,min(.94,cue+.13)),pos=[x+direction*.011,y-.004,z]),
                         dict(t=1,pos=[x,y,z])]
                 by_time = {}
                 for key in blinks + gaze:
                     by_time.setdefault(key["t"],{}).update(key)
                 part["keys"] = [by_time[t] for t in sorted(by_time)]
         elif role == "brow" and span >= 8:
+            # Si el resultado se ve al final, acortar el gesto sin anticipar la respuesta.
+            if round(cue*span) >= span-1:
+                part.pop("keys", None)
+                continue
+            peak = min(cue+.10, max(.96, (1+cue)/2))
             part["keys"] = [dict(t=cue,pos=[x,y,z]),
-                            dict(t=min(.96,cue+.10),pos=[x,y+.017,z]),
+                            dict(t=peak,pos=[x,y+.017,z]),
                             dict(t=1,pos=[x,y,z])]
 
 
@@ -105,7 +110,9 @@ def _sound_design(scenes, beats, cuts):
     reaction_drop = None
     for scene, beat, start, stop in zip(scenes, beats, cuts, cuts[1:]):
         cue = beat.get("sfx_cue")
-        reaction = scene.get("reactionAt")
+        demo = scene.get("experiment")
+        reaction = (demo["result_frame"]/(demo["frames"]-1) if demo
+                    else scene.get("reactionAt"))
         reveal = bool(beat.get("music_drop"))
         def instant_at(fraction):
             return round((start + round(fraction*(stop-start-1)))/FPS, 3)
@@ -153,8 +160,11 @@ def direct_episode(scenes, beats, words, duration, voice):
             if track is None:
                 track = articulation(words, voice_energy(voice,cuts[-1]))
             seed = hashlib.sha256(scene["strategy"].encode()).digest()[0]/255
-            cue = scene.get("reactionAt",.32 + .25*seed)
-            subject = next((n for n in scene["nodes"] if n.get("focus") and not n.get("character")),None)
+            demo = scene.get("experiment")
+            cue = (demo["result_frame"]/(demo["frames"]-1) if demo
+                   else scene.get("reactionAt",.32 + .25*seed))
+            subject = (scene["nodes"][demo["primary"]] if demo else next(
+                (n for n in scene["nodes"] if n.get("focus") and not n.get("character")),None))
             direction = 0
             if subject and "pos" in subject and "pos" in host:
                 dx,_,dz = np.subtract(subject["pos"],host["pos"])

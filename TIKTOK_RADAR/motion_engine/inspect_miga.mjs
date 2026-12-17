@@ -46,6 +46,20 @@ function inspect(shot, frames) {
   const bounds=actionBounds(shot.nodes);
   const samples=new Set([0, .10,.28,.50,.72,.90,1].map(f=>Math.round(f*(frames-1))));
   for (const s of subjects) for (const f of [s.during[0],(s.during[0]+s.during[1])/2,s.during[1]]) samples.add(Math.round(f*(frames-1)));
+  // Un contacto puede durar un solo fotograma entre dos muestras regulares.
+  for (const {node} of animated) for (const key of node.keys || []) {
+    // Las piezas auxiliares del experimento también pueden ocultar la prueba,
+    // aunque hereden la curva de su nodo.
+    if (!key.ease && !shot.experiment) continue;
+    const nearest = Math.round(key.t*(frames-1));
+    if (key.ease==="hold") {
+      const change = nearest/Math.max(1,frames-1)<key.t ? nearest+1 : nearest;
+      samples.add(change-1);
+      samples.add(change);
+    } else {
+      samples.add(nearest);
+    }
+  }
   for (let frame=0;frame<frames;frame++) {
     const t=frame/Math.max(1,frames-1);
     for (const {node,object} of animated) {

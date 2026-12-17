@@ -206,13 +206,21 @@ def value_at(node, field, t, default):
             continue
         end = key["t"]
         target = np.asarray(key[field])
-        if t <= end:
-            p = np.clip((t - previous_t) / max(0.00001, end - previous_t), 0, 1)
+        if t == end:
+            return target
+        if t < end:
+            # Mismas curvas y reloj por campo que en MigaCamera.vector.
+            mode = key.get("ease", node.get("curve"))
+            if mode == "hold":
+                return previous
+            p = max(0., (t - previous_t) / (end - previous_t))
             weight = p * p * (3 - 2 * p)
-            if node.get("curve") == "linear":
-                weight = p
-            elif node.get("curve") == "fall" and field == "pos":
+            if mode in ("gravity", "fall") and field == "pos":
                 weight = np.array([p, p*p, p])
+            elif mode in ("linear", "gravity"):
+                weight = p
+            elif mode == "decelerate":
+                weight = p * (2 - p)
             return previous + (target - previous) * weight
         previous_t, previous = end, target
     return previous

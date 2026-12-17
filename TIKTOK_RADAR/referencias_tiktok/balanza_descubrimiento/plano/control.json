@@ -1,0 +1,264 @@
+{
+  "sha256_master": "21f0d330924a614dbc463010dd9a81903031e90f41cb8c2b89b2f4fcfc40b5f7",
+  "fotogramas": 39,
+  "planos": [
+    {
+      "id": "SH01",
+      "fotogramas": 39,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La barra baja por la izquierda",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 483
+        },
+        {
+          "sujeto": "0.0",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 483
+        },
+        {
+          "sujeto": "Izquierda",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 64
+        },
+        {
+          "sujeto": "Derecha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 64
+        },
+        {
+          "sujeto": "El apoyo central permanece vertical",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 243
+        },
+        {
+          "sujeto": "Eje",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 43
+        },
+        {
+          "sujeto": "Karlo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 488
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 10,
+      "fraccion_clara_poco_saturada": 0.0023,
+      "fraccion_en_movimiento_maxima": 0.04771
+    }
+  ],
+  "estado": "conservar",
+  "tipo": "Calibración de un único plano de la balanza",
+  "frase": "¡Baja el extremo izquierdo!",
+  "sha256_locucion": "211ef52d5862fbe1a454b751ecdf4b8574a433aae5b5689a2ac4d9ff864c6523",
+  "inicio_locucion_s": 30.25,
+  "fin_locucion_s": 31.86,
+  "segundo_resultado": 31.25,
+  "medicion_y_fichas_360x640": [
+    [
+      262.0,
+      262.0
+    ],
+    [
+      262.0,
+      262.0
+    ],
+    [
+      263.0,
+      262.0
+    ],
+    [
+      263.5,
+      261.0
+    ],
+    [
+      265.0,
+      260.0
+    ],
+    [
+      267.0,
+      260.0
+    ],
+    [
+      268.0,
+      259.0
+    ],
+    [
+      270.0,
+      258.0
+    ],
+    [
+      272.0,
+      257.0
+    ],
+    [
+      274.0,
+      256.0
+    ],
+    [
+      276.0,
+      255.0
+    ],
+    [
+      278.5,
+      254.0
+    ],
+    [
+      281.0,
+      252.0
+    ],
+    [
+      283.0,
+      251.0
+    ],
+    [
+      285.0,
+      250.0
+    ],
+    [
+      287.0,
+      249.0
+    ],
+    [
+      289.0,
+      247.0
+    ],
+    [
+      290.0,
+      246.0
+    ],
+    [
+      292.0,
+      245.0
+    ],
+    [
+      293.0,
+      244.0
+    ],
+    [
+      294.0,
+      244.0
+    ],
+    [
+      296.0,
+      243.0
+    ],
+    [
+      296.0,
+      242.5
+    ],
+    [
+      297.0,
+      242.0
+    ],
+    [
+      297.0,
+      242.0
+    ],
+    [
+      297.0,
+      242.0
+    ],
+    [
+      297.0,
+      242.0
+    ],
+    [
+      297.0,
+      242.0
+    ],
+    [
+      297.0,
+      242.0
+    ],
+    [
+      297.0,
+      242.0
+    ],
+    [
+      297.0,
+      242.0
+    ],
+    [
+      297.0,
+      242.0
+    ],
+    [
+      297.0,
+      242.0
+    ],
+    [
+      297.0,
+      242.0
+    ],
+    [
+      297.0,
+      242.0
+    ],
+    [
+      297.0,
+      242.0
+    ],
+    [
+      297.0,
+      242.0
+    ],
+    [
+      297.0,
+      242.0
+    ],
+    [
+      297.0,
+      242.0
+    ]
+  ],
+  "revision_del_fragmento": {
+    "modelo": "gemini-3.5-flash-lite",
+    "recomendacion": "conservar",
+    "motivo": "Las fichas comienzan niveladas en el fotograma inicial, el lado izquierdo baja correctamente respecto al pivote de manera clara en los fotogramas siguientes, y Karlo reacciona abriendo los brazos al final. Además, los subtítulos acompañan visualmente y de forma sincronizada el cambio indicado."
+  }
+}

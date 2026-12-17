@@ -1,5 +1,18 @@
 import {Box3,Euler,MathUtils,Matrix4,Quaternion,Vector3} from "three";
 
+// La clave de llegada dirige sólo este tramo del campo que contiene.
+// En caída libre sólo se acelera el eje vertical. El giro conserva su velocidad.
+function interpolate(prior, next, u, mode, field) {
+  if (mode==="hold") return prior;
+  if ((mode==="gravity" || mode==="fall") && field==="pos") {
+    return prior.map((v,i)=>v+(next[i]-v)*(i===1 ? u*u : u));
+  }
+  let weight = u*u*(3-2*u);
+  if (mode==="linear" || mode==="gravity") weight = u;
+  if (mode==="decelerate") weight = u*(2-u);
+  return prior.map((v,i)=>v+(next[i]-v)*weight);
+}
+
 export function vector(node, field, t, fallback) {
   if (field==="size" && node.speech?.length) {
     return node.speech[Math.round(t*(node.speech.length-1))];
@@ -9,13 +22,10 @@ export function vector(node, field, t, fallback) {
   for (const key of node.keys || []) {
     const next = key[field];
     if (!next) continue;
-    if (t <= key.t) {
+    if (t===key.t) return next;
+    if (t<key.t) {
       const u = MathUtils.clamp((t-start)/(key.t-start),0,1);
-      const ease = node.curve==="linear" ? u : u*u*(3-2*u);
-      if (node.curve==="fall" && field==="pos") {
-        return prior.map((v,i)=>v+(next[i]-v)*(i===1 ? u*u : u));
-      }
-      return prior.map((v,i)=>v+(next[i]-v)*ease);
+      return interpolate(prior,next,u,key.ease ?? node.curve,field);
     }
     start = key.t;
     prior = next;
@@ -43,7 +53,11 @@ export function moveCamera(camera, shot, t) {
 export function actionBounds(nodes) {
   const times = new Set(Array.from({length:25},(_,i)=>i/24));
   function addKeys(n) {
-    n.keys?.forEach(k=>times.add(k.t));
+    n.keys?.forEach(k=>{
+      times.add(k.t);
+      // El padre puede moverse mientras una pieza mantiene la posición.
+      if (k.ease==="hold") times.add(Math.max(0,k.t-Number.EPSILON));
+    });
     n.children?.forEach(addKeys);
   }
   nodes.forEach(addKeys);

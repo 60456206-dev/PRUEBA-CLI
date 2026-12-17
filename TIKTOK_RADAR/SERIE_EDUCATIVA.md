@@ -1,5 +1,42 @@
 # TikTok Radar · Paradojas e ingeniería
 
+## Cómo se monta un descubrimiento de Karlo
+
+Las series nuevas de paradojas e ingeniería se escriben en cinco etapas. El público elige una respuesta, Karlo hace una prueba, se ve el resultado, se explica la causa y queda un reto diferente. El guionista apunta a 190–205 palabras. Puede extender la explicación cuando hagan falta pasos con respaldo. El primer resultado debe empezar en la primera mitad del texto. El auditor contrasta las frases con los pasajes y comprueba que la pregunta final se pueda resolver con lo aprendido.
+
+El auditor lee la narración sin divisiones y señala la primera frase que revela la respuesta. Tiene que coincidir con la frase que abre el resultado para que el cambio visible y la reacción de Karlo ocurran a tiempo. El auditor también debe resolver el reto a partir de lo explicado.
+
+La ficha de investigación guarda los cinco textos. En `metadata.json`, `discovery` conserva la versión aprobada y cada frase de `beats` lleva `discovery_stage`. El montaje comprueba que las marcas de la locución cubren el guion en orden con una sola presentación. Los episodios antiguos conservan su diseño cuando se reanudan.
+
+El auditor debe citar el pasaje que sustenta el resultado, la causa y la respuesta al reto. El motor coteja cada cita con las fuentes enviadas y guarda las tres en `discovery_evidence`. Un dictamen con reservas o sin citas verificables detiene el paso a locución. La pertinencia de cada cita depende del auditor. Si solo se ha documentado cómo funciona el mecanismo, se puede mostrar el paso del reposo al funcionamiento sin atribuirle mejoras de rendimiento.
+
+### Voz y tiempo para pensar
+
+Puck recibe una dirección de voz para todo el relato. El objetivo es una media de 170 palabras por minuto con cambios de entonación y ritmo según la etapa. El motor iguala los niveles del saludo y el cuerpo y puede moderar el cuerpo hasta un 4 % antes de medir las palabras. Si la toma queda por debajo de 60,1 s o supera 195 palabras por minuto, pide una segunda lectura del mismo guion con información de la primera. Si ambas fallan, se conserva la toma anterior.
+
+Tras la pregunta de predicción se busca un intervalo de 1,1 s entre palabras. Se amplían hasta dos pausas en huecos de voz comprobados y se desplazan las marcas posteriores. Si no hay un hueco seguro, el audio queda intacto y el perfil registra `unverified`. En `PERFIL_LOCUCION.json`, `direction.reflections` distingue el intervalo entre marcas, el silencio medido y los segundos añadidos.
+
+La [prueba de la balanza con Puck](referencias_tiktok/balanza_descubrimiento/Karlo_balanza_Puck.mp3) dura 66,01 s. Se puede escuchar la pregunta desde el segundo 7,38 y el resultado desde el 30,26. El [guion de prueba](referencias_tiktok/balanza_descubrimiento/GUION.txt) y el [perfil de voz](referencias_tiktok/balanza_descubrimiento/PERFIL_LOCUCION.json) acompañan la toma. Es una referencia de ritmo y sincronización, pendiente de aceptación.
+
+### Demostración y revisión automática
+
+Cada frase selecciona de una a cuatro palabras consecutivas de la voz. Su marca temporal fija el fotograma de la acción en la maqueta a 24 fps. Una pieza muestra el cambio y otra permite comprobarlo. El plano guarda en `DIRECCION_VISUAL.json` la palabra, el fotograma de la acción y el del resultado en `experiment`. Los índices de cada plano empiezan en cero.
+
+| Movimiento | Qué comprueba el motor |
+|---|---|
+| Comparación | La cámara y la pieza de referencia quedan fijas. |
+| Respuesta | La segunda pieza espera a que llegue la primera. |
+| Contacto | Una esfera o caja se detiene en la cara de una caja fija alineada con los ejes. |
+| Rodadura | Una esfera avanza en horizontal y gira según la distancia recorrida y su radio. |
+
+En comparaciones y respuestas, las piezas sujetas a la principal pueden compartir su giro y su desplazamiento. El motor admite caída desde el reposo, giro uniforme, frenado y espera. Son relaciones geométricas y trayectorias programadas. Para un mecanismo complejo se sigue necesitando un diseño propio que respete sus restricciones físicas.
+
+El inspector comprueba la visibilidad de las piezas en las claves de movimiento. La revisión contrasta la frase con el inicio, la acción y la consecuencia. Si una segunda pieza responde y Karlo reacciona al resultado, el inspector separa el resultado y el gesto en dos muestras. Una pausa o una nueva locución que cambie el reloj obliga a comprobar de nuevo las marcas de la maqueta.
+
+En las entregas con `discovery`, el monitor y el bot de WhatsApp comprueban que la etapa de cada plano coincida con su frase. Cada fila de `REVISION_VISUAL.json` debe incluir `demostracion_clara` con valor verdadero y una descripción en `evidencia_observada`. Si falta alguno de estos datos se bloquea el envío.
+
+El [fragmento de calibración](referencias_tiktok/balanza_descubrimiento/plano/Karlo_balanza_prueba.mp4) corresponde a «¡Baja el extremo izquierdo!». En la [maqueta](referencias_tiktok/balanza_descubrimiento/plano/maqueta.json) de 39 fotogramas, la barra termina de girar en el fotograma 24 y Karlo abre los brazos después. La [revisión automática](referencias_tiktok/balanza_descubrimiento/plano/control.json) se limita a ese plano de prueba. El fragmento usa la locución sin música y los subtítulos del mismo tramo.
+
 ## Plan de trabajo del 8 de diciembre de 2026
 
 1. Conectar AUTO, los dos turnos diarios y los pedidos temáticos al investigador y al auditor de guiones. Registrar la consulta, los artículos y su procedencia por episodio.

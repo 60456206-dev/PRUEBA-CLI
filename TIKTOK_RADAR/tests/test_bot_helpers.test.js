@@ -118,6 +118,35 @@ test('la entrega de Miga requiere la revisión favorable de sus propios planos',
   assert.equal(hasApprovedVisualReview(folder), false);
 });
 
+test('el bot comprueba la etapa y la evidencia visual de cada experimento antes de enviar', t => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'radar-experimento-'));
+  t.after(() => fs.rmSync(folder, {recursive:true, force:true}));
+  const write = (name, data) => fs.writeFileSync(path.join(folder, name), JSON.stringify(data));
+  const hash = createHash('sha256').update('prueba').digest('hex');
+  for (const name of ['NOTICIERO_FINAL_62S.mp4','PORTADA_TIKTOK_916.jpg']) {
+    fs.writeFileSync(path.join(folder,name),'prueba');
+  }
+  write('QC_AUDIT_REPORT.json',{verdict:'PASS',sha256_master:hash});
+  write('REVISION_LOCAL.json',{estado:'conservar',sha256_master:hash});
+  const meta = {serie:'ingenieria',presenter:'Karlo',setting:'Taller',discovery:{resultado:'Baja.'},
+    beats:[{shot_id:'SH01',discovery_stage:'resultado'}],
+    shots:[{id:'SH01',location:'Banco',experiment:{stage:'resultado'}}]};
+  write('metadata.json',meta);
+  const review = {sha256_master:hash,sha256_portada:hash,firma_editorial:'revision',
+    escenario_reconocible:true,apertura_con_accion:true,portada_legible:true,
+    recomendacion:'conservar',repeticiones:[]};
+  const row = {id:'SH01',visible:true,lugar_visible:true,detalle_lugar:'Banco del taller'};
+  const proof = {...row,demostracion_clara:true,evidencia_observada:'Baja la barra.'};
+  for (const [sample,allowed] of [[row,false],[{...proof,demostracion_clara:false},false],
+    [{...proof,evidencia_observada:' '},false],[proof,true]]) {
+    write('REVISION_VISUAL.json',{...review,planos:[sample]});
+    assert.equal(hasApprovedVisualReview(folder),allowed);
+  }
+  meta.shots[0].experiment.stage = 'prediccion';
+  write('metadata.json',meta);
+  assert.equal(hasApprovedVisualReview(folder),false);
+});
+
 test('un reintento recupera el acuse de la portada exacta antes de enviar o recuperar el documento', async t => {
   const deliveryDir = fs.mkdtempSync(path.join(os.tmpdir(),'radar-envio-'));
   t.after(() => fs.rmSync(deliveryDir, {recursive:true,force:true}));

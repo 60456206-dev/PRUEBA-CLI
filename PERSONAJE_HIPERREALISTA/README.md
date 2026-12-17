@@ -2,6 +2,12 @@
 
 Pipeline modular para producir vídeos 9:16 hiperrealistas (`1080×1920 @ 24fps`, `H.264 High CRF 16`, `-14.0 LUFS`) del **Candidato C** con transición **Genjutsu Live-Action**, preservando micro-poros de piel y continuidad biométrica.
 
+## TikTok LIVE
+
+Para elegir el equipo y preparar la emisión, consultar el [plan profesional de producción](STREAMER_TIKTOK_LIVE.md#9-plan-profesional-de-producción) y la [calculadora de presupuesto con registro de ensayos](05_streamer_live/Presupuesto_Candidato_C.xlsx).
+
+La [guía del Candidato C como streamer](STREAMER_TIKTOK_LIVE.md) propone cómo preparar el rostro en reposo, animar la voz y los gestos, seleccionar comentarios y probar el directo en OBS. Incluye [pedidos musicales imprevistos](STREAMER_TIKTOK_LIVE.md#6-pedidos-inesperados-del-chat) y un [ensayo instrumental con tres pedidos simulados](05_streamer_live/ensayos/Piano_a_pedido_del_chat.mp3). La integración en vivo está pendiente.
+
 ## Requisitos verificados
 - Sistema: `ffmpeg`, `ffprobe`, fuentes `Montserrat` (`/usr/share/fonts/truetype/montserrat/`).
 - Python: `Pillow`, `numpy`, `pysubs2`, `edge-tts`.

@@ -30,20 +30,42 @@ def cover_crop_box(size):
     return left, top, left + crop_width, top + crop_height
 
 
+def review_frames(scene, frames):
+    """Usar el reloj de la acción, incluso si la palabra decisiva llega al final."""
+    span = frames - 1
+    demo = scene.get("experiment")
+    if demo:
+        hit, result = demo["action_frame"], demo["result_frame"]
+        if demo["frames"] != frames or not 0 < hit <= result < span:
+            raise ValueError("Las muestras del experimento no coinciden con el plano.")
+        after = min(span, result + max(1, round(.12 * span)))
+        # Cuando una segunda pieza responde, la acción y el resultado son instantes distintos.
+        if result > hit and scene.get("reactionAt") is not None:
+            return (0, hit, result, after)
+        return (0, hit, after)
+    cue = scene.get("reactionAt")
+    fractions = (0.10,0.52,0.90) if cue is None else (min(.10,cue/2), cue, cue+.12)
+    return tuple(round(f * span) for f in fractions)
+
+
 def contact_sheet(folder, beats, scenes=None, total_frames=None):
     tile_w, tile_h = 160, 284
-    sheet = Image.new("RGB", (tile_w*9, ((len(beats)+2)//3)*(tile_h+20)), "#21252b")
-    draw = ImageDraw.Draw(sheet)
     starts = [round(24 * beat["start_sec"]) for beat in beats]
     ends = [*starts[1:], total_frames if total_frames is not None else round(24 * beats[-1]["end_sec"])]
+    selections = [review_frames(scenes[i] if scenes else {}, end-start)
+                  for i,(start,end) in enumerate(zip(starts,ends))]
+    width = max(map(len, selections))
+    per_row = 9 // width
+    height = (len(beats)+per_row-1)//per_row
+    sheet = Image.new("RGB", (tile_w*width*per_row, height*(tile_h+20)), "#21252b")
+    draw = ImageDraw.Draw(sheet)
     for index, beat in enumerate(beats):
-        x, y = index%3*tile_w*3, index//3*(tile_h+20)
+        x, y = index%per_row*tile_w*width, index//per_row*(tile_h+20)
+        samples = selections[index]
         draw.text((x+3,y+2), beat["shot_id"],fill="white")
-        cue = scenes[index].get("reactionAt") if scenes else None
-        fractions = (0.10,0.52,0.90) if cue is None else (min(.10,cue/2), cue, cue+.12)
-        for column, fraction in enumerate(fractions):
+        for column, offset in enumerate(samples):
             # Los cortes del render son intervalos de fotogramas con el extremo final excluido.
-            frame = starts[index] + round(fraction * (ends[index] - starts[index] - 1))
+            frame = starts[index] + offset
             start_us = frame * 1_000_000 // 24
             pixels = subprocess.check_output(["ffmpeg","-nostdin","-v","error","-ss",f"{start_us}us",
                 "-i",str(folder/MASTER),"-frames:v","1","-vf",f"scale={tile_w}:{tile_h}",
@@ -65,8 +87,12 @@ def preserve_preview(folder):
             os.replace(out.name, destination/file.name)
 
 
-def approved(review, *, require_location=False):
+def approved(review, *, require_location=False, require_experiment=False):
     rows = review["planos"]
+    if require_experiment and not all(row.get("demostracion_clara") is True
+            and isinstance(row.get("evidencia_observada"), str) and row["evidencia_observada"].strip()
+            for row in rows):
+        return False
     if require_location or any("lugar_visible" in row or "detalle_lugar" in row for row in rows):
         if not all(row.get("lugar_visible") is True and isinstance(row.get("detalle_lugar"), str)
                    and row["detalle_lugar"].strip() for row in rows):
@@ -75,7 +101,8 @@ def approved(review, *, require_location=False):
             and review.get("repeticiones")==[] and review.get("recomendacion")=="conservar"
             and review.get("escenario_reconocible",True) is True
             and review.get("apertura_con_accion",True) is True
-            and all(r.get("reaccion_posterior",True) is True for r in review["planos"]))
+            and all(r.get("reaccion_posterior",True) is True and r.get("demostracion_clara",True) is True
+                    for r in review["planos"]))
 
 
 def setting_references(deliveries, history, master_sha):
@@ -147,6 +174,9 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
         preserve_preview(folder)
         return False
     reactions = [beat["shot_id"] for beat, scene in zip(beats, scenes) if scene.get("reactionAt") is not None]
+    experiments = [s.get("experiment") for s in scenes] if meta.get("discovery") else []
+    if meta.get("discovery") and (len(experiments) != len(beats) or not all(experiments)):
+        raise ValueError("Faltan las demostraciones de la revisión educativa.")
 
     def complete(review):
         rows = review.get("planos")
@@ -163,6 +193,9 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
                     return False
         return (isinstance(rows, list) and all(isinstance(r, dict) and isinstance(r.get("visible"), bool) for r in rows)
                 and [r.get("id") for r in rows] == expected
+                and (not experiments or all(isinstance(r.get("demostracion_clara"), bool)
+                     and isinstance(r.get("evidencia_observada"), str) and r["evidencia_observada"].strip()
+                     for r in rows))
                 and isinstance(review.get("portada_legible"), bool)
                 and isinstance(review.get("repeticiones"), list)
                 and all(isinstance(item, str) for item in review["repeticiones"])
@@ -185,6 +218,8 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
         series, karlo, "editorial-9-recorte", [(place,digest(path)) for place,path in expanded.items()]]
     if comparison_stills:
         signature_parts.append([(p.name, digest(p)) for p in comparison_stills])
+    if experiments:
+        signature_parts.append(["descubrimiento-v2",meta["discovery"]])
     if origin_sheet is not None:
         signature_parts.append([meta["sha256_revision_de"], digest(origin_sheet)])
     signature = hashlib.sha256(json.dumps(signature_parts,ensure_ascii=False).encode()).hexdigest()
@@ -217,7 +252,7 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
         raise RuntimeError("Falta GEMINI_API_KEY para la revisión visual.")
     contact_sheet(folder, beats, scenes, local.get("fotogramas"))
     actions = {shot["id"]: shot.get("action", "") for shot in meta.get("shots", [])}
-    prompt = ("Examina de izquierda a derecha los tres instantes de cada plano y la portada. "
+    prompt = ("Examina de izquierda a derecha los instantes de cada plano y la portada. "
               "Juzga por lo que aparece en pantalla si un espectador que ve el episodio una vez puede identificar "
               "qué cambia, qué lo provoca y cuál es el resultado. Comprueba que los subtítulos, el brillo del vidrio, "
               "las sombras, los movimientos secundarios y la cámara dejan ver la acción principal. "
@@ -239,6 +274,16 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
                   "Si alguna vista falla, indica portada_legible=false y explica el ajuste en motivo."})
     if series:
         parts.append({"text": "Comprueba el personaje de bloques, su pasador turquesa y el vestuario de la apertura."})
+    if experiments:
+        parts.append({"text": "En cada plano indica demostracion_clara (booleano) y evidencia_observada "
+                      "(qué cambia entre las muestras y con qué se compara). Se ven el inicio, la acción "
+                      "en la palabra elegida y la consecuencia. En prediccion y reto comprueba que se vean "
+                      "las alternativas sin revelar la solución. En experimento, resultado y explicacion "
+                      "verifica la relación física o la comparación que muestra la maqueta. Marca false si la "
+                      "imagen contradice la frase, el objeto atraviesa el apoyo, solo cambia la cámara o falta "
+                      "la consecuencia. Describe el ajuste. Contrasta estas intenciones con lo visible: "
+                      + json.dumps([{k:d[k] for k in ("stage","mode","anchor","cause","effect")}
+                                    for d in experiments], ensure_ascii=False)})
     if karlo:
         parts.append({"text":"Devuelve apertura_con_accion (booleano). Karlo se presenta con el fenómeno "
                       "ya en cuadro y la primera acción del tema ocurre en ese mismo plano. Un saludo aislado falla. "
@@ -247,8 +292,9 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
                       "por sí solos no bastan. Si la exposición borra las pistas o el decorado tapa la acción, "
                       "marca false y describe lo que se pierde. Una superficie naturalmente clara es válida."})
     if reactions:
-        parts.append({"text":"En " + ", ".join(reactions) + " las tres muestras corresponden al inicio, al "
-                      "resultado previsto y al gesto posterior. En cada una de esas filas devuelve "
+        parts.append({"text":"En " + ", ".join(reactions) + " las dos últimas muestras corresponden al "
+                      "resultado previsto y al gesto posterior. Si hay cuatro muestras, la segunda muestra "
+                      "la acción que provoca el resultado. En cada uno de esos planos devuelve "
                       "reaccion_posterior (booleano). Comprueba que el resultado se ve y que Karlo "
                       "reacciona después. Si se anticipa o la secuencia es ilegible, marca false."})
     if meta.get("setting"):
@@ -314,6 +360,8 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
     row = {"id":string, "visible":boolean, "observacion":string}
     if karlo:
         row.update(lugar_visible=boolean, detalle_lugar=string)
+    if experiments:
+        row.update(demostracion_clara=boolean, evidencia_observada=string)
     if reactions:
         row["reaccion_posterior"] = boolean
         parts.append({"text":"En los planos que no tienen gesto de reacción previsto, indica reaccion_posterior=true."})

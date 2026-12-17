@@ -14,7 +14,8 @@ import {bindOptics} from "./MigaOptics";
 
 type Vec = [number, number, number];
 type Pose = {pos?:Vec; rot?:Vec; size?:Vec; at?:Vec};
-type Animated = Pose & {keys?:Array<Pose & {t:number}>};
+type Ease = "smooth"|"linear"|"gravity"|"decelerate"|"hold";
+type Animated = Pose & {keys?:Array<Pose & {t:number; ease?:Ease}>};
 type Finish = "paint"|"rubber"|"cloth"|"metal"|"glass"|"ceramic"|"wood"|"signal"|"skin"|"stone"|"water";
 type Node = Animated & {curve?:"linear"|"smooth"|"fall"; speech?:Vec[]; shape?:string; color?:string; children?:Node[]; material?:Finish; focus?:boolean; character?:string};
 type Move = "locked"|"dolly"|"arc"|"truck"|"pedestal";

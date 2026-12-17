@@ -61,8 +61,15 @@ SCENE_SCHEMA = {"type":"OBJECT","properties":{
     "required":["sky","lighting","camera","nodes","subjectIndex","motion"]}
 
 
-def author_scene(spec):
+def author_scene(spec, *, beat=None, marks=None, frames=None):
     from editorial_director import _call_gemini_json
+    motion_direction = (
+        "Para volver al inicio, indica un punto intermedio en mid. Describe anticipación, acción y "
+        "consecuencia con pos, midPos y endPos o rotaciones. Anima una respuesta secundaria motivada. "
+        if beat is None else
+        "Indica solo el destino de la pieza principal en motion.end. El motor calcula el tiempo y "
+        "la respuesta. Anima otras piezas solo si su movimiento se deriva del cambio de la principal. "
+    )
     instruction = (
         " Modela las piezas del mecanismo y sus conexiones inmediatas. Construye sus detalles funcionales "
         "con unas 10 a 30 piezas cuando la acción lo requiera. El entorno más lejano se modela después. "
@@ -77,16 +84,14 @@ def author_scene(spec):
         "Elige material por pieza. Usa glass para vidrio real y metal "
         "para superficies pulidas. Usa wood para madera, cloth para tejido, stone para piedra y water para agua. "
         "En curve elige linear para un giro uniforme o una cinta, fall solo para la caída libre desde el reposo "
-        "con endPos más bajo y sin midPos, y smooth para gestos controlados. "
+        "con posición final más baja, y smooth para gestos controlados. "
         "En subjectIndex indica el índice de la pieza que explica la frase (la primera es 0). "
         "En motion indica el índice de la pieza que se mueve, el campo pos o rot y su valor final absoluto "
-        "y, si el movimiento vuelve al inicio, su punto intermedio en mid. Esa acción debe verse mientras "
-        "suena la frase. En evidence enumera solo las otras piezas imprescindibles para demostrarla, "
+        f"en end. {motion_direction}Esa acción debe verse mientras suena la frase. "
+        "En evidence enumera solo las otras piezas imprescindibles para demostrarla, "
         "mediante nodeIndex y su función en la acción. Puedes dejar evidence vacío. "
         "El decorado queda en nodes. "
         "Si la acción la revela en el transcurso del plano, visibleDuring son dos fracciones entre 0 y 1. "
-        "Describe anticipación, acción y consecuencia con pos, midPos y endPos o rotaciones. "
-        "Anima al menos una respuesta secundaria motivada: giro de rueda, articulación, aguja o pieza que se libera. "
         "Solo si ocurre un contacto reconocible, indica en sound el instante at (fracción de 0 a 1) y "
         "el efecto cue: click para un mecanismo, paper para papel, highlighter para un trazo. "
         "Elige un movimiento de cámara que revele la acción. Usa locked si el espectador compara posiciones. "
@@ -96,7 +101,12 @@ def author_scene(spec):
         "Deja sitio para Karlo si participa. Elige su gesto en gesture. Su cuerpo se añade por separado. "
         "Usa react solo si la acción del desglose pide que Karlo reaccione a un resultado visible. En reactionAt indica "
         "la fracción del plano en que se revela ese resultado (0.05 a 0.85). Mantén la evidencia a la vista.")
-    scene = _call_gemini_json(spec + instruction, timeout_sec=100, response_schema=SCENE_SCHEMA)
+    schema = SCENE_SCHEMA
+    if beat is not None:
+        from karlo_experiment import experiment_schema, choreograph, direction
+        instruction += direction(beat)
+        schema = experiment_schema(schema)
+    scene = _call_gemini_json(spec + instruction, timeout_sec=100, response_schema=schema)
     if not scene:
         raise ValueError("Los servicios de diseño no devolvieron una maqueta.")
     nodes = scene.get("nodes")
@@ -125,6 +135,7 @@ def author_scene(spec):
         if not isinstance(name, str) or not name.strip():
             raise ValueError("Indica qué demuestra cada pieza incluida en evidence.")
         selected(item.get("nodeIndex")).update(focus=True, proof=name.strip())
+    moving = None
     if "motion" in scene:
         motion = scene.pop("motion")
         if not isinstance(motion, dict) or motion.get("field") not in ("pos", "rot"):
@@ -154,6 +165,10 @@ def author_scene(spec):
                 keys.append(dict(t=time, **pose))
         if keys:
             node["keys"] = keys
+    if beat is not None:
+        if not isinstance(scene.get("demonstration"), dict) or not moving or not moving.get("keys"):
+            raise ValueError("El experimento necesita una demostración y un movimiento principal.")
+        choreograph(scene, motion, beat, marks, frames)
     return scene
 
 

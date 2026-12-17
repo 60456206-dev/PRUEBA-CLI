@@ -1,6 +1,24 @@
 # Dónde nos quedamos
 
-Actualizado el 16 de diciembre de 2026.
+Actualizado el 17 de diciembre de 2026.
+
+## Personaje hiperrealista · Candidato C para TikTok LIVE
+
+Proyecto activo. La [guía](PERSONAJE_HIPERREALISTA/STREAMER_TIKTOK_LIVE.md) incluye pedidos musicales imprevistos. Revisados la semilla, la hoja de continuidad y KF3. Para tocar instrumentos visibles se recomienda MetaHuman y un teclado virtual. LiveAvatar queda como prueba opcional de conversación. [Ensayo instrumental](PERSONAJE_HIPERREALISTA/05_streamer_live/ensayos/Piano_a_pedido_del_chat.mp3) generado y verificado técnicamente con pedidos simulados. Pendientes elección del usuario, prueba de canto, animación de manos e integración real del chat. Sin emisión ni servicios contratados.
+
+Las secciones 7 a 9 recomiendan conducción humana, 30 fps y 0 s de retraso adicional en OBS. Se desaconseja Kaggle para emitir. Si no hay PC propia adecuada, se propone ensayar en AWS G5.4xlarge Windows, separada de TikTok Radar. La [calculadora](PERSONAJE_HIPERREALISTA/05_streamer_live/Presupuesto_Candidato_C.xlsx) compara cinco perfiles con tarifas del 16 de diciembre. Pendientes acceso LIVE de la cuenta y ensayo de carga. Sin contratación ni despliegue.
+
+## TikTok Radar · Descubrimiento, voz y animación de Karlo
+
+Implementado en las dos copias locales. Karlo propone una predicción, hace una prueba, muestra el resultado, lo explica y plantea un reto. El auditor identifica la primera respuesta y cita los pasajes. Puck ajusta el ritmo y las pausas. Los movimientos de la maqueta se sincronizan con la voz y se revisan antes de la entrega. Pasaron 225 pruebas de Python y 28 del bot en cada copia. Los 34 archivos coinciden por SHA-256. Paquete local en `~/.local/state/tiktok-radar/despliegues/descubrimiento-20261216T2320/`. Pendientes GitHub y AWS.
+
+Muestras en `TIKTOK_RADAR/referencias_tiktok/balanza_descubrimiento/`. Voz de 66,01 s con 1,10 s entre palabras tras la predicción. Dos transcripciones oyen «cuelgo» por «cuelga». El control automático recomienda conservar el plano de 39 fotogramas por la inclinación y la reacción sincronizadas. Sin aceptación del usuario ni envío. Pelton solo se usó para probar el guion y el auditor.
+
+## TikTok Radar · Generación manual en AWS
+
+El 16 de diciembre a las 03:07 UTC arrancó en AUTO el episodio de la carretera, inicialmente sin envío. A las 03:09 llegó al 22 % con guion revisado y voz Puck. A las 03:24 el usuario pidió completar control de calidad y WhatsApp. SSH a `3.141.97.172` agotó el tiempo de espera al retomar. No se relanzó el turno.
+
+Al recuperar acceso, revisar el PID 21019 y `~/.local/state/tiktok-radar/manual-20261216T030736Z-AHlGWC/turno.log`. En `~/TIKTOK-NEWS/entregas/2026-12-16_EDU_ESPACIO_PARADOJAS/`, verificar máster, portada, dictamen automático y `WHATSAPP_RECIBO.json`. Completar solo los envíos aprobados sin acuse.
 
 ## TikTok Radar · Sincronización del motor
 

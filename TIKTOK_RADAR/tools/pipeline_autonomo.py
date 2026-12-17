@@ -26,6 +26,7 @@ from typing import Dict, Any, List, Optional
 # Importar el escáner de noticias y generador de audio
 sys.path.append(str(Path(__file__).parent))
 from news_radar import enrich_news_item, scan_all_sources, kw_match
+import karlo_voice
 from audio_generator import (
     DEFAULT_COSTA_RICA_STYLE,
     generate_speech,
@@ -352,7 +353,8 @@ def generate_monetizable_storyboard(news: Dict[str, Any]) -> Dict[str, Any]:
         script = introduce_presenter(generate_edutainment_3d_script(news_enriched, pillar_key))
         words = script.split()
         word_count = len(words)
-        est_duration = round(word_count / 3.6, 1)
+        est_duration = round(word_count*60/karlo_voice.TARGET_WPM if news_enriched.get("serie")
+                             else word_count/3.6, 1)
 
         story_metrics = extract_story_metrics(
             title=title,
@@ -393,6 +395,10 @@ def generate_monetizable_storyboard(news: Dict[str, Any]) -> Dict[str, Any]:
             news_item=news_enriched,
         )
         beats = build_narrative_beat_sheet(script, shots, news=news_enriched, genre_label=pillar_key)
+        discovery = news_enriched.get("discovery")
+        if discovery and not needs_flow_design:
+            from karlo_experiment import apply_discovery
+            apply_discovery(beats, discovery, script)
 
         beat_texts_by_shot: Dict[str, List[str]] = {}
         for b in beats:
@@ -406,6 +412,7 @@ def generate_monetizable_storyboard(news: Dict[str, Any]) -> Dict[str, Any]:
 
         return {
             "content_mode": "edutainment_3d_npc",
+            **({"discovery": discovery} if discovery and not needs_flow_design else {}),
             "visual_style": vis_style,
             "brick_plaque": brick_plaque,
             "scholar_dossier": news_enriched.get("scholar_dossier") or {},
@@ -604,6 +611,21 @@ async def synthesize_voiceover(
         return duration
 
 
+def _direct_puck(script, output_path, options):
+    """Evaluar la voz montada en la carpeta privada antes de publicarla."""
+    previous = None
+    for attempt in range(2):
+        seconds = generate_presented_speech(script, output_path, educational=True,
+                                            previous_seconds=previous, **options)
+        wpm = len(script.split())*60/seconds
+        if seconds >= 60.1 and wpm <= karlo_voice.MAX_WPM:
+            return
+        if not attempt:
+            previous = read_voice_profile(output_path)["direction"]["source_seconds"]
+            print(f"[PIPELINE] Puck en {seconds:.2f} s ({wpm:.1f} ppm). Segunda toma con más calma.", flush=True)
+    raise ValueError(f"Locución de Puck fuera de ritmo tras dos tomas ({seconds:.2f} s, {wpm:.1f} ppm).")
+
+
 def _prepare_voiceover(script, output_path, voice, compact, require_puck):
     from caption_timing import distribute_words, read_marks
     from ensamblador_final import extract_acoustic_speech_blocks
@@ -619,20 +641,22 @@ def _prepare_voiceover(script, output_path, voice, compact, require_puck):
 
     if require_puck:
         voice_gemini = "Puck"
-    options = dict(voice_gemini=voice_gemini, voice_edge=voice_edge, style=DEFAULT_COSTA_RICA_STYLE,
+    style = karlo_voice.STYLE if require_puck else DEFAULT_COSTA_RICA_STYLE
+    options = dict(voice_gemini=voice_gemini, voice_edge=voice_edge, style=style,
                    tighten=tighten, prefer_edge=prefer_edge, rate_edge=rate_edge, pitch_edge=pitch_edge)
-    if voice_gemini.casefold() == "puck" and script.startswith("Soy Karlo. "):
+    if require_puck and script.startswith("Soy Karlo. "):
+        _direct_puck(script, output_path, options)
+    elif voice_gemini.casefold() == "puck" and script.startswith("Soy Karlo. "):
         try:
             generate_presented_speech(script, output_path, **options)
         except RuntimeError:
-            if require_puck:
-                raise
             # El respaldo graba el guion entero con una sola voz, incluido el saludo.
             generate_speech(script, output_path, **options)
     else:
         generate_speech(script, output_path, require_gemini=require_puck, **options)
 
     profile = read_voice_profile(output_path)
+    directed = bool(profile.get("direction"))
     dur = probe_duration(output_path)
     raw_duration = dur
     # Una toma de 58 s puede alcanzar 60,4 s con atempo=0,96. El cierre admite 2 s.
@@ -660,8 +684,8 @@ def _prepare_voiceover(script, output_path, voice, compact, require_puck):
         raise ValueError("La locución contiene una pausa superior a 4 s sin indicación editorial.")
     pad_s = extra_tail = 0.
     tempo = 1.
-    # Si queda por debajo de 61.1s, aplicar ajuste máximo 0.96 (imperceptible, sin volverla lenta) y pad de cierre
-    if 0 < dur < 61.1:
+    # La serie ya moderó el ritmo antes de alinear. Preservar el saludo y los tiempos de reflexión.
+    if not directed and 0 < dur < 61.1:
         factor = max(0.96, dur / 61.4)
         if 0.96 <= factor <= 0.992:
             print(f"[PIPELINE] Ajuste sutil de tempo ({factor:.3f}) sin perder naturalidad vocal...", flush=True)
@@ -695,7 +719,7 @@ def _prepare_voiceover(script, output_path, voice, compact, require_puck):
             dur = probe_duration(output_path)
 
         print(f"[PIPELINE] ✅ Duración final monetizable asegurada: {dur:.2f}s", flush=True)
-    elif compact and dur > 65.2:
+    elif compact and not directed and dur > 65.2:
         factor = min(1.06, dur / 63.8)
         if factor >= 1.01:
             print(f"[PIPELINE] Compactación sutil ({factor:.3f}) para mantener rango óptimo <=65.0s...", flush=True)
@@ -721,6 +745,8 @@ def _prepare_voiceover(script, output_path, voice, compact, require_puck):
                         "-af", f"apad=pad_dur={extra_tail:.3f}", "-b:a", "256k", str(tail_path)], check=True)
         tail_path.replace(output_path)
         dur = probe_duration(output_path)
+    if directed:
+        profile["direction"]["delivered_wpm"] = round(len(words)*60/dur, 1)
     write_voice_profile(output_path, {**profile, "coverage": {
         "raw_seconds": raw_duration, "tempo": tempo, "last_voice_seconds": round(last_voice / tempo, 3),
         "padding_seconds": round(pad_s + extra_tail, 3), "word_count": len(words), "duration_seconds": dur,
@@ -942,6 +968,8 @@ def run_pipeline(
         "presenter": "Karlo",
         "topic_id": storyboard.get("topic_id", ""),
         "serie": top_news.get("serie", ""),
+        **({"discovery": storyboard["discovery"]} if storyboard.get("discovery") else {}),
+        **({"discovery_evidence": top_news["discovery_evidence"]} if top_news.get("discovery_evidence") else {}),
         "world_kind": storyboard.get("world_kind", ""),
         "npc_suit": storyboard.get("npc_suit", ""),
         "verification_badge": storyboard.get("verification_badge", ""),
