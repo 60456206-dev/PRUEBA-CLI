@@ -1,12 +1,18 @@
 # Dónde nos quedamos
 
-Actualizado el 17 de diciembre de 2026.
+Actualizado el 18 de diciembre de 2026.
 
 ## Personaje hiperrealista · Candidato C para TikTok LIVE
+
+**El usuario eligió Kaggle para las pruebas con GPU del Candidato C.** La [práctica de PyTorch](PERSONAJE_HIPERREALISTA/05_streamer_live/ensayos/Prueba_GPU_Kaggle.ipynb) ya se probó en CPU con 240 notas de evaluación. Pendiente ejecutarla en Kaggle y comprobar que el modelo usa `cuda:0`. Se propuso conectar VS Code desde su laptop Linux por Jupyter.
+
+[Ensayo SRT local](PERSONAJE_HIPERREALISTA/05_streamer_live/ensayos/probar_obs_linux.sh) verificado entre dos procesos FFmpeg en 127.0.0.1. Se recibieron 29,92 s de KF3 fijo y piano a 720 × 1280 y 30 fps. Encuadre revisado. Pendientes la prueba en su OBS y la elección de un servidor para el directo.
 
 Proyecto activo. La [guía](PERSONAJE_HIPERREALISTA/STREAMER_TIKTOK_LIVE.md) incluye pedidos musicales imprevistos. Revisados la semilla, la hoja de continuidad y KF3. Para tocar instrumentos visibles se recomienda MetaHuman y un teclado virtual. LiveAvatar queda como prueba opcional de conversación. [Ensayo instrumental](PERSONAJE_HIPERREALISTA/05_streamer_live/ensayos/Piano_a_pedido_del_chat.mp3) generado y verificado técnicamente con pedidos simulados. Pendientes elección del usuario, prueba de canto, animación de manos e integración real del chat. Sin emisión ni servicios contratados.
 
 Las secciones 7 a 9 recomiendan conducción humana, 30 fps y 0 s de retraso adicional en OBS. Se desaconseja Kaggle para emitir. Si no hay PC propia adecuada, se propone ensayar en AWS G5.4xlarge Windows, separada de TikTok Radar. La [calculadora](PERSONAJE_HIPERREALISTA/05_streamer_live/Presupuesto_Candidato_C.xlsx) compara cinco perfiles con tarifas del 16 de diciembre. Pendientes acceso LIVE de la cuenta y ensayo de carga. Sin contratación ni despliegue.
+
+Se conserva la [práctica para Lightning AI](PERSONAJE_HIPERREALISTA/05_streamer_live/ensayos/Prueba_GPU_Lightning.ipynb) como alternativa. El usuario dispone de correo institucional. Para ensayar Unreal se estudió [Arcware](https://www.arcware.com/pricing), que requiere empaquetar la escena antes de subirla. Sin prueba activada.
 
 ## TikTok Radar · Descubrimiento, voz y animación de Karlo
 
