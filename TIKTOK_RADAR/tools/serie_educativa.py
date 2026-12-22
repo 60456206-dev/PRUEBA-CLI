@@ -11,7 +11,7 @@ CATALOGO = {
         ("¿Cómo pueden coincidir dos cumpleaños en un grupo de veintitrés?", "Birthday problem", "delantal de organizadora"),
         ("¿Por qué cambia una comparación al juntar dos grupos?", "Simpson's paradox", "bata de estadística"),
         ("¿Por qué el cielo es oscuro de noche si hay tantas estrellas?", "Olbers' paradox", "abrigo de observatorio"),
-        ("¿Cómo puede un sólido rodar cuesta arriba a simple vista?", "Uphill roller", "mono de taller"),
+        ("¿Cómo puede un sólido rodar cuesta arriba a simple vista?", "Uphill roller", "overol de taller"),
     ],
     "ingenieria": [
         ("¿Qué hace el aire cuando un ala sostiene un avión?", "Airfoil lift", "mono de túnel de viento"),
@@ -41,7 +41,7 @@ AUDIT_SCHEMA = {
     "properties": {
         "primera_respuesta": {"type": "STRING", "description": "Primera oración literal del GUION que revela qué ocurrió."},
         "solucion_reto": {"type": "STRING", "description": "Resuelve en una frase la pregunta final usando solo lo explicado. Deja vacío si falta algún paso."},
-        **{stage: {"type": "STRING", "description": f"Una cita literal de las REFERENCIAS que respalde {stage}. "
+        **{stage: {"type": "STRING", "description": f"Una o más oraciones completas y literales de las REFERENCIAS que respalden {stage}. "
                    "Conserva su idioma. Campo vacío si falta respaldo."} for stage in EVIDENCE_STAGES},
         "relacion_directa": {"type": "BOOLEAN"},
         "observaciones": {"type": "STRING"},
@@ -54,7 +54,8 @@ Resuelve el reto final en solucion_reto. Si requiere conocimientos ajenos a la e
 Extrae las tres citas de evidencia exclusivamente de las REFERENCIAS. El GUION es el objeto de revisión y nunca sirve como fuente.
 - En resultado copia de una fuente la frase original que respalda el cambio observado al modificar la condición elegida.
 - En explicacion copia el pasaje que demuestra la causa y en reto el que permite resolver la nueva pregunta.
-- Copia fragmentos literales completos de las REFERENCIAS, en su idioma original, sin título, enlace ni traducción. Si no existe el pasaje, deja el campo vacío.
+- Para cada cita copia una o más oraciones completas y consecutivas del mismo pasaje, con su puntuación e idioma originales. Descarta extractos cortados y puntos suspensivos, incluso si aparecen en la fuente. Omite título y enlace.
+- La cita debe expresar la relación física o lógica que justifica el paso. Nombrar el fenómeno, formular la pregunta o anunciar que un estudio propone una solución es insuficiente. Si falta respaldo explícito, deja el campo vacío y marca REVISAR.
 - Comprueba si las fuentes conectan precisamente la condición que cambia con el efecto observado. Una descripción de cómo funciona un mecanismo no permite deducir por sí sola cómo variará su rendimiento al modificar sus dimensiones. Si el guion afirma que una magnitud permanece constante, incluye la condición en la cita correspondiente. No completes con conocimientos externos.
 - Solo si todas las relaciones están justificadas, marca relacion_directa=true. Si cualquier criterio falla, usa dictamen REVISAR y detalla en observaciones qué falla y qué cambio sí avalan los pasajes. Para aprobar, usa dictamen RESPALDADO y observaciones vacías."""
 DISCOVERY_DIRECTIONS = """Escribe de 190 a 205 palabras en total. Si el mecanismo necesita más pasos, conserva los necesarios.
@@ -100,6 +101,21 @@ def _check_constant_values(text, quote):
                              "sin atribuirle uniformidad.")
 
 
+def _complete_quote(text, passages):
+    """Exigir oraciones íntegras incluso cuando el buscador devuelve un recorte literal."""
+    if len(text) < 20 or re.search(r"[…⋯]|\.\s*\.\s*\.", text):
+        return False
+    initial = text.lstrip("«“‘\"'¡¿([")[:1]
+    if not (initial.isupper() or initial.isdigit()):
+        return False
+    closing = r"""[»”’"')\]]*"""
+    if not re.search(rf"[.!]{closing}$", text):
+        return False
+    # Descarta recortes que empiezan dentro de una frase o terminan en el punto de un decimal.
+    literal = re.compile(rf"(?:^|(?<!\.)[.!?]{closing} ){re.escape(text)}(?= |$)")
+    return any(literal.search(passage) for passage in passages)
+
+
 def review_evidence(raw, reference_pack, parts):
     """Comprobar las citas contra los pasajes enviados, sin admitir un visto bueno aislado."""
     try:
@@ -131,12 +147,34 @@ def review_evidence(raw, reference_pack, parts):
     for stage in EVIDENCE_STAGES:
         quote = report[stage]
         text = " ".join(quote.split()) if isinstance(quote, str) else ""
-        if len(text) < 20 or not any(text in passage for passage in passages):
-            raise ValueError(f"Falta una cita literal verificable para {stage}. Limita la prueba a lo documentado.")
+        if not _complete_quote(text, passages):
+            raise ValueError(f"Falta una cita literal verificable para {stage}. Usa oraciones completas sin "
+                             "recortes ni puntos suspensivos que expliquen la relación entre causa y efecto.")
         if stage in ("resultado", "explicacion"):
             _check_constant_values(parts[stage], text)
         evidence[stage] = text
     return evidence
+
+
+class DiscoveryTooShort(ValueError):
+    """Guion ya estructurado que aún necesita desarrollar la explicación."""
+
+    schema = {"type": "OBJECT", "properties": {"ampliacion": {"type": "STRING"}},
+              "required": ["ampliacion"]}
+
+    def __init__(self, parts, message):
+        super().__init__(message)
+        self.parts = parts
+
+    def extend(self, raw):
+        fragment = json.loads(raw, object_pairs_hook=_unique_stages)
+        if not isinstance(fragment, dict) or set(fragment) != {"ampliacion"}:
+            raise ValueError("Entrega únicamente la ampliación solicitada.")
+        extra = fragment["ampliacion"]
+        if not isinstance(extra, str) or not extra.strip():
+            raise ValueError("Faltan las frases nuevas de la explicación.")
+        return json.dumps({**self.parts, "explicacion": self.parts["explicacion"] + " " + extra.strip()},
+                          ensure_ascii=False)
 
 
 def read_discovery(raw):
@@ -194,9 +232,8 @@ def read_discovery(raw):
         extra = 195 - count
         sentences = round(extra/13)
         expansion = "una frase nueva" if sentences <= 1 else f"{sentences} frases nuevas"
-        raise ValueError(f"Hay {count} palabras. Conserva los pasos ya escritos y añade unas {extra} palabras "
-                         f"en {expansion}. Desarrolla la comparación y la causa "
-                         "con apoyo en las fuentes. Amplía sobre todo la explicación posterior al resultado.")
+        raise DiscoveryTooShort(parts, f"Hay {count} palabras. Añade unas {extra} palabras en {expansion}. "
+                                       "Desarrolla la comparación y la causa con apoyo en las fuentes.")
     intro = len("Soy Karlo.".split())
     before_result = intro + len(parts["prediccion"].split()) + len(parts["experimento"].split())
     if before_result >= (count + intro) / 2:
@@ -236,7 +273,8 @@ def episode_directions(series, title, query, outfit, notes):
     return (
         f"{PAUTA[series]} Cuenta el suceso en un lugar donde tenga sentido observarlo. "
         "Haz que una acción del lugar sea parte de la explicación. Karlo ya se presentó en la grabación inicial. "
-        f"Abre con «¡Mira esto!». Integra tu {outfit} en la primera acción del tema. Evita una frase sobre la ropa. "
+        f"Abre con «¡Mira esto!». Karlo lleva {outfit} mientras realiza la primera acción del tema. "
+        "La prenda es solo vestuario. No actúa ni observa. Evita una frase sobre la ropa. "
         "Evita cifras y conclusiones de un modelo especializado que no necesites para la pregunta. "
         "Nunca generalices resultados que dependan de qué se mantiene constante. "
         f"{specific}{notes or ''}"
@@ -255,16 +293,19 @@ def research(series, topic, rank, used, fetch_remote, notes):
     dossier = fetch_scholar_dossier(title, topic_id, query, fetch_remote=fetch_remote,
                                    extra_query=context_query)
     if fetch_remote:
-        candidates = [p for p in dossier["papers"] if is_article_link(p.get("url", "")) and
-                      p.get("provider") and len(p.get("abstract") or "") >= 60]
+        records = [*dossier.get("full_text", []), *dossier["papers"]]
+        candidates = [p for p in records if is_article_link(p.get("url", "")) and
+                      p.get("provider") and len(p.get("passage") or p.get("abstract") or "") >= 60]
         # Referencias por índice: el modelo clasifica y el texto citado sale del artículo.
         passages = []
         for index, paper in enumerate(candidates):
-            for passage in re.split(r"(?<=[.!?])\s+", paper["abstract"].strip()):
-                if len(passage) >= 30:
+            source = (paper.get("passage") or paper["abstract"]).strip()
+            for passage in re.split(r"(?<=[.!?])\s+", source):
+                if len(passage) >= 30 and _complete_quote(passage, [source]):
                     passages.append((index, passage))
         evidence = _call_gemini_json(
-            "Elige pasajes que expliquen directamente el tema. Devuelve JSON "
+            "Elige oraciones completas que expliquen directamente la relación física o lógica del tema. "
+            "Descarta fragmentos truncados, puntos suspensivos y anuncios del objetivo del estudio. Devuelve JSON "
             '{"evidence":[{"passage":0,"role":"mecanismo"}]}. Cada passage es el ID numérico '
             "de un pasaje existente. Selecciona al menos dos trabajos pertinentes distintos si los hay. "
             + json.dumps({"pregunta": title, "pasajes": [
@@ -294,6 +335,8 @@ def research(series, topic, rank, used, fetch_remote, notes):
     directions = episode_directions(series, title, query, outfit, notes)
     seed = dict(title=title, topic_id=topic_id, wiki_en=query, pillar=PILAR[series])
     item = _build_verified_edutainment_item(seed, fetch_remote=fetch_remote, editorial_notes=directions, dossier=dossier)
+    if dossier.get("demonstrations"):
+        item["evidence_passages"] = dossier["demonstrations"] + item.get("evidence_passages", [])
     item.update(serie=series, npc_suit=outfit, genre_label=series.capitalize())
     return item
 
@@ -306,6 +349,10 @@ def research_card(item):
     for paper in dossier["papers"]:
         lines.append(f"- {paper['role']} · {paper['provider']} · [{paper['title']}]({paper['url']})")
         lines.extend("  " + quote for quote in paper["evidence"].splitlines())
+    if dossier.get("demonstrations"):
+        lines.extend(["", "## Demostraciones complementarias", ""])
+        for demo in dossier["demonstrations"]:
+            lines.extend([f"- [{demo['provider']}]({demo['url']})", "  " + demo["text"]])
     if item.get("discovery"):
         lines.extend(["", "## Experimento del guion revisado", ""])
         for stage, label in zip(DISCOVERY_STAGES, ("Predicción", "Experimento", "Resultado", "Explicación", "Reto")):

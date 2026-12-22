@@ -469,6 +469,42 @@ def _merge_paper_records(papers: List[Dict[str, Any]], query: str) -> List[Dict[
     return result
 
 
+# Pasajes comprobados en el texto íntegro cuando los índices solo muestran
+# unas palabras del resumen. El selector de evidencia también los evalúa.
+FULL_TEXT_PASSAGES = {
+    "paradoja_uphill_roller": [
+        dict(provider="arXiv", journal="European Journal of Physics", year=2005,
+             title="The Ascending Double-Cone — A Closer Look at a Familiar Demonstration",
+             url="https://arxiv.org/pdf/physics/0501135", page=2,
+             passage="When it is negative the cone rolls uphill since the effect of the widening of the ramp overbalances the increase in altitude."),
+        dict(provider="Sociedade Brasileira de Física", journal="Revista Brasileira de Ensino de Física", year=2003,
+             title="Uncovering the Mystery of the Double Cone",
+             url="https://www.sbfisica.org.br/rbef/pdf/v25_333.pdf", page=3,
+             passage="Os pontos que vemos subir são os pontos de contato entre o duplo cone e a rampa."),
+    ],
+}
+
+
+# Fichas de demostraciones que complementan los artículos indexados. No cuentan
+# para el mínimo de trabajos académicos ni sustituyen la búsqueda del turno.
+DEMONSTRATIONS = {
+    "paradoja_uphill_roller": [
+        ("Universidad de Maryland", "https://lecdem.physics.umd.edu/tools-and-resources/lecdem-blog/660-demo-highlight-double-cone-blog.html",
+         "The device consists of a solid wooden double cone, resembling two cones placed base to base."),
+        ("Universidad Clemson", "https://science.clemson.edu/physics/labs/Demo_Web/Demos/1j11.50.htm",
+         "When the double cone is placed on the narrow end of the V-shaped rails it rolls to the wide end."),
+        ("Universidad Simon Fraser", "https://www.sfu.ca/physics/demos/demos-experiments/double-cone-surrey.html",
+         "Release double cone at the narrow end of the track, see how it counterintuitively rolls uphill."),
+        ("Fizzics Education", "https://www.fizzicseducation.com.au/experiments/double-cone-roller/",
+         "As the double cone moves toward the wider end of the V-shaped chopsticks, the rails contact the cone at increasingly smaller diameters."),
+        ("Universidad de Maryland", "https://lecdem.physics.umd.edu/b/b1/771-b1-06.html",
+         "The cone appears to be rolling uphill (from the narrow end to the wider end), but in reality the center of mass is moving down."),
+        ("Plus Maths", "https://plus.maths.org/defying-gravity-uphill-roller",
+         "The point in the middle of this cross section is the double cone's centre of gravity, which we call G."),
+    ],
+}
+
+
 def fetch_scholar_dossier(
     topic_title: str,
     topic_id: str = "",
@@ -538,6 +574,9 @@ def fetch_scholar_dossier(
 
     return {
         "scholar_query": queries[0],
+        "full_text": FULL_TEXT_PASSAGES.get(topic_id, []),
+        "demonstrations": [{"provider": provider, "url": url, "text": text}
+                           for provider, url, text in DEMONSTRATIONS.get(topic_id, ())],
         "queries": queries,
         "google_scholar_status": ", ".join(dict.fromkeys(google_status)) or "sin consulta directa",
         "papers_count": len(deduped),
@@ -724,7 +763,7 @@ def generate_feynman_sikelpa_script(
                          "pasos o datos exactos que deben corregirse o quitarse.")
         if series:
             from serie_educativa import (AUDIT_DIRECTIONS, AUDIT_SCHEMA, DISCOVERY_DIRECTIONS,
-                                         DISCOVERY_SCHEMA, PAUTA, read_discovery, review_evidence)
+                                         DISCOVERY_SCHEMA, PAUTA, DiscoveryTooShort, read_discovery, review_evidence)
             writer_options["response_schema"] = DISCOVERY_SCHEMA
             output_format = DISCOVERY_DIRECTIONS
             review_format = AUDIT_DIRECTIONS
@@ -773,13 +812,23 @@ GUION:
         for model in ACTIVE_SCRIPT_MODELS:
             try:
                 request = prompt
+                short = None
                 for repair_round in range(3):
-                    draft = _clean_script_output(_request_script_text(model, request, key, **writer_options))
+                    options = {"response_schema": short.schema} if short else writer_options
+                    response = _clean_script_output(_request_script_text(model, request, key, **options))
+                    if not short:
+                        draft = response
                     approved, critique = False, ""
                     if series:
                         try:
+                            if short:
+                                draft = short.extend(response)
+                                short = None
                             parts = read_discovery(draft)
                             txt = " ".join(parts.values())
+                        except DiscoveryTooShort as exc:
+                            short = exc
+                            critique = str(exc)
                         except ValueError as exc:
                             critique = str(exc)
                     else:
@@ -819,6 +868,21 @@ GUION:
 
                     last_critique = critique
                     if repair_round < 2:
+                        if short:
+                            print(f"[GUION] {model}: {short} (ronda {repair_round + 1}/2)", flush=True)
+                            request = f"""Completa la explicación de Karlo en español peruano cercano, de tú.
+Tema orientador: {question}
+{notes_block}
+{short}
+Devuelve en ampliacion solo las oraciones nuevas que van al final de la explicación, justo antes del reto.
+Conserva una acción visible por frase. Evita repeticiones, acotaciones y hechos ajenos a las referencias.
+
+REFERENCIAS:
+{reference_pack}
+
+GUION ACTUAL:
+{json.dumps(short.parts, ensure_ascii=False)}"""
+                            continue
                         print(
                             f"[GUION] {model}: ajustando observación del revisor (ronda {repair_round + 1}/2)...",
                             flush=True,

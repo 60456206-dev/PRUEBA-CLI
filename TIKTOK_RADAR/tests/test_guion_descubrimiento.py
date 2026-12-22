@@ -134,6 +134,14 @@ class TestGuionDescubrimiento(unittest.TestCase):
             self.assertIn("Usa el taller.", directions)
             self.assertNotIn("Soy Karlo", directions)
 
+    def test_uphill_roller_outfit_is_worn_by_karlo(self):
+        title, query, outfit = next(row for row in serie.CATALOGO["paradoja"] if row[1] == "Uphill roller")
+        self.assertEqual(outfit, "overol de taller")
+        directions = serie.episode_directions("paradoja", title, query, outfit, "")
+        self.assertIn("Karlo lleva overol de taller", directions)
+        self.assertIn("La prenda es solo vestuario", directions)
+        self.assertIn("No actúa ni observa", directions)
+
     def test_recorded_greeting_is_removed_from_the_opening_before_audit(self):
         for start in ("Soy Karlo. ¡Mira esto! Saco", "¡Mira esto! Soy Karlo. Saco", "¡Mira esto! Soy Karlo, saco"):
             draft = dict(BALANZA, prediccion=BALANZA["prediccion"].replace("¡Mira esto! Saco",start))
@@ -178,6 +186,37 @@ class TestGuionDescubrimiento(unittest.TestCase):
             self.assertIn(self.item["title"], call.args[1])
             self.assertIn("Conservar el taller de Karlo.", call.args[1])
 
+    def test_short_draft_accumulates_only_new_sentences_before_audit(self):
+        short = dict(BALANZA, explicacion="Cada ficha intenta hacer girar la barra hacia su lado. "
+                     "La izquierda está más lejos del apoyo que la derecha.")
+        self.assertEqual(len(" ".join(short.values()).split()), 153)
+        first = "Fíjate en la separación de cada ficha con respecto al punto de apoyo."
+        second = ("Con la barra horizontal, cuanto más lejos del apoyo cuelga una ficha, "
+                  "mayor es el efecto de su peso sobre el giro.")
+        expected = dict(short, explicacion=" ".join([short["explicacion"], first, second]))
+        self.item["editorial_notes"] = "Usa el taller."
+        with patch.object(scholar, "_request_script_text", side_effect=[
+                json.dumps(short), json.dumps({"ampliacion": first}), json.dumps({"ampliacion": second}),
+                self.verdict]) as model:
+            script = scholar.generate_feynman_sikelpa_script(self.item)
+        self.assertEqual(self.item["discovery"], expected)
+        self.assertEqual(script, " ".join(expected.values()))
+        for call in model.call_args_list[1:3]:
+            self.assertEqual(call.kwargs["response_schema"]["required"], ["ampliacion"])
+            self.assertIn("Usa el taller.", call.args[1])
+            self.assertIn(self.item["evidence_passages"][0]["text"], call.args[1])
+        self.assertIn(first, model.call_args_list[2].args[1])
+        self.assertEqual(model.call_args.args[1].split("GUION:\n")[-1], script)
+
+    def test_expansion_cannot_replace_result_or_skip_validation(self):
+        short = dict(BALANZA, explicacion="Compara las dos distancias.")
+        with patch.object(scholar, "_request_script_text", side_effect=[
+                json.dumps(short), json.dumps({"ampliacion": "Otra frase.", "resultado": "Cambia todo."}),
+                json.dumps({"ampliacion": "[Pausa] " + BALANZA["explicacion"]})]):
+            with self.assertRaisesRegex(scholar.ScriptReviewError, "rótulos"):
+                scholar.generate_feynman_sikelpa_script(self.item)
+        self.assertNotIn("discovery", self.item)
+
     def test_verdict_requires_real_passages_and_no_reservations(self):
         pack = scholar.build_verified_reference_pack(self.item)
         for invalid in ({"resultado":"Reducir el diámetro disminuye la velocidad del giro."},
@@ -189,6 +228,38 @@ class TestGuionDescubrimiento(unittest.TestCase):
                 serie.review_evidence(json.dumps({**self.report,**invalid}),pack,BALANZA)
         with self.assertRaisesRegex(ValueError,"sin citas"):
             serie.review_evidence("RESPALDADO",pack,BALANZA)
+
+    def test_literal_but_truncated_quotes_cannot_support_any_stage(self):
+        pack = scholar.build_verified_reference_pack(self.item)
+        truncated = (
+            "We propose an analytic solution to the problem of the mechanical paradox consisting of a",
+            "when the load moves closer to the pivot.",
+            "… the lever rotates about the pivot.",
+            "The distance … decreases the turning effect.",
+            "The distance to the pivot decreases…",
+            "The distance ... decreases the turning effect.",
+            "The distance to the pivot decreases...",
+            "The distance to the pivot decreases . . .",
+        )
+        for text in truncated:
+            source = pack + "\n\n[Estudio]\n" + text
+            for stage in serie.EVIDENCE_STAGES:
+                with self.subTest(text=text, stage=stage), self.assertRaisesRegex(ValueError, stage):
+                    serie.review_evidence(json.dumps({**self.report, stage: text}), source, BALANZA)
+
+    def test_quote_boundaries_follow_sentences_in_the_source(self):
+        quote = "A load at 1.5 m exerts more torque than the same load at 1 m. The lever turns."
+        source = "We tested two positions. " + quote + " Each trial began at rest."
+        report = dict(self.report, resultado=quote, explicacion=quote, reto=quote)
+        self.assertEqual(serie.review_evidence(json.dumps(report), source, BALANZA)["resultado"], quote)
+        for passage, fragment in (
+            ("The caption reads " + quote, quote),
+            ("The lever was measured at 1.5 m.", "The lever was measured at 1."),
+            (quote, "A load at 1.5 m exerts more torque"),
+            ("The lever turns... " + quote, quote),
+        ):
+            with self.subTest(fragment=fragment), self.assertRaisesRegex(ValueError, "resultado"):
+                serie.review_evidence(json.dumps(dict(report, resultado=fragment)), passage, BALANZA)
 
     def test_reveal_must_match_the_first_visible_result_even_if_the_auditor_approves(self):
         early = "La barra ya cae a la izquierda."
@@ -239,6 +310,25 @@ class TestGuionDescubrimiento(unittest.TestCase):
             voice.assert_not_called()
         self.assertNotIn("discovery", self.item)
         self.assertNotIn("discovery_evidence", self.item)
+
+    def test_research_filters_snippets_and_keeps_full_text_separate_from_demos(self):
+        dossier = scholar.fetch_scholar_dossier("Doble cono", "paradoja_uphill_roller", fetch_remote=False)
+        dossier["papers"] = [{"title":"Recorte", "url":"https://example.org/item", "provider":"Índice",
+                              "abstract":"The double cone moves along the track as soon as … the inclined ramp."}]
+        with (patch.object(scholar, "fetch_scholar_dossier", return_value=dossier),
+              patch("edutainment_researcher.fetch_wikipedia_verified_extract", return_value={"ok": False}),
+              patch("editorial_director._call_gemini_json", return_value={"evidence":[
+                  {"passage":0}, {"passage":1}, {"passage":2}]})):
+            item = serie.research("paradoja", None, 4, {"used_titles":[], "used_ids":[]}, True, "")
+        pack = scholar.build_verified_reference_pack(item)
+        card = serie.research_card(item)
+        self.assertEqual(len(dossier["papers"]), 2)
+        self.assertNotIn("Recorte", card)
+        for source in dossier["full_text"] + dossier["demonstrations"]:
+            quote = source.get("passage") or source["text"]
+            self.assertTrue(serie._complete_quote(quote, [quote]))
+            self.assertIn(quote, pack)
+            self.assertIn(source["url"], card)
 
     def test_research_card_keeps_sources_separate_from_the_demonstration(self):
         papers = [{"provider": p["provider"], "url": p["url"], "abstract": p["text"],
