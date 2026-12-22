@@ -48,6 +48,16 @@ function serializedMessageId(id) {
   return key.join('_');
 }
 
+function childReviewApproved(check, rows) {
+  const checks = ['lenguaje_sencillo', 'objeto_reconocible', 'pista_continua', 'resultado_visible', 'causa_clara'];
+  const evidence = ['plano_pista', 'plano_resultado', 'pista_observada', 'resultado_observado', 'relato_infantil'];
+  if (!check || !checks.every(key => check[key] === true) ||
+      !evidence.every(key => typeof check[key] === 'string' && check[key].trim()) ||
+      !Array.isArray(check.ajustes) || check.ajustes.length) return false;
+  const before = rows.findIndex(row => row.id === check.plano_pista);
+  return before >= 0 && before < rows.findIndex(row => row.id === check.plano_resultado);
+}
+
 function seriesReviewApproved(meta, review, deliveryDir) {
   if (meta.setting && review.escenario_reconocible !== true) return false;
   if (meta.serie && meta.presenter === 'Karlo') {
@@ -61,6 +71,10 @@ function seriesReviewApproved(meta, review, deliveryDir) {
     if (local.estado !== 'conservar' || local.sha256_master !== review.sha256_master) return false;
   }
   if (!Array.isArray(review.planos)) return false;
+  if ('revision_infantil' in meta && typeof meta.revision_infantil !== 'boolean') return false;
+  if (meta.revision_infantil && (!meta.serie || meta.presenter !== 'Karlo')) return false;
+  if ((meta.revision_infantil || 'comprension_infantil' in review) &&
+      !childReviewApproved(review.comprension_infantil, review.planos)) return false;
   const experiment = 'discovery' in meta || meta.beats?.some(beat => 'discovery_stage' in beat);
   if (experiment && (!meta.serie || meta.presenter !== 'Karlo' || !meta.discovery ||
       !meta.beats.every((beat, i) => Object.hasOwn(meta.discovery, beat.discovery_stage) &&

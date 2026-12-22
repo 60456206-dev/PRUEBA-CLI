@@ -29,6 +29,7 @@ from visual_originality import (
     design_scenes,
     digest,
     load_history,
+    protect_episode_continuity,
     read_json,
     record,
     save_json,
@@ -475,6 +476,7 @@ def assemble(delivery, legacy, render_engine, *, force_rebuild=False, clean_cach
                     try:
                         for scene, beat, frames in zip(scenes, beats, counts, strict=True):
                             validate_experiment(scene, beat, words, frames)
+                        protect_episode_continuity(meta, scenes)
                     except (ValueError, KeyError, TypeError, IndexError):
                         scenes = None
             if scenes is not None:

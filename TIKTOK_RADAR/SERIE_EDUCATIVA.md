@@ -2,7 +2,7 @@
 
 ## Cómo se monta un descubrimiento de Karlo
 
-Las series nuevas de paradojas e ingeniería se escriben en cinco etapas. El público elige una respuesta, Karlo hace una prueba, se ve el resultado, se explica la causa y queda un reto diferente. El guionista apunta a 190–205 palabras. Puede extender la explicación cuando hagan falta pasos con respaldo. El primer resultado debe empezar en la primera mitad del texto. El auditor contrasta las frases con los pasajes y comprueba que la pregunta final se pueda resolver con lo aprendido.
+Las series nuevas de paradojas e ingeniería se escriben en cinco etapas. El público elige una respuesta, Karlo hace una prueba, se ve el resultado, se explica la causa y queda un reto diferente. El guionista apunta a 170–180 palabras antes de añadir el saludo. Presenta una pista visible antes de preguntar y empieza la prueba en la apertura. Puede extender la explicación cuando hagan falta pasos con respaldo. El primer resultado debe empezar en la primera mitad del texto. El auditor contrasta las frases con los pasajes y comprueba que la pregunta final se pueda resolver con lo aprendido.
 
 El auditor lee la narración sin divisiones y señala la primera frase que revela la respuesta. Tiene que coincidir con la frase que abre el resultado para que el cambio visible y la reacción de Karlo ocurran a tiempo. El auditor también debe resolver el reto a partir de lo explicado.
 
@@ -12,11 +12,19 @@ El auditor debe citar el pasaje que sustenta el resultado, la causa y la respues
 
 ### Voz y tiempo para pensar
 
-Puck recibe una dirección de voz para todo el relato. El objetivo es una media de 170 palabras por minuto con cambios de entonación y ritmo según la etapa. El motor iguala los niveles del saludo y el cuerpo y puede moderar el cuerpo hasta un 4 % antes de medir las palabras. Si la toma queda por debajo de 60,1 s o supera 195 palabras por minuto, pide una segunda lectura del mismo guion con información de la primera. Si ambas fallan, se conserva la toma anterior.
+Puck recibe una dirección de voz para todo el relato. El objetivo es una media de 155 palabras por minuto con cambios de entonación y ritmo según la etapa. El motor iguala los niveles del saludo y el cuerpo y puede moderar el cuerpo hasta un 4 % antes de medir las palabras. Si la toma queda por debajo de 60,1 s o supera 180 palabras por minuto, pide una segunda lectura del mismo guion con información de la primera. Si ambas fallan, se conserva la toma anterior.
 
 Tras la pregunta de predicción se busca un intervalo de 1,1 s entre palabras. Se amplían hasta dos pausas en huecos de voz comprobados y se desplazan las marcas posteriores. Si no hay un hueco seguro, el audio queda intacto y el perfil registra `unverified`. En `PERFIL_LOCUCION.json`, `direction.reflections` distingue el intervalo entre marcas, el silencio medido y los segundos añadidos.
 
 La [prueba de la balanza con Puck](referencias_tiktok/balanza_descubrimiento/Karlo_balanza_Puck.mp3) dura 66,01 s. Se puede escuchar la pregunta desde el segundo 7,38 y el resultado desde el 30,26. El [guion de prueba](referencias_tiktok/balanza_descubrimiento/GUION.txt) y el [perfil de voz](referencias_tiktok/balanza_descubrimiento/PERFIL_LOCUCION.json) acompañan la toma. Es una referencia de ritmo y sincronización, pendiente de aceptación.
+
+### Seguimiento del experimento
+
+Los nuevos descubrimientos llevan `revision_infantil` en los metadatos. El auditor de guion comprueba si un niño de siete años podría contar la causa tras oír el relato una vez. El reto final debe permitir aplicar esa causa. Los subtítulos procuran mantener juntas las expresiones que identifican una pista y respetan las pausas de voz.
+
+El director guarda en `visual_continuity` el protagonista, la referencia y las piezas reconocibles. Cada plano tiene una acción propia. El motor exige la misma cantidad, forma, color y dimensiones de las piezas identificadas, también al reanudar un montaje. El inspector comprueba que permanezcan visibles.
+
+El auditor examina ambos lados de los cortes, localiza la pista y el resultado en planos concretos y cuenta con palabras sencillas qué ocurrió y por qué. Su dictamen se guarda en `comprension_infantil`. La entrega queda bloqueada si falla la comprensión, aunque los planos aislados se vean bien. Es una evaluación automática. La aceptación del episodio corresponde al usuario.
 
 ### Demostración y revisión automática
 

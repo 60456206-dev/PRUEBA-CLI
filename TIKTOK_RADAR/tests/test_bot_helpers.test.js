@@ -202,6 +202,37 @@ test('el bot comprueba la etapa y la evidencia visual de cada experimento antes 
   assert.equal(hasApprovedVisualReview(folder),false);
 });
 
+test('una entrega infantil necesita una explicación y la misma pista en dos planos en orden', t => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'radar-infantil-'));
+  t.after(() => fs.rmSync(folder, {recursive:true, force:true}));
+  const write = (name, data) => fs.writeFileSync(path.join(folder, name), JSON.stringify(data));
+  const hash = createHash('sha256').update('prueba').digest('hex');
+  for (const name of ['NOTICIERO_FINAL_62S.mp4', 'PORTADA_TIKTOK_916.jpg']) {
+    fs.writeFileSync(path.join(folder, name), 'prueba');
+  }
+  write('QC_AUDIT_REPORT.json', {verdict:'PASS', sha256_master:hash});
+  write('REVISION_LOCAL.json', {estado:'conservar', sha256_master:hash});
+  const ids = ['SH01', 'SH02'];
+  write('metadata.json', {serie:'ingenieria', presenter:'Karlo', setting:'Mercado', revision_infantil:true,
+    beats:ids.map(shot_id => ({shot_id})), shots:ids.map(id => ({id, location:'Balanza'}))});
+  const report = {sha256_master:hash, sha256_portada:hash, firma_editorial:'revision',
+    escenario_reconocible:true, apertura_con_accion:true, portada_legible:true,
+    recomendacion:'conservar', repeticiones:[], planos:ids.map(id => ({id, visible:true}))};
+  const check = {lenguaje_sencillo:true, objeto_reconocible:true, pista_continua:true, resultado_visible:true,
+    causa_clara:true, plano_pista:'SH01', plano_resultado:'SH02', pista_observada:'La punta toca la raya.',
+    resultado_observado:'La punta queda debajo.', relato_infantil:'La manzana hace bajar el plato.', ajustes:[]};
+  write('REVISION_VISUAL.json', report);
+  assert.equal(hasApprovedVisualReview(folder), false);
+  for (const change of [{causa_clara:false}, {lenguaje_sencillo:false}, {pista_continua:false},
+      {objeto_reconocible:false}, {resultado_visible:false}, {pista_observada:''}, {relato_infantil:'  '},
+      {plano_resultado:'SH01'}, {plano_pista:'SH03'}, {ajustes:[{plano:'SH02', cambio:'Acerca el plato.'}]}]) {
+    write('REVISION_VISUAL.json', {...report, comprension_infantil:{...check, ...change}});
+    assert.equal(hasApprovedVisualReview(folder), false, JSON.stringify(change));
+  }
+  write('REVISION_VISUAL.json', {...report, comprension_infantil:check});
+  assert.equal(hasApprovedVisualReview(folder), true);
+});
+
 test('un reintento recupera el acuse de la portada exacta antes de enviar o recuperar el documento', async t => {
   const deliveryDir = fs.mkdtempSync(path.join(os.tmpdir(),'radar-envio-'));
   t.after(() => fs.rmSync(deliveryDir, {recursive:true,force:true}));

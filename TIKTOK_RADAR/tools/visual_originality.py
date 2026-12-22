@@ -402,12 +402,96 @@ def strategy_conflicts(names, history, treatment="", setting="", locations=()):
 
 
 
+def _continuity_schema():
+    """Piezas que un niño debe poder reconocer de un corte al siguiente."""
+    from miga import PRIMITIVE
+
+    fields = {k: PRIMITIVE["properties"][k] for k in ("shape", "color", "size")}
+    fields.update(name={"type": "STRING"}, count={"type": "INTEGER", "minimum": 1})
+    return {
+        "type": "OBJECT",
+        "properties": {
+            "subject": {"type": "STRING"},
+            "reference": {"type": "STRING"},
+            "pieces": {"type": "ARRAY", "minItems": 1, "maxItems": 4, "items": {
+                "type": "OBJECT", "properties": fields, "required": list(fields)}},
+        },
+        "required": ["subject", "reference", "pieces"],
+    }
+
+
+def _valid_continuity(card):
+    from miga import PRIMITIVE
+
+    if not isinstance(card, dict) or not all(
+        isinstance(card.get(k), str) and card[k].strip() for k in ("subject", "reference")
+    ):
+        return False
+    pieces = card.get("pieces")
+    if not isinstance(pieces, list) or not 1 <= len(pieces) <= 4:
+        return False
+    colors = set()
+    for p in pieces:
+        if (not isinstance(p, dict) or not isinstance(p.get("name"), str) or not p["name"].strip()
+                or p.get("shape") not in PRIMITIVE["properties"]["shape"]["enum"]
+                or type(p.get("count")) is not int or p["count"] < 1
+                or not isinstance(p.get("size"), list) or len(p["size"]) != 3
+                or not all(type(v) in (int, float) and 0 < v <= 3600 for v in p["size"])
+                or not isinstance(p.get("color"), str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", p["color"])
+                or p["color"].lower() in colors):
+            return False
+        colors.add(p["color"].lower())
+    return sum(p["count"] for p in pieces) <= 220
+
+
+def _protect_continuity(scene, card):
+    """Comprueba las mallas reales y las incorpora al control de recortes y oclusiones."""
+    def parts(nodes):
+        for node in nodes:
+            if node.get("character") or node.get("scenery"):
+                continue
+            if "shape" in node:
+                yield node
+            yield from parts(node.get("children", []))
+
+    solids = list(parts(scene["nodes"]))
+    demo = scene["experiment"]
+    action = [scene["nodes"][demo[key]] for key in ("primary", "referenceIndex")]
+    colors = {n["color"].lower() for n in parts(action)}
+    for p in card["pieces"]:
+        matches = [n for n in solids if n["color"].lower() == p["color"].lower()]
+        if len(matches) != p["count"] or any(
+                n["shape"] != p["shape"] or n.get("size") != p["size"] for n in matches):
+            raise ValueError(
+                f"Conserva {p['name']} en la maqueta. Se necesitan {p['count']} piezas "
+                f"{p['shape']} de tamaño {p['size']} y color reservado {p['color']}.")
+        for node in matches:
+            node.update(focus=True, proof=node.get("proof") or p["name"], visibleDuring=[0, 1])
+    if not any(p["color"].lower() in colors for p in card["pieces"]):
+        raise ValueError("Usa el protagonista o una de sus marcas en motion o como referenceIndex.")
+
+
+def protect_episode_continuity(meta, scenes):
+    """También los planes guardados y los escritos a mano pasan por la ficha de piezas."""
+    if meta.get("revision_infantil") is not True:
+        return
+    card = meta.get("visual_continuity")
+    if not _valid_continuity(card):
+        raise ValueError("Falta la ficha de continuidad del experimento infantil.")
+    for index, scene in enumerate(scenes, 1):
+        try:
+            _protect_continuity(scene, card)
+        except ValueError as exc:
+            raise ValueError(f"Plano {index}. {exc}") from exc
+
+
 def design_scenes(meta, history, checkpoint=None, frame_counts=None, *, marks=None):
     from editorial_director import _call_gemini_json
     from reintento_diseno import SceneDesignError
 
     lines = [b["text"] for b in meta["beats"]]
     experiment = bool(meta.get("serie") and meta.get("discovery"))
+    child = experiment and meta.get("revision_infantil") is True
     if experiment and (not marks or frame_counts is None):
         raise ValueError("Faltan el reloj y las marcas de palabra del experimento.")
     past = sorted({s["strategy"] for e in history for s in e["shots"] if s["strategy"]})
@@ -419,12 +503,13 @@ def design_scenes(meta, history, checkpoint=None, frame_counts=None, *, marks=No
         "u objetos que expliquen dónde ocurre. Traza un recorrido con continuidad entre espacios, vistas generales "
         "y detalles de uso. La ciudad es una opción cuando interviene en la historia. Escenarios ya usados: "
         f"{json.dumps(sorted({e['setting'] for e in history if e.get('setting')}), ensure_ascii=False)}. Una puesta en escena concreta "
-        "por frase. Cada una tiene que usar una acción, objeto protagonista, composición y recurso narrativo "
-        "distintos dentro del vídeo y frente al archivo. Cambiar colores, palabras, vestuario o cámara "
+        "por frase. Cada una tiene que usar una acción, composición y recurso narrativo distintos dentro "
+        "del vídeo y frente al archivo. Cambiar colores, palabras, vestuario o cámara "
         f"no crea una estrategia nueva. Evita expositor frente a maqueta. Elige también un tratamiento global nuevo. Tratamientos anteriores: {json.dumps(past_treatments(history), ensure_ascii=False)}. Archivo: {json.dumps(past, ensure_ascii=False)}."
     )
-    if meta.get("observaciones_visuales"):
-        prompt += " Rediseña las acciones afectadas según la revisión del montaje anterior: " + json.dumps(meta["observaciones_visuales"], ensure_ascii=False)
+    notes = meta.get("observaciones_visuales")
+    if notes:
+        prompt += " Rediseña las acciones afectadas según la revisión del montaje anterior: " + json.dumps(notes, ensure_ascii=False)
     if meta.get("serie"):
         prompt += (f" Karlo viste {meta['npc_suit']}. Integra su acción en la apertura "
                    "y en el descubrimiento central. El espectador debe ver el mecanismo al oírlo.")
@@ -442,15 +527,55 @@ def design_scenes(meta, history, checkpoint=None, frame_counts=None, *, marks=No
                    "reacción corporal de Karlo. Conserva un objeto del entorno como referencia entre vistas. "
                    "Diseña la acción para este episodio con personajes y escenarios propios. Escoge este "
                    "recurso solo cuando aporte más que mostrar directamente el experimento.")
+    retained, setting_to_keep = None, None
+    if child:
+        prompt += (
+            " Muestra el objeto en acción desde que Karlo se presenta, sin una visita previa al lugar. "
+            "Un niño de siete años debe poder seguir la misma pieza durante toda la prueba. "
+            "Presenta la pista antes de pedirle una predicción y deja que descubra el resultado. "
+            "Cada plano empieza donde acabó el anterior o muestra cómo se prepara otra prueba. "
+            "Para cada frase inventa una acción nueva que avance la explicación, manteniendo la pieza "
+            "y la referencia de medida. No las sustituyas por dibujos, iconos o botones de colores. "
+            "Karlo señala qué mirar, acompaña la prueba, reacciona después del cambio y propone el reto."
+        )
+        if isinstance(notes, dict) and notes:
+            previous_place = meta.get("setting")
+            if (previous_place and not notes.get("repeticiones")
+                    and notes.get("escenario_reconocible") is not False
+                    and not any(normalized(e.get("setting") or "") == normalized(previous_place) for e in history)):
+                setting_to_keep = previous_place
+                prompt += f" Conserva exactamente el escenario {previous_place}. "
+            feedback = notes.get("comprension_infantil")
+            if not isinstance(feedback, dict):
+                feedback = {}
+            if (feedback.get("pista_continua") is not False and feedback.get("objeto_reconocible") is not False
+                    and _valid_continuity(meta.get("visual_continuity"))):
+                retained = meta["visual_continuity"]
+                prompt += " Conserva esta ficha de piezas. " + json.dumps(retained, ensure_ascii=False)
+            if meta.get("visual_treatment"):
+                prompt += (" Corrige solo lo señalado. Mantén la identidad del objeto y los aciertos de "
+                           "la demostración anterior. " + meta["visual_treatment"])
+        if not retained:
+            prompt += (
+                " En visual_continuity describe el objeto protagonista y su orientación en subject, "
+                "y la referencia fija que permite comparar el antes y el después en reference. "
+                "En pieces fija de una a cuatro familias de sólidos reconocibles en TODOS los planos. "
+                "La primera identifica el objeto y las siguientes son las marcas que hay que seguir. "
+                "Elige partes que siempre queden a la vista y no cambien de tamaño. Indica en name "
+                "su función y dónde van, en count la cantidad exacta de piezas iguales, en size "
+                "sus tres dimensiones absolutas y en color un #rrggbb distinto reservado para cada familia."
+            )
+
     def signature_of(parts):
         return hashlib.sha256(json.dumps(parts,ensure_ascii=False).encode()).hexdigest()
     archive_entries = sorted((e.get("sha256",""),e.get("setting","")) for e in history)
     archive_signature = signature_of(archive_entries)
-    notes = meta.get("observaciones_visuales")
     signature = signature_of(["escenarios-v2",meta.get("title"),lines,notes,meta.get("serie"),
                               meta.get("presenter"),meta.get("npc_suit")])
     if experiment:
         signature = signature_of(["experimento-v1",signature,meta["discovery"],marks,frame_counts])
+    if child:
+        signature = signature_of(["continuidad-infantil-v1", signature])
     saved = read_json(checkpoint) if checkpoint and checkpoint.exists() else {}
     if not experiment and saved.get("signature") == signature_of(["escenarios-v1",lines,notes,archive_entries]):
         saved.update(signature=signature,archive_signature=archive_signature)
@@ -459,11 +584,25 @@ def design_scenes(meta, history, checkpoint=None, frame_counts=None, *, marks=No
     list_per_shot = {"type":"ARRAY","items":{"type":"STRING"},"minItems":len(lines),"maxItems":len(lines)}
     schema = {"type":"OBJECT","properties":{"treatment":{"type":"STRING"},"setting":{"type":"STRING"},
               "locations":list_per_shot,"strategies":list_per_shot},"required":["treatment","setting","locations","strategies"]}
+    if child and not retained:
+        schema["properties"]["visual_continuity"] = _continuity_schema()
+        schema["required"].append("visual_continuity")
+    if setting_to_keep:
+        schema["properties"]["setting"]["enum"] = [setting_to_keep]
     for attempt in range(4):
         result = saved if attempt == 0 and saved else _call_gemini_json(prompt, timeout_sec=75,response_schema=schema) or {}
         names = result.get("strategies")
         treatment = result.get("treatment")
         setting, locations = result.get("setting"), result.get("locations")
+        if setting_to_keep and setting != setting_to_keep:
+            prompt += f" El campo setting debe conservar literalmente {setting_to_keep}."
+            continue
+        if child:
+            card = retained or result.get("visual_continuity")
+            if not _valid_continuity(card):
+                prompt += (" Corrige visual_continuity. Define el sujeto, una referencia fija y las "
+                           "piezas con medidas positivas, cantidad y colores hexadecimales exclusivos.")
+                continue
         if (
             not isinstance(treatment, str)
             or not treatment.strip()
@@ -484,6 +623,8 @@ def design_scenes(meta, history, checkpoint=None, frame_counts=None, *, marks=No
             meta["setting"] = setting
             if result is not saved:
                 saved = dict(signature=signature, strategies=names, treatment=treatment, setting=setting, locations=locations, scenes=[])
+            if child:
+                meta["visual_continuity"] = saved["visual_continuity"] = card
             saved["archive_signature"] = archive_signature
             break
         print(f"[ARTE] Ajustando el desglose: {str(conflicts)[:500]}", flush=True)
@@ -493,13 +634,19 @@ def design_scenes(meta, history, checkpoint=None, frame_counts=None, *, marks=No
             "No se consiguió un desglose original para todas las frases."
         )
     layout_feedback = dict(saved.get("layout_feedback", {}))
-    def fit_scene(scene, index):
-        if frame_counts is None:
-            return scene
+    def fit_scene(scene, index, *, add_location=False):
         if experiment:
             from karlo_experiment import validate_experiment
             validate_scene(scene)
             validate_experiment(scene, meta["beats"][index], marks, frame_counts[index])
+            if child:
+                _protect_continuity(scene, card)
+        if add_location:
+            from miga import location_geometry
+            scene["nodes"].append(location_geometry(setting, locations[index], scene))
+            validate_scene(scene)
+        if frame_counts is None:
+            return scene
         from revision_local_miga import LayoutCorrectionRequired, prepare_layout
         candidate = [scene]
         try:
@@ -527,13 +674,30 @@ unidades, que mantenga el sujeto dentro. Sin texto, URLs ni medios externos. Col
             needs_host = True
             spec += " Reserva espacio para Karlo junto a la acción. Su figura se añade al montar la escena."
         if meta.get("serie"):
-            from miga import author_scene, location_geometry
+            from miga import author_scene
             spec = (f"Construye una miniatura 3D vertical que ilustre esta voz: {line}. Acción: {name}. "
                     f"Tratamiento: {treatment}. Eje Y vertical, frente +Z. Usa suficientes piezas diferenciadas para "
                     "reconocer el sujeto y su acción. La cámara vertical debe mantener la demostración dentro de campo. "
                     "El motor añade a Karlo con el vestuario de la narración. Reserva su sitio y construye "
                     "las piezas del experimento y su entorno.")
             needs_host = needs_host or bool(re.search(r"\bKarlo\b", name, re.IGNORECASE))
+        if child:
+            needs_host = needs_host or index == len(lines) - 1
+            spec += (
+                " Mantén esta ficha común. " + json.dumps(card, ensure_ascii=False)
+                + " Construye en nodes todas las copias de cada familia de pieces. Respeta exactamente "
+                "shape, size, count y color. Reserva esos colores para esas piezas, visibles durante todo "
+                "el plano. Usa al menos una de estas piezas en motion o como referenceIndex. "
+                "Si una marca viaja con la pieza, mantenla unida con attached cuando proceda. "
+                "Conserva el sentido del movimiento y la referencia fija. La pieza ocupa el centro de la "
+                "acción. Cada comparación debe poder entenderse siguiendo la misma marca sin leer. "
+            )
+            if index:
+                spec += " Continúa desde la acción anterior. " + names[index - 1]
+            if index + 1 < len(lines):
+                spec += " Deja preparada la siguiente acción sin adelantarla. " + names[index + 1]
+            if needs_host:
+                spec += " Reserva sitio para Karlo a un lado. Su mirada y su gesto guían hacia la prueba."
         spec += (f" El episodio transcurre en {setting}. Este plano se sitúa en {locations[index]}. "
                  "Construye en nodes los elementos que identifican ese lugar y usa al menos uno en la acción. "
                  "Integra el sujeto en el espacio: una conexión, un borde, un apoyo o una abertura reales. "
@@ -558,11 +722,10 @@ unidades, que mantenga el sujeto dentro. Sin texto, URLs ni medios externos. Col
                 if needs_host or (meta.get("serie") and scene.get("gesture") == "react"):
                     from miga import place_host
                     place_host(scene, meta.get("npc_suit") or "chaleco")
-                validate_scene(scene)
-                if meta.get("serie"):
-                    scene["nodes"].append(location_geometry(setting, locations[index], scene))
+                if not experiment:
                     validate_scene(scene)
-                    scene = fit_scene(scene, index)
+                if meta.get("serie"):
+                    scene = fit_scene(scene, index, add_location=True)
                 check_strategies((previous or []) + [scene], history)
                 break
             except (ValueError, KeyError, TypeError) as exc:

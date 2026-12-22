@@ -9,18 +9,19 @@ else:
     from caption_timing import script_spans
 
 
-TARGET_WPM = 170
-MAX_WPM = 195
+TARGET_WPM = 155
+MAX_WPM = 180
 REFLECTION_SECONDS = 1.1
 STYLE = (
     "Voz de un joven adulto limeño. Conversa con una persona, con acento peruano cercano. "
     f"Mantén un promedio de unas {TARGET_WPM} palabras por minuto y varía el ritmo con la acción. "
-    "Continúa el saludo con curiosidad. Pregunta de verdad qué cree que pasará, "
-    "baja a unas 155 palabras por minuto y dale un segundo para pensarlo. "
-    "Durante el experimento recupera energía, unas 180 palabras por minuto. Destaca qué cambia. "
+    "Estás jugando con un niño curioso de primaria. Habla con naturalidad, sin voz infantil. "
+    "Invítalo a adivinar, baja a unas 140 palabras por minuto y dale un segundo para pensarlo. "
+    "Durante la prueba recupera energía, unas 165 palabras por minuto. Destaca qué cambia. "
     "Al ver el resultado, deja oír la sorpresa sin gritar. Respira antes de explicar la causa. "
-    "Explícala con calma, unas 150 palabras por minuto. Acentúa una palabra por idea "
-    "y pronuncia juntas las cifras y sus unidades. Cierra con un reto amistoso. "
+    "Explícala con calma, unas 145 palabras por minuto. Acentúa una palabra por idea, "
+    "deja tiempo para seguir con la mirada y pronuncia juntas las cifras y sus unidades. "
+    "Cierra con un reto amistoso y termina de pronunciar la última palabra. "
     "Lee solo el guion literal, sin repetir el saludo ni añadir muletillas o indicaciones."
 )
 

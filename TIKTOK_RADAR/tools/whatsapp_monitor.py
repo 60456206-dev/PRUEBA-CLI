@@ -180,9 +180,12 @@ def _reviewed_package_hashes(delivery_dir: Path):
         if not isinstance(beats, list) or not beats or not isinstance(rows, list):
             return None
         experiment = "discovery" in meta or any("discovery_stage" in beat for beat in beats)
+        child = meta.get("revision_infantil", False)
+        if not isinstance(child, bool) or (child and (not meta.get("serie") or meta.get("presenter") != "Karlo")):
+            return None
         if ([row["id"] for row in rows] != [beat["shot_id"] for beat in beats]
                 or not approved(report, require_location=meta.get("revision_lugar_por_plano") is True,
-                                require_experiment=experiment)):
+                                require_experiment=experiment, require_child=child)):
             return None
         if experiment and (not meta.get("serie") or meta.get("presenter") != "Karlo"
                 or not isinstance(meta.get("discovery"), dict)

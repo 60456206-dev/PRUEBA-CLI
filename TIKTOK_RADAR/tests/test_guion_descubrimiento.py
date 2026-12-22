@@ -84,6 +84,7 @@ class TestGuionDescubrimiento(unittest.TestCase):
         for body in [writer, reviewer]:
             prompt = body["contents"][0]["parts"][0]["text"]
             self.assertNotIn("Texto no auditado", prompt)
+            self.assertIn("niño de siete años", prompt)
             for passage in self.item["evidence_passages"]:
                 self.assertIn(passage["text"], prompt)
                 self.assertIn(passage["url"], prompt)
@@ -101,6 +102,7 @@ class TestGuionDescubrimiento(unittest.TestCase):
 
     def test_invalid_steps_or_performance_notes_cannot_reach_voice(self):
         for changes in (
+            {"prediccion": "¡Mira esto! ¿Cuál de los dos lados de la balanza se inclinará primero?"},
             {"prediccion": "¡Mira esto! Mira cómo se inclina la balanza."},
             {"prediccion": BALANZA["prediccion"].replace("¡Mira esto!", "¡Mira esto! ¿Listo?")},
             {"experimento": "Retiro la mano."},
@@ -190,7 +192,7 @@ class TestGuionDescubrimiento(unittest.TestCase):
         short = dict(BALANZA, explicacion="Cada ficha intenta hacer girar la barra hacia su lado. "
                      "La izquierda está más lejos del apoyo que la derecha.")
         self.assertEqual(len(" ".join(short.values()).split()), 153)
-        first = "Fíjate en la separación de cada ficha con respecto al punto de apoyo."
+        first = "Mide la distancia de cada ficha al apoyo."
         second = ("Con la barra horizontal, cuanto más lejos del apoyo cuelga una ficha, "
                   "mayor es el efecto de su peso sobre el giro.")
         expected = dict(short, explicacion=" ".join([short["explicacion"], first, second]))
@@ -204,9 +206,48 @@ class TestGuionDescubrimiento(unittest.TestCase):
         for call in model.call_args_list[1:3]:
             self.assertEqual(call.kwargs["response_schema"]["required"], ["ampliacion"])
             self.assertIn("Usa el taller.", call.args[1])
+            self.assertIn("niño de siete años", call.args[1])
             self.assertIn(self.item["evidence_passages"][0]["text"], call.args[1])
         self.assertIn(first, model.call_args_list[2].args[1])
         self.assertEqual(model.call_args.args[1].split("GUION:\n")[-1], script)
+
+    def test_shorter_child_script_is_audited_at_165_words_without_padding(self):
+        brief = dict(BALANZA, experimento=BALANZA["experimento"].replace("Se quedan a la misma altura. ", ""),
+                     explicacion=(
+            "Al principio, quedaron a igual altura. "
+            "Cada ficha intenta hacer girar la barra hacia su lado. "
+            "La izquierda está más lejos del apoyo que la derecha. "
+            "Esa distancia hace que le sea más fácil hacer girar la barra."))
+        script = " ".join(brief.values())
+        self.assertEqual(len(script.split()), 165)
+        with self.assertRaises(serie.DiscoveryTooShort):
+            serie.read_discovery(json.dumps(brief).replace("Esa distancia", "Eso"))
+        with patch.object(scholar, "_request_script_text", side_effect=[json.dumps(brief), self.verdict]) as model:
+            self.assertEqual(scholar.generate_feynman_sikelpa_script(self.item), script)
+        self.assertEqual(model.call_count, 2)
+        self.assertIn("170 a 180 palabras", model.call_args_list[0].args[1])
+        self.assertEqual(model.call_args.kwargs["response_schema"], serie.AUDIT_SCHEMA)
+
+    def test_repeating_a_sentence_cannot_pad_a_short_explanation(self):
+        short = dict(BALANZA, explicacion="Cada ficha intenta hacer girar la barra hacia su lado.")
+        filler = short["explicacion"].upper().replace(".", "!")
+        added = ("La distancia al apoyo cambia cuánto ayuda el peso a girar la barra. "
+                 "A igual peso, la ficha que está más lejos del apoyo tiene ventaja.")
+        with self.assertRaisesRegex(ValueError, "Frase repetida"):
+            serie.read_discovery(json.dumps(dict(BALANZA, explicacion=BALANZA["explicacion"] + " " + filler)))
+        with patch.object(scholar, "_request_script_text", side_effect=[
+                json.dumps(short), json.dumps({"ampliacion": filler}), json.dumps({"ampliacion": added}),
+                self.verdict]) as model:
+            scholar.generate_feynman_sikelpa_script(self.item)
+        self.assertIn("Frase repetida", model.call_args_list[2].args[1])
+        self.assertEqual(self.item["discovery"], dict(short, explicacion=short["explicacion"] + " " + added))
+
+    def test_a_colour_choice_is_not_an_explanation_even_with_a_positive_verdict(self):
+        pack = scholar.build_verified_reference_pack(self.item)
+        parts = dict(BALANZA, reto="¿Seguirías las marcas amarillas o el punto rojo?")
+        report = dict(self.report, solucion_reto="El punto rojo.")
+        with self.assertRaisesRegex(ValueError, "causa"):
+            serie.review_evidence(json.dumps(report), pack, parts)
 
     def test_expansion_cannot_replace_result_or_skip_validation(self):
         short = dict(BALANZA, explicacion="Compara las dos distancias.")

@@ -48,14 +48,24 @@ def review_frames(scene, frames):
     return tuple(round(f * span) for f in fractions)
 
 
-def contact_sheet(folder, beats, scenes=None, total_frames=None):
-    tile_w, tile_h = 160, 284
+def _samples(beats, scenes, total_frames, include_cuts):
     starts = [round(24 * beat["start_sec"]) for beat in beats]
     ends = [*starts[1:], total_frames if total_frames is not None else round(24 * beats[-1]["end_sec"])]
-    selections = [review_frames(scenes[i] if scenes else {}, end-start)
-                  for i,(start,end) in enumerate(zip(starts,ends))]
+    selections = []
+    for i, (start, end) in enumerate(zip(starts, ends)):
+        offsets = review_frames(scenes[i] if scenes else {}, end-start)
+        if include_cuts:
+            # La reacción puede terminar mucho antes del corte. Ver ambos lados del empalme.
+            offsets = sorted({0, *offsets, end-start-1})
+        selections.append([start + offset for offset in offsets])
+    return selections
+
+
+def contact_sheet(folder, beats, scenes=None, total_frames=None, *, include_cuts=False):
+    tile_w, tile_h = 160, 284
+    selections = _samples(beats, scenes, total_frames, include_cuts)
     width = max(map(len, selections))
-    per_row = 9 // width
+    per_row = (10 if include_cuts else 9) // width
     height = (len(beats)+per_row-1)//per_row
     sheet = Image.new("RGB", (tile_w*width*per_row, height*(tile_h+20)), "#21252b")
     draw = ImageDraw.Draw(sheet)
@@ -63,9 +73,8 @@ def contact_sheet(folder, beats, scenes=None, total_frames=None):
         x, y = index%per_row*tile_w*width, index//per_row*(tile_h+20)
         samples = selections[index]
         draw.text((x+3,y+2), beat["shot_id"],fill="white")
-        for column, offset in enumerate(samples):
+        for column, frame in enumerate(samples):
             # Los cortes del render son intervalos de fotogramas con el extremo final excluido.
-            frame = starts[index] + offset
             start_us = frame * 1_000_000 // 24
             pixels = subprocess.check_output(["ffmpeg","-nostdin","-v","error","-ss",f"{start_us}us",
                 "-i",str(folder/MASTER),"-frames:v","1","-vf",f"scale={tile_w}:{tile_h}",
@@ -87,8 +96,82 @@ def preserve_preview(folder):
             os.replace(out.name, destination/file.name)
 
 
-def approved(review, *, require_location=False, require_experiment=False):
+CHILD_CHECKS = {
+    "lenguaje_sencillo": "Explica los términos difíciles con palabras cotidianas.",
+    "objeto_reconocible": "Conserva el objeto o muestra cómo cambia entre los planos.",
+    "pista_continua": "Presenta la pista antes de la prueba y mantén su identidad.",
+    "resultado_visible": "Deja tiempo para comparar el antes y el después en pantalla.",
+    "causa_clara": "Muestra por qué ocurre el cambio antes de plantear el reto.",
+}
+CHILD_EVIDENCE = ("pista_observada", "resultado_observado", "relato_infantil")
+
+
+def _child_complete(check, ids):
+    """Un fallo explícito pide ajustes. La falta de pruebas exige otro dictamen."""
+    if (not isinstance(check, dict)
+            or not all(isinstance(check.get(k), bool) for k in CHILD_CHECKS)
+            or not all(isinstance(check.get(k), str) and check[k].strip() for k in CHILD_EVIDENCE)
+            or not all(isinstance(check.get(k), str) and check[k].strip() and check[k] in ids
+                       for k in ("plano_pista", "plano_resultado"))
+            or not isinstance(check.get("ajustes"), list)):
+        return False
+    return all(isinstance(item, dict) and item.get("plano") in ids
+               and isinstance(item.get("cambio"), str) and item["cambio"].strip()
+               for item in check["ajustes"])
+
+
+def _child_issues(check, ids):
+    issues = [f"{item['plano']} — {item['cambio']}" for item in check["ajustes"]]
+    if ids.index(check["plano_pista"]) >= ids.index(check["plano_resultado"]):
+        issues.append("La pista y el resultado deben poder seguirse entre dos planos en ese orden.")
+    issues.extend(message for key, message in CHILD_CHECKS.items() if not check[key])
+    return issues
+
+
+def _child_schema(ids):
+    text = {"type": "STRING"}
+    shot = {"type": "STRING", "enum": ids}
+    change = {"plano": shot, "cambio": text}
+    fields = {key: {"type": "BOOLEAN"} for key in CHILD_CHECKS}
+    fields.update({key: text for key in CHILD_EVIDENCE})
+    fields.update(plano_pista=shot, plano_resultado=shot,
+                  ajustes={"type": "ARRAY", "items": {"type": "OBJECT", "properties": change,
+                                                       "required": list(change)}})
+    return {"type": "OBJECT", "properties": fields, "required": list(fields)}
+
+
+def _child_prompt(beats, scenes, total):
+    frames = _samples(beats, scenes, total, include_cuts=True)
+    times = {beat["shot_id"]: [round(frame / 24, 3) for frame in samples]
+             for beat, samples in zip(beats, frames)}
+    return (
+        "En comprension_infantil evalúa la secuencia completa desde la perspectiva de un niño de siete "
+        "años que la ve una sola vez. Usa las imágenes, los tiempos y las frases que oye. El niño desconoce "
+        "el plan de rodaje y las explicaciones del director. Compara el último fotograma de cada plano con "
+        "el primero del siguiente. Segundos de cada muestra de izquierda a derecha " + json.dumps(times) + ". "
+        "En plano_pista y plano_resultado cita los identificadores de dos planos distintos en orden. "
+        "En pista_observada y resultado_observado describe qué se ve en cada uno y qué se puede comparar. "
+        "Si la pista o el resultado faltan, cita los planos donde deberían verse y describe la ausencia. "
+        "Evalúa objeto_reconocible y pista_continua siguiendo el objeto y las marcas por todos los cortes. "
+        "Un cambio de forma, color, número o significado de las marcas sin una transición comprensible, "
+        "o una pista que se presenta después del resultado que debería explicar, es un fallo. "
+        "En resultado_visible comprueba si hay tiempo para ver el cambio respecto de una referencia estable. "
+        "En relato_infantil cuenta en una frase sencilla qué pasó y por qué, usando solo lo que enseña el vídeo. "
+        "Si no se puede, indica qué falta. Marca lenguaje_sencillo como falso si para entenderlo hace falta "
+        "conocer términos sin explicar. Marca causa_clara como falso si solo se puede adivinar la respuesta "
+        "del reto o si falta un paso entre la prueba y la explicación. Un fallo basta para recomendar ajustar "
+        "aunque cada plano por separado parezca claro. Para cada fallo añade a ajustes el plano y un cambio "
+        "concreto. Si se entiende de principio a fin, devuelve ajustes vacío."
+    )
+
+
+def approved(review, *, require_location=False, require_experiment=False, require_child=False):
     rows = review["planos"]
+    if require_child or "comprension_infantil" in review:
+        check = review.get("comprension_infantil")
+        ids = [row.get("id") for row in rows]
+        if not _child_complete(check, ids) or _child_issues(check, ids):
+            return False
     if require_experiment and not all(row.get("demostracion_clara") is True
             and isinstance(row.get("evidencia_observada"), str) and row["evidencia_observada"].strip()
             for row in rows):
@@ -167,6 +250,9 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
         local = {"sha256_master": digest(folder / MASTER), "estado": "conservar"}
     audit_path = folder/"REVISION_VISUAL.json"
     karlo = meta.get("presenter") == "Karlo" and bool(meta.get("serie"))
+    child = meta.get("revision_infantil", False)
+    if not isinstance(child, bool) or (child and (not karlo or len(set(expected)) < 2)):
+        raise ValueError("La revisión infantil requiere una secuencia de Karlo con al menos dos planos.")
     if karlo and (not (meta.get("setting") or "").strip() or len(locations) != len(beats)
                   or not all(isinstance(place,str) and place.strip() for place in locations)):
         save_json(audit_path, {"recomendacion":"ajustar", "motivo":"Falta el escenario o el lugar de un plano.",
@@ -180,6 +266,8 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
 
     def complete(review):
         rows = review.get("planos")
+        if child and not _child_complete(review.get("comprension_infantil"), expected):
+            return False
         if not isinstance(review.get("repeticiones"),list):
             return False
         if karlo and review.get("repeticiones"):
@@ -220,6 +308,8 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
         signature_parts.append([(p.name, digest(p)) for p in comparison_stills])
     if experiments:
         signature_parts.append(["descubrimiento-v2",meta["discovery"]])
+    if child:
+        signature_parts.append("comprension-infantil-v1")
     if origin_sheet is not None:
         signature_parts.append([meta["sha256_revision_de"], digest(origin_sheet)])
     signature = hashlib.sha256(json.dumps(signature_parts,ensure_ascii=False).encode()).hexdigest()
@@ -238,19 +328,19 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
             continue
         if isinstance(review,dict) and review.get("firma_editorial")==signature and complete(review):
             if not (folder/"REVISION_PLANOS.jpg").exists():
-                contact_sheet(folder, beats, scenes, local.get("fotogramas"))
+                contact_sheet(folder, beats, scenes, local.get("fotogramas"), include_cuts=child)
             if path != audit_path or review.get("sha256_portada") != cover_hash:
                 # La firma editorial anterior ya incluía la huella de esta misma portada.
                 review["sha256_portada"] = cover_hash
                 save_json(audit_path,review)
-            return approved(review)
+            return approved(review, require_child=child)
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         save_json(audit_path, {"estado": "pendiente de revisión", "motivo": "Falta GEMINI_API_KEY.",
                               "sha256_master": local["sha256_master"], "referencias_ampliadas": list(expanded)})
         preserve_preview(folder)
         raise RuntimeError("Falta GEMINI_API_KEY para la revisión visual.")
-    contact_sheet(folder, beats, scenes, local.get("fotogramas"))
+    contact_sheet(folder, beats, scenes, local.get("fotogramas"), include_cuts=child)
     actions = {shot["id"]: shot.get("action", "") for shot in meta.get("shots", [])}
     prompt = ("Examina de izquierda a derecha los instantes de cada plano y la portada. "
               "Juzga por lo que aparece en pantalla si un espectador que ve el episodio una vez puede identificar "
@@ -269,6 +359,8 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
               +json.dumps([{"id":b["shot_id"], "frase":b["text"], "accion":actions.get(b["shot_id"], "")}
                            for b in beats],ensure_ascii=False))
     parts = [{"text":prompt}]
+    if child:
+        parts.append({"text": _child_prompt(beats, scenes, local.get("fotogramas"))})
     parts.append({"text": f"Titular editorial: {meta.get('title', '')}. Comprueba que la portada corresponde "
                   "al titular, el texto completo es legible en las dos vistas y deja visible la acción principal. "
                   "Si alguna vista falla, indica portada_legible=false y explica el ajuste en motivo."})
@@ -292,9 +384,10 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
                       "por sí solos no bastan. Si la exposición borra las pistas o el decorado tapa la acción, "
                       "marca false y describe lo que se pierde. Una superficie naturalmente clara es válida."})
     if reactions:
-        parts.append({"text":"En " + ", ".join(reactions) + " las dos últimas muestras corresponden al "
-                      "resultado previsto y al gesto posterior. Si hay cuatro muestras, la segunda muestra "
-                      "la acción que provoca el resultado. En cada uno de esos planos devuelve "
+        order = (" sigue el orden de acción, resultado y gesto, hasta el último fotograma antes del corte. "
+                 if child else " las dos últimas muestras corresponden al resultado previsto y al gesto posterior. "
+                 "Si hay cuatro muestras, la segunda muestra la acción que provoca el resultado. ")
+        parts.append({"text":"En " + ", ".join(reactions) + order + "En cada uno de esos planos devuelve "
                       "reaccion_posterior (booleano). Comprueba que el resultado se ve y que Karlo "
                       "reacciona después. Si se anticipa o la secuencia es ilegible, marca false."})
     if meta.get("setting"):
@@ -375,6 +468,8 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
                       "visible en el plano actual y en la referencia concreta. Si no encuentras coincidencias ambas listas van vacías."})
     if karlo:
         fields["apertura_con_accion"] = boolean
+    if child:
+        fields["comprension_infantil"] = _child_schema(expected)
     if meta.get("setting"):
         fields.update(escenario_reconocible=boolean, observacion_escenario=string)
     schema = {"type":"OBJECT","properties":fields,"required":list(fields)}
@@ -396,7 +491,11 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
                 review["escenarios_comparados"] = list(references)
             if expanded:
                 review["referencias_ampliadas"] = list(expanded)
-            if not approved(review):
+            if child:
+                issues = _child_issues(review["comprension_infantil"], expected)
+                if issues:
+                    review["motivo"] = " ".join(["Comprensión infantil.", *issues, review.get("motivo") or ""]).strip()
+            if not approved(review, require_child=child):
                 review["recomendacion"]="ajustar"
             review["modalidad"]="serie" if series else "noticia"
             review["modelo"]=model
@@ -404,7 +503,7 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
             review["sha256_portada"]=cover_hash
             review["firma_editorial"]=signature
             save_json(folder/"REVISION_VISUAL.json",review)
-            ok = approved(review)
+            ok = approved(review, require_child=child)
             if not ok:
                 preserve_preview(folder)
             return ok

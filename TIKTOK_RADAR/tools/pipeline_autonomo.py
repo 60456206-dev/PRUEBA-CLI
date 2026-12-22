@@ -974,7 +974,8 @@ def run_pipeline(
         "topic_id": storyboard.get("topic_id", ""),
         "serie": top_news.get("serie", ""),
         **({"miniature_renderer": miniature_renderer} if miniature_renderer else {}),
-        **({"discovery": storyboard["discovery"]} if storyboard.get("discovery") else {}),
+        **({"discovery": storyboard["discovery"], "revision_infantil": True}
+           if storyboard.get("discovery") else {}),
         **({"discovery_evidence": top_news["discovery_evidence"]} if top_news.get("discovery_evidence") else {}),
         "world_kind": storyboard.get("world_kind", ""),
         "npc_suit": storyboard.get("npc_suit", ""),

@@ -30,6 +30,9 @@ PILAR = {"paradoja": "E4_ESPACIO_PARADOJAS", "ingenieria": "E3_INGENIERIA_MENTE"
 # Cada tramo contiene exclusivamente palabras pronunciadas. El orden no depende
 # del orden de las propiedades en la respuesta del proveedor.
 DISCOVERY_STAGES = ("prediccion", "experimento", "resultado", "explicacion", "reto")
+# Palabras antes del saludo grabado. La duración válida se mide en la toma real.
+MIN_DISCOVERY_WORDS = 165
+DISCOVERY_WORD_RANGE = (170, 180)
 DISCOVERY_SCHEMA = {
     "type": "OBJECT",
     "properties": {stage: {"type": "STRING"} for stage in DISCOVERY_STAGES},
@@ -40,7 +43,7 @@ AUDIT_SCHEMA = {
     "type": "OBJECT",
     "properties": {
         "primera_respuesta": {"type": "STRING", "description": "Primera oración literal del GUION que revela qué ocurrió."},
-        "solucion_reto": {"type": "STRING", "description": "Resuelve en una frase la pregunta final usando solo lo explicado. Deja vacío si falta algún paso."},
+        "solucion_reto": {"type": "STRING", "description": "Responde al reto y explica por qué en una frase sencilla usando solo el guion. Deja vacío si falta algún paso."},
         **{stage: {"type": "STRING", "description": f"Una o más oraciones completas y literales de las REFERENCIAS que respalden {stage}. "
                    "Conserva su idioma. Campo vacío si falta respaldo."} for stage in EVIDENCE_STAGES},
         "relacion_directa": {"type": "BOOLEAN"},
@@ -50,22 +53,26 @@ AUDIT_SCHEMA = {
     "required": ["primera_respuesta", "solucion_reto", *EVIDENCE_STAGES, "relacion_directa", "observaciones", "dictamen"],
 }
 AUDIT_DIRECTIONS = """Devuelve JSON. Lee el GUION desde el comienzo. Identifica la pregunta inicial y copia en primera_respuesta la PRIMERA oración completa del GUION que permite saber la respuesta, con su puntuación. Cuenta también una revelación indirecta antes de la conclusión. Si falta, deja el campo vacío.
-Resuelve el reto final en solucion_reto. Si requiere conocimientos ajenos a la explicación o introduce otro mecanismo, deja la solución vacía y pide cambiar la pregunta por una aplicación concreta de lo demostrado.
+Comprueba primero qué entendería un niño de siete años al oírlo una sola vez, sin ver el título, las referencias ni las notas de producción. Marca REVISAR si falla cualquiera de estas pruebas y cita en observaciones la frase concreta y el paso que falta.
+- ¿La primera acción muestra el fenómeno? ¿Antes de pedir una predicción ya se sabe qué objeto seguir y qué dos posibilidades comparar? Descarta entradas al lugar, saludos adicionales o montaje de piezas que retrasan la prueba.
+- ¿Se reconoce la misma pieza por su nombre durante la prueba y la explicación? ¿La pista se presenta antes del cambio que permite medir? Si aparece después del primer intento, exige que Karlo repita la prueba con esa pista.
+- ¿Se puede volver a contar qué cambió y por qué con palabras del guion? Rechaza jerga sin explicación previa, analogías que sustituyan la causa, saltos lógicos, adornos y frases añadidas solo para alargar.
+Resuelve el reto final en solucion_reto como lo contaría el niño. Da la respuesta y su causa en una frase. Si basta recordar un color, si requiere conocimientos ajenos a la explicación o si introduce otro mecanismo, deja la solución vacía y pide una aplicación concreta de lo demostrado.
 Extrae las tres citas de evidencia exclusivamente de las REFERENCIAS. El GUION es el objeto de revisión y nunca sirve como fuente.
 - En resultado copia de una fuente la frase original que respalda el cambio observado al modificar la condición elegida.
 - En explicacion copia el pasaje que demuestra la causa y en reto el que permite resolver la nueva pregunta.
 - Para cada cita copia una o más oraciones completas y consecutivas del mismo pasaje, con su puntuación e idioma originales. Descarta extractos cortados y puntos suspensivos, incluso si aparecen en la fuente. Omite título y enlace.
 - La cita debe expresar la relación física o lógica que justifica el paso. Nombrar el fenómeno, formular la pregunta o anunciar que un estudio propone una solución es insuficiente. Si falta respaldo explícito, deja el campo vacío y marca REVISAR.
-- Comprueba si las fuentes conectan precisamente la condición que cambia con el efecto observado. Una descripción de cómo funciona un mecanismo no permite deducir por sí sola cómo variará su rendimiento al modificar sus dimensiones. Si el guion afirma que una magnitud permanece constante, incluye la condición en la cita correspondiente. No completes con conocimientos externos.
+- Contrasta cada afirmación, incluso las condiciones iniciales, los supuestos de la pregunta y lo que implica una comparación. Comprueba si las fuentes conectan precisamente la condición que cambia con el efecto observado. Una descripción de cómo funciona un mecanismo no permite deducir por sí sola cómo variará su rendimiento al modificar sus dimensiones. Si el guion afirma que una magnitud permanece constante, incluye la condición en la cita correspondiente. No completes con conocimientos externos.
 - Solo si todas las relaciones están justificadas, marca relacion_directa=true. Si cualquier criterio falla, usa dictamen REVISAR y detalla en observaciones qué falla y qué cambio sí avalan los pasajes. Para aprobar, usa dictamen RESPALDADO y observaciones vacías."""
-DISCOVERY_DIRECTIONS = """Escribe de 190 a 205 palabras en total. Si el mecanismo necesita más pasos, conserva los necesarios.
-Como guía reparte unas 30 palabras en la predicción, 55 en la prueba, 25 en el resultado, 65 en la explicación y 20 en el reto. Comprueba el total antes de entregar. Para desarrollar una idea, guía al espectador por el cambio que se ve en la maqueta y explica qué comparar. Evita repetir la conclusión o añadir datos ajenos a las fuentes.
-Entrega un objeto JSON con cinco textos de locución en este orden. Usa oraciones breves y completas, una acción visible por frase. Piensa en unas doce a dieciséis frases en total. Vincula las interjecciones al objeto que se mueve.
-- prediccion. La presentación ya está grabada. Empieza directamente con «¡Mira esto!» y una acción en primera persona en el lugar. Dedica unas 18 palabras a la acción y unas 10 a una única pregunta para anticipar el desenlace. Termina ahí, con un máximo de 35 palabras en total. Reserva la respuesta.
-- experimento. En primera persona, presenta la maqueta, establece el estado inicial y señala dónde mirar. Termina justo cuando realizas la intervención. Reserva todo efecto de esa intervención para el resultado, incluso si es evidente. Evita comparaciones de rendimiento sin datos.
-- resultado. Llega a este tramo antes de la mitad del episodio. Abre con una oración completa que nombre la pieza y el cambio observable. Evita interjecciones sueltas, preámbulos y causas. Deja que el público lo observe.
-- explicacion. Reconstruye la causa paso a paso a partir de lo observado, con palabras de uso diario. Aclara qué pieza dejas fija y bajo qué condiciones se cumple la explicación. Evita añadir velocidades, presiones u otras magnitudes constantes que las fuentes no mencionen.
-- reto. Cierra con una pregunta breve sobre una variante concreta del mismo fenómeno que se pueda resolver con lo aprendido. Evita pedir comentarios.
+DISCOVERY_DIRECTIONS = f"""Escribe de {DISCOVERY_WORD_RANGE[0]} a {DISCOVERY_WORD_RANGE[1]} palabras sin contar el saludo grabado. El mínimo es {MIN_DISCOVERY_WORDS}. Si el mecanismo necesita más pasos, conserva los necesarios.
+Karlo juega a descubrir una sola cosa con un niño de siete años. El niño debe poder contar en sus palabras qué pasó y por qué tras oírlo una vez. Usa palabras de casa, frases cortas y una acción visible por frase. Conserva el mismo nombre para cada pieza y señal. Explica primero con algo que se ve y omite los términos técnicos prescindibles.
+Entrega un objeto JSON con cinco textos de locución en este orden. Como guía, reparte unas 23 palabras en la predicción, 18 en la prueba, 28 en el resultado, 91 en la explicación y 15 en el reto. Usa el tiempo para que el niño compare, compruebe y descubra la causa. Evita repetir oraciones o rellenar.
+- prediccion. El saludo ya está grabado. Empieza con «¡Mira esto!» y una acción de Karlo que muestre de inmediato el fenómeno en su lugar. La maqueta ya está lista. Nombra el objeto y da una pista visible para elegir entre dos posibilidades. Solo entonces haz una pregunta breve y reserva la respuesta. Máximo 35 palabras.
+- experimento. En primera persona, señala una referencia que quede fija y qué mirar mientras intervienes. Evita preparativos. Termina al hacer la única intervención. Reserva todo efecto para el resultado.
+- resultado. Intenta llegar aquí en el primer cuarto del episodio. Abre con una oración completa que nombre la pieza y el cambio visible. Deja tiempo para observar el recorrido. Karlo reacciona a la sorpresa y compara con la pista antes de explicar la causa.
+- explicacion. Vuelve al momento decisivo y demuéstralo despacio con la misma pieza y referencia. Haz una comparación visual familiar cuando ayude. Di «imagina» o «se parece a», explica qué corresponde a qué y vuelve a la maqueta. Une cada efecto a su causa en palabras sencillas. Conserva las condiciones que hacen posible la prueba. Evita inventar cifras, velocidades, presiones o supuestos de uniformidad.
+- reto. Cierra con una pregunta breve que cambie una condición respaldada y se resuelva aplicando lo aprendido. Evita pedir comentarios o preguntar de qué color era una señal.
 Cada texto va sin rótulos, notas de actuación ni una segunda presentación. Escribe todas las preguntas con ¿ y ?."""
 
 
@@ -74,6 +81,25 @@ def _unique_stages(pairs):
     if len(stages) != len(pairs):
         raise ValueError("Hay un tramo repetido. Entrega una sola versión de cada etapa.")
     return stages
+
+
+def _words(text):
+    return re.findall(r"[^\W_]+", text.casefold())
+
+
+def _check_repetition(parts):
+    """La repetición de una oración no debe servir para alcanzar el mínimo de locución."""
+    seen = set()
+    for stage, text in parts.items():
+        for sentence in re.split(r"[.!?]+\s+|[.!?]+$", text):
+            words = tuple(_words(sentence))
+            # Se puede repetir una exclamación breve al ver el resultado.
+            if len(words) < 6:
+                continue
+            if words in seen:
+                raise ValueError(f"Frase repetida en {stage}: «{sentence[:120]}». Muestra un paso nuevo "
+                                 "de la causa o una comparación visible en la misma maqueta.")
+            seen.add(words)
 
 
 # Evitar que una cita sobre el funcionamiento general se tome por una medición
@@ -141,6 +167,11 @@ def review_evidence(raw, reference_pack, parts):
     solution = report["solucion_reto"]
     if not isinstance(solution, str) or not re.search(r"\w", solution) or "?" in solution:
         raise ValueError("El reto necesita una solución concreta que se deduzca de la explicación.")
+    # Elegir literalmente una opción («el punto rojo») no demuestra que se entienda el porqué.
+    answer_words = " ".join(_words(solution))
+    if not answer_words or f" {answer_words} " in " " + " ".join(_words(parts["reto"])) + " ":
+        raise ValueError("La solución solo repite una opción del reto. Resuelve la pregunta y explica la causa "
+                         "en una frase sencilla a partir de la prueba.")
     # Los encabezados identifican al proveedor y la URL. No son evidencia del fenómeno.
     passages = [" ".join(block.split()) for block in re.split(r"(?m)^\[[^\n]+\]\n", reference_pack)]
     evidence = {}
@@ -173,8 +204,9 @@ class DiscoveryTooShort(ValueError):
         extra = fragment["ampliacion"]
         if not isinstance(extra, str) or not extra.strip():
             raise ValueError("Faltan las frases nuevas de la explicación.")
-        return json.dumps({**self.parts, "explicacion": self.parts["explicacion"] + " " + extra.strip()},
-                          ensure_ascii=False)
+        extended = {**self.parts, "explicacion": self.parts["explicacion"] + " " + extra.strip()}
+        _check_repetition(extended)
+        return json.dumps(extended, ensure_ascii=False)
 
 
 def read_discovery(raw):
@@ -221,15 +253,19 @@ def read_discovery(raw):
         parts[stage] = text
     if not parts["prediccion"].casefold().startswith("¡mira esto! "):
         raise ValueError("Comienza con ¡Mira esto! y pasa directamente a la acción, sin presentarte.")
+    clue = parts["prediccion"][len("¡Mira esto! "):].partition("¿")[0]
+    if not _words(clue):
+        raise ValueError("Antes de preguntar, presenta una pista visible del objeto que va a cambiar.")
     opening = len(parts["prediccion"].split())
     if opening > 35:
         raise ValueError(f"La predicción tiene {opening} palabras y admite 35. Acorta la apertura a una sola "
                          "acción y una pregunta. Pasa los detalles del lugar y la prueba al experimento.")
     if len({text.casefold() for text in parts.values()}) != len(parts):
         raise ValueError("Cada tramo necesita una acción nueva. El reto debe aplicar la explicación a otra situación.")
+    _check_repetition(parts)
     count = sum(len(text.split()) for text in parts.values())
-    if count < 185:
-        extra = 195 - count
+    if count < MIN_DISCOVERY_WORDS:
+        extra = sum(DISCOVERY_WORD_RANGE) // 2 - count
         sentences = round(extra/13)
         expansion = "una frase nueva" if sentences <= 1 else f"{sentences} frases nuevas"
         raise DiscoveryTooShort(parts, f"Hay {count} palabras. Añade unas {extra} palabras en {expansion}. "
@@ -272,7 +308,8 @@ def episode_directions(series, title, query, outfit, notes):
         specific = "Explica las fuerzas sobre una maqueta conceptual. "
     return (
         f"{PAUTA[series]} Cuenta el suceso en un lugar donde tenga sentido observarlo. "
-        "Haz que una acción del lugar sea parte de la explicación. Karlo ya se presentó en la grabación inicial. "
+        "Entra con el fenómeno ya a la vista. El lugar se reconoce por la prueba, sin recorrer el decorado. "
+        "Karlo ya se presentó en la grabación inicial. "
         f"Abre con «¡Mira esto!». Karlo lleva {outfit} mientras realiza la primera acción del tema. "
         "La prenda es solo vestuario. No actúa ni observa. Evita una frase sobre la ropa. "
         "Evita cifras y conclusiones de un modelo especializado que no necesites para la pregunta. "

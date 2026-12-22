@@ -179,7 +179,8 @@ class VoiceDirection(unittest.TestCase):
             self.assertEqual(path.read_bytes(), b"toma anterior")
 
     def test_second_direction_uses_measured_seconds_and_the_same_text(self):
-        script = "Soy Karlo. " + "Mira la ficha. " * 64
+        # 175 palabras a 155 ppm dan la lectura objetivo de 68 segundos.
+        script = "Soy Karlo. " + "Mira la ficha. " * 58 + "¿Sube?"
         styles = []
 
         def take(text, path, *, voice, style):
@@ -196,12 +197,25 @@ class VoiceDirection(unittest.TestCase):
             self.assertEqual(len(styles), 2)
             self.assertIn("54.91 segundos", styles[1])
             self.assertIn("68 segundos", styles[1])
+            self.assertIn("155 palabras por minuto", styles[1])
             self.assertGreater(seconds, 69)
             profile = audio.read_voice_profile(path)
             self.assertAlmostEqual(profile["direction"]["previous_source_seconds"], 54.91, places=2)
             self.assertEqual(profile["direction"]["body_tempo"], 1.)
             self.assertEqual(profile["coverage"]["tempo"], 1.)
             self.assertLessEqual(profile["coverage"]["padding_seconds"], .45)
+
+    def test_child_pace_retries_a_full_take_above_180_wpm(self):
+        def take(script, path, **options):
+            path.write_bytes(b"toma de prueba")
+            audio.write_voice_profile(path, {"direction":{"source_seconds":62}})
+            return 62 if options["previous_seconds"] is None else 73
+
+        with (tempfile.TemporaryDirectory() as folder,
+              patch.object(pipeline, "generate_presented_speech", side_effect=take) as record):
+            pipeline._direct_puck("Mira la ficha. " * 63, Path(folder)/"voice.mp3", {})
+            self.assertEqual(record.call_count, 2)
+            self.assertEqual(record.call_args.kwargs["previous_seconds"], 62)
 
     def test_rapid_full_length_recordings_do_not_loop_or_replace_good_audio(self):
         def rapid(script, path, **options):

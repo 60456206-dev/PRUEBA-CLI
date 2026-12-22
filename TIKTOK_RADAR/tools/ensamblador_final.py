@@ -39,7 +39,7 @@ if _tools_dir not in sys.path:
     sys.path.insert(0, _tools_dir)
 
 from media_timing import flow_video_duration, probe_duration
-from caption_timing import distribute_words, read_marks
+from caption_timing import distribute_words, normalized, read_marks
 
 try:
     import pysubs2
@@ -295,7 +295,59 @@ def _caption_font():
         return None
 
 
-def _caption_lines(chunks, timeline):
+_COLOR_WORD = re.compile(
+    r"(?:(?:roj|blanc|negr|amarill|morad|rosad)[oa]s?|azul(?:es)?|verdes?|"
+    r"naranjas?|rosas?|gris(?:es)?|violetas?|marrón|marrones)"
+)
+_KARLO_DETERMINERS = {
+    "este", "esta", "estos", "estas", "ese", "esa", "esos", "esas",
+    "dos", "tres", "cuatro", "cinco", "cada", "otro", "otra", "otros", "otras",
+}
+
+
+def _karlo_caption_lines(timeline, width, available):
+    """Buscar cortes de lectura sin desplazar las marcas ni tapar las pausas."""
+    count = len(timeline)
+    costs = [0] * (count + 1)
+    cuts = [None] * count
+    for start in reversed(range(count)):
+        best = math.inf
+        words = []
+        # Normalmente 2–3 palabras. Reservar espacio para «de la raya blanca».
+        for end in range(start + 1, min(start + 5, count) + 1):
+            last = timeline[end - 1]
+            words.append(last["text"])
+            following = timeline[end] if end < count else None
+            stop = (not following or last["text"].endswith((".", "?", "!", ":", ";", ",", "…"))
+                    or following["start"] - last["end"] >= .32)
+            size = math.floor(78 * min(1., available / max(1., width(words))))
+            # Preferir dos grupos legibles a uno muy pequeño o dos destellos.
+            cost = costs[end] + 1 + max(0, len(words) - 3) * 3
+            if len(words) == 1:
+                cost += 1
+            cost += max(0, 64 - size) ** 2 / 8
+            if last["end"] - timeline[start]["start"] < .30:
+                cost += 30
+            if not stop:
+                if _is_proclitic_word(last["text"]) or normalized(last["text"]) in _KARLO_DETERMINERS:
+                    cost += 40
+                if _COLOR_WORD.fullmatch(normalized(following["text"])):
+                    cost += 60
+            if cost < best:
+                best = cost
+                cuts[start] = end, max(1, size)
+            if stop:
+                break
+        costs[start] = best
+
+    cursor = 0
+    while cursor < count:
+        end, size = cuts[cursor]
+        yield timeline[cursor:end], size
+        cursor = end
+
+
+def _caption_lines(chunks, timeline, *, karlo=False):
     """Medir la línea con espacio para la expansión, el borde y la barra lateral."""
     font = _caption_font()
     available = (1080 - 65 - 170 - 18) / 1.06
@@ -303,6 +355,10 @@ def _caption_lines(chunks, timeline):
     def width(tokens):
         text = " ".join(tokens).upper()
         return (font.getlength(text) if font else 64*len(text)) + 1.2*len(text)
+
+    if karlo:
+        yield from _karlo_caption_lines(timeline, width, available)
+        return
 
     cursor = 0
     for chunk in chunks:
@@ -415,7 +471,9 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
     events = []
     timeline = _caption_words(script, total_duration, voice_audio, word_boundaries_file, sentence_boundaries_file, 3)
-    for rows,font_size in _caption_lines(chunks, timeline):
+    # El saludo grabado identifica la serie incluso en previsualizaciones sin metadatos.
+    karlo = [normalized(word) for word in words[:2]] == ["soy", "karlo"]
+    for rows,font_size in _caption_lines(chunks, timeline, karlo=karlo):
         real_start,real_end = rows[0]["start"],rows[-1]["end"]
         full_text = _timed_ass_line(rows, font_size)
         events.append(

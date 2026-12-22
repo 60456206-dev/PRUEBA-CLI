@@ -870,12 +870,16 @@ GUION:
                     if repair_round < 2:
                         if short:
                             print(f"[GUION] {model}: {short} (ronda {repair_round + 1}/2)", flush=True)
+                            feedback = f"Corrige la ampliación anterior. {critique}" if critique != str(short) else ""
                             request = f"""Completa la explicación de Karlo en español peruano cercano, de tú.
 Tema orientador: {question}
 {notes_block}
 {short}
+{feedback}
 Devuelve en ampliacion solo las oraciones nuevas que van al final de la explicación, justo antes del reto.
-Conserva una acción visible por frase. Evita repeticiones, acotaciones y hechos ajenos a las referencias.
+Un niño de siete años debe poder contar por qué pasó. Desarrolla un paso de la causa mostrando qué cambia respecto a la misma pista en la maqueta.
+Conserva los nombres y una acción visible por frase. Si usas una comparación familiar, señálala con «imagina» o «se parece a».
+Evita repeticiones, adornos, acotaciones y hechos ajenos a las referencias.
 
 REFERENCIAS:
 {reference_pack}
