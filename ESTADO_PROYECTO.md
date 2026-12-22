@@ -4,6 +4,8 @@ Actualizado el 22 de diciembre de 2026.
 
 ## TikTok Radar · Producción del 22 de diciembre
 
+**Acento de Karlo. Pendiente de elección.** Guardé la [prueba a ciegas](TIKTOK_RADAR/referencias_tiktok/acento_karlo/Karlo_prueba_de_voz.html), los MP3, el informe y las indicaciones de Puck en `TIKTOK_RADAR/referencias_tiktok/acento_karlo/`. A pide acento bogotano, B mexicano del centro, C limeño y D mexicano del centro con una pausa de intriga. D es la recomendación. Audio y volumen verificados. La transcripción de C difiere en una preposición. Falta la valoración del usuario. La voz y el saludo de producción siguen sin cambios. Tras la elección, comprobar el saludo y la narración juntos en un guion completo.
+
 **Nevera de Karlo. Generado, revisado y enviado. Pendiente de aceptación.** «¿Adónde va el calor de la nevera?» se desarrolla en un puesto de batidos. AWS conserva el máster `cb4dd7334c32…` y la portada `b9e46b9aea88…` en `entregas/2026-12-22_EDU_INGENIERIA_MENTE_V4/`. WhatsApp confirmó ambos adjuntos a las 08:55 UTC, con dos acuses de servidor. Sin publicación en TikTok.
 
 **Prueba asistida.** Se corrigió el borrador que mezclaba dos experimentos y se diseñaron 15 planos para la locución de Puck de 70,89 s. El auditor recomienda conservar el montaje y la portada. Sin repeticiones frente a 31 másteres. En SH05 el líquido baja 163 px y la marca queda fija. El QC dio 90/100 por dos tramos con poco movimiento en SH02. En el primero la flecha se mueve 140 px y en el segundo se mantienen las opciones durante 1,38 s.

@@ -1,0 +1,42 @@
+{
+  "estado": "Prueba pendiente de elección. La recomendación es D.",
+  "edicion": "Se omitió el saludo en los audios de comparación. En C se transcribió «en la misma temperatura» en lugar de «a la misma temperatura».",
+  "tomas": {
+    "A": {
+      "guion": "Soy Karlo. Acabo de tocar estas dos cucharas. La de metal se siente más fría que la de madera. Pero mira el termómetro. ¡Las dos están a la misma temperatura! ¿Cómo puede ser?",
+      "voz": "Puck",
+      "modelo": "gemini-3.8-flash-tts",
+      "indicaciones": "Habla en español con acento de Bogotá, Colombia, bogotano urbano natural, reconocible pero sutil. Eres un joven adulto local. Mantén el mismo acento desde la primera sílaba hasta el final. Cuenta esto a una sola persona en una conversación cercana. Voz cálida y natural, dicción clara. Habla a unas 155 palabras por minuto. Sin imitar un anuncio ni usar voz infantil. Habla de manera sencilla y amistosa. Deja que la sorpresa y la pregunta suenen naturales. Lee solamente las palabras exactas del guion, sin añadidos.",
+      "segundos": 9.361,
+      "lufs": -19.44,
+      "pico": -2.93
+    },
+    "B": {
+      "guion": "Soy Karlo. Acabo de tocar estas dos cucharas. La de metal se siente más fría que la de madera. Pero mira el termómetro. ¡Las dos están a la misma temperatura! ¿Cómo puede ser?",
+      "voz": "Puck",
+      "modelo": "gemini-3.8-flash-tts",
+      "indicaciones": "Habla en español con acento de la Ciudad de México, México, del centro de México natural, reconocible pero sutil. Eres un joven adulto local. Mantén el mismo acento desde la primera sílaba hasta el final. Cuenta esto a una sola persona en una conversación cercana. Voz cálida y natural, dicción clara. Habla a unas 155 palabras por minuto. Sin imitar un anuncio ni usar voz infantil. Habla de manera sencilla y amistosa. Deja que la sorpresa y la pregunta suenen naturales. Lee solamente las palabras exactas del guion, sin añadidos.",
+      "segundos": 10.055,
+      "lufs": -19.44,
+      "pico": -0.86
+    },
+    "C": {
+      "guion": "Acabo de tocar estas dos cucharas. La de metal se siente más fría que la de madera. Pero mira el termómetro. ¡Las dos están a la misma temperatura! ¿Cómo puede ser?",
+      "voz": "Puck",
+      "modelo": "gemini-3.8-flash-tts",
+      "indicaciones": "Habla en español con acento de Lima, Perú, limeño urbano natural, reconocible pero sutil. Eres un joven adulto local. Mantén el mismo acento desde la primera sílaba hasta el final. Dedica unos 13 segundos al texto y dale un segundo a tu oyente para que se sorprenda antes de tu última pregunta. Pronuncia con claridad sin comerte ninguna sílaba. Cuenta esto a una sola persona en una conversación cercana. Voz cálida y natural, dicción clara. Habla a unas 155 palabras por minuto. Sin imitar un anuncio ni usar voz infantil. Habla de manera sencilla y amistosa. Deja que la sorpresa y la pregunta suenen naturales. Lee solamente las palabras exactas del guion, sin añadidos.",
+      "segundos": 9.316,
+      "lufs": -19.44,
+      "pico": -3.41
+    },
+    "D": {
+      "guion": "Soy Karlo. Acabo de tocar estas dos cucharas. La de metal se siente más fría que la de madera. Pero mira el termómetro. ¡Las dos están a la misma temperatura! ¿Cómo puede ser?",
+      "voz": "Puck",
+      "modelo": "gemini-3.8-flash-tts",
+      "indicaciones": "Habla en español con acento de la Ciudad de México, México, del centro de México natural, reconocible pero sutil. Eres un joven adulto local. Mantén el mismo acento desde la primera sílaba hasta el final. Cuenta esto a una sola persona en una conversación cercana. Voz cálida y natural, dicción clara. Habla a unas 155 palabras por minuto. Sin imitar un anuncio ni usar voz infantil. Acabas de descubrir un misterio y quieres que tu amigo lo descubra contigo. Acércate con complicidad al decir «Pero mira el termómetro». Deja una pausa breve y expectante. Sorpréndete sin levantar la voz al subrayar «misma». La última pregunta es sincera, más lenta y con una sonrisa. Lee solamente las palabras exactas del guion, sin añadidos.",
+      "segundos": 11.605,
+      "lufs": -19.45,
+      "pico": -1.44
+    }
+  }
+}
