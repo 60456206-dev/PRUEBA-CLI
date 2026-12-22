@@ -4,8 +4,10 @@ const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
 const {createHash} = require('node:crypto');
+const {EventEmitter} = require('node:events');
 
 const {
+  watchPairing,
   findSentDocument,
   findSentCover,
   serializedMessageId,
@@ -32,6 +34,59 @@ const {
   normalizeAudioMimeType,
   transcribeAudioBase64,
 } = require('../whatsapp_bot/audio_transcriber');
+
+function pairingFixture(t) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'radar-qr-'));
+  t.after(() => fs.rmSync(directory, {recursive:true, force:true}));
+  const client = new EventEmitter();
+  const file = path.join(directory, 'qr_ascii.txt');
+  const legacy = path.join(directory, 'qr_raw.txt');
+  fs.writeFileSync(file, 'anterior');
+  fs.writeFileSync(legacy, 'anterior');
+  const retries = [];
+  const pending = new Set();
+  const timers = {
+    setTimeout(fn, ms) { const timer = {fn, ms}; pending.add(timer); return timer; },
+    clearTimeout(timer) { pending.delete(timer); },
+  };
+  const link = watchPairing(client, {directory, timers, offline() {},
+    renderQR: value => 'imagen ' + value, reconnect: reason => retries.push(reason)});
+  return {client, link, file, legacy, retries, pending};
+}
+
+test('LOGOUT espera el QR del cliente sin abrir otro navegador y retira el código al vincular', t => {
+  const {client, link, file, legacy, pending} = pairingFixture(t);
+  assert.equal(fs.existsSync(file) || fs.existsSync(legacy), false);
+  client.emit('disconnected', 'LOGOUT');
+  assert.deepEqual([...pending].map(v => v.ms), [45000]);
+  client.emit('qr', 'primero');
+  assert.equal(pending.size, 0);
+  client.emit('qr', 'segundo');
+  assert.equal(link.hasQR(), true);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'imagen segundo');
+  assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+  assert.equal(fs.existsSync(legacy), false);
+  client.emit('authenticated');
+  assert.equal(link.hasQR(), false);
+  assert.equal(fs.existsSync(file), false);
+});
+
+test('una desconexión repetida deja un solo reintento y ready lo cancela', t => {
+  const {client, pending, retries, file, link} = pairingFixture(t);
+  client.emit('qr', 'anterior');
+  client.emit('disconnected', 'LOGOUT');
+  assert.equal(fs.existsSync(file) || link.hasQR(), false);
+  client.emit('disconnected', 'CONFLICT');
+  assert.deepEqual([...pending].map(v => v.ms), [5000]);
+  client.emit('ready');
+  assert.equal(pending.size, 0);
+  client.emit('disconnected', 'LOGOUT');
+  for (const timer of pending) timer.fn();
+  assert.deepEqual(retries, ['LOGOUT']);
+  client.emit('qr', 'nuevo');
+  client.emit('auth_failure');
+  assert.equal(fs.existsSync(file) || link.hasQR(), false);
+});
 
 test('la entrega de Miga requiere la revisión favorable de sus propios planos', t => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'radar-revision-'));

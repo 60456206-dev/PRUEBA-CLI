@@ -3,11 +3,11 @@
 Esta guía explica cómo activar tu **Bot Propio de WhatsApp Web** en tu servidor AWS para:
 1. **Recibir alertas y vídeos directamente en tu WhatsApp** cada vez que termine un plano (`SH01`..`SH13`) o cuando el vídeo final (`NOTICIERO_FINAL_62S.mp4`) esté listo.
 2. **Hablar directamente con Antigravity (`agy`) desde tu WhatsApp**: le preguntas cómo va el servidor o le pides generar el noticiero del día y el agente ejecuta las tareas y te responde en vivo.
-3. **Cero intermediarios ni caídas**: corre 100% en tu servidor AWS, con persistencia 24/7 en systemd y reconexión automática.
+3. El servicio se ejecuta en tu servidor AWS bajo systemd e intenta recuperar la conexión si se interrumpe.
 
 ---
 
-## 1. Instalación y Vinculación en 1 Solo Paso (Bot Propio Nativo)
+## 1. Instalación y vinculación del bot
 
 En tu servidor AWS (`~/TIKTOK-NEWS`), solo ejecuta:
 
@@ -22,23 +22,18 @@ El script:
 - Instala las dependencias (`whatsapp-web.js`, `express`).
 - Configura el servicio permanente `tiktok-whatsapp-bot` en systemd.
 
-### Vincular tu WhatsApp (Solo se hace una vez):
-Ejecuta en tu terminal:
+## 2. Vincular WhatsApp al iniciar o después de un cierre de sesión
+
+Desde una terminal privada del servidor, ejecuta el siguiente comando.
 ```bash
 bash ~/TIKTOK-NEWS/whatsapp_bot/ver_qr.sh
 ```
 Aparecerá el código QR en la consola. Abre WhatsApp en tu celular > **Dispositivos vinculados** > **Vincular un dispositivo** y escanea el QR.
 
-¡Y listo! La sesión queda guardada permanentemente en el servidor (`~/.wwebjs_auth`). No volverá a pedirte QR aunque reinicies el servidor.
+El bot conserva la sesión en `~/.wwebjs_auth`. Si WhatsApp indica `LOGOUT`, hace falta volver a vincular el teléfono. El bot espera el nuevo QR y solo reinicia el navegador si no hay respuesta durante 45 segundos. Muestra el QR únicamente en la terminal privada. El bot retira el archivo al autenticar la sesión.
 
----
+Cuando `http://127.0.0.1:5050/status` muestre `ready` en verdadero, puedes escribir al bot desde el chat autorizado.
 
-## 2. Cómo Usar el Bot desde tu WhatsApp
-
-Una vez vinculado, el bot te enviará un mensaje automático a tu chat personal:
-> 🤖 *¡TikTok Radar Bot Activo en tu Servidor AWS!*
-
-A partir de ahí, puedes escribirle comandos o preguntas:
 * `!estado`: Te devuelve el uptime, uso de RAM, CPU y disco de AWS.
 * `!generar`: Lanza la producción completa del Noticiero 3D en AWS (`tools/ejecutar_todo.py`).
 * Cualquier pregunta en lenguaje natural (ej: *«¿Qué noticias se escanearon hoy?»* o *«¿Cuánto pesa el último vídeo?»*): El bot ejecuta a **Antigravity (`agy --dangerously-skip-permissions`)** en AWS y te responde al WhatsApp con su respuesta.

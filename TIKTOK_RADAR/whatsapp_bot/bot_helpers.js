@@ -125,14 +125,48 @@ function confirmsMessage(id, ack) {
   return typeof id === 'string' && Boolean(id.trim()) && Number.isInteger(ack) && ack >= 1;
 }
 
-function writeReceipt(filename, record) {
+function writePrivateFile(filename, content) {
   const tmp = filename + '.' + randomUUID() + '.tmp';
   try {
-    fs.writeFileSync(tmp, JSON.stringify(record) + '\n', {flag:'wx', mode:0o600});
+    fs.writeFileSync(tmp, content, {flag:'wx', mode:0o600});
     fs.renameSync(tmp, filename);
   } finally {
     fs.rmSync(tmp, {force:true});
   }
+}
+
+function writeReceipt(filename, record) {
+  writePrivateFile(filename, JSON.stringify(record) + '\n');
+}
+
+function watchPairing(client, {directory, renderQR, offline, reconnect, timers = globalThis}) {
+  const file = path.join(directory, 'qr_ascii.txt');
+  let retry, hasQR = false;
+  function reset() {
+    timers.clearTimeout(retry);
+    retry = undefined;
+    hasQR = false;
+    fs.rmSync(file, {force:true});
+  }
+  reset();
+  fs.rmSync(path.join(directory, 'qr_raw.txt'), {force:true});
+  client.on('qr', code => {
+    reset();
+    offline();
+    writePrivateFile(file, renderQR(code));
+    hasQR = true;
+  });
+  client.on('authenticated', reset);
+  client.on('ready', reset);
+  client.on('auth_failure', () => { reset(); offline(); });
+  client.on('disconnected', reason => {
+    reset();
+    offline();
+    // Tras LOGOUT, whatsapp-web.js vuelve a inyectar la página y pide otro QR.
+    // Solo recuperar el navegador si no llega ningún evento de vinculación.
+    retry = timers.setTimeout(() => reconnect(reason), reason === 'LOGOUT' ? 45000 : 5000);
+  });
+  return {hasQR: () => hasQR, reset};
 }
 
 async function deliverReviewedCover({deliveryDir, targetWid, masterHash, coverHash, reuseSent, sendCover, lookup, recentCover}) {
@@ -854,6 +888,7 @@ function getFailureReport(statusFile, logFile) {
 }
 
 module.exports = {
+  watchPairing,
   getOwnerChat,
   recoverUnread,
   getFailureReport,

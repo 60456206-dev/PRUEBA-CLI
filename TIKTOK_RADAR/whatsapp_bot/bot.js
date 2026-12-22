@@ -23,6 +23,7 @@ const os = require('os');
 const { exec, spawn } = require('child_process');
 
 const {
+  watchPairing,
   getOwnerChat,
   recoverUnread,
   getFailureReport,
@@ -54,12 +55,10 @@ const PORT = process.env.PORT || 5050;
 const AUTH_DIR = path.join(os.homedir(), '.wwebjs_auth');
 const OWNER_FILE = path.join(os.homedir(), '.whatsapp_owner.json');
 const STATUS_FILE = path.join(os.homedir(), '.tiktok_radar_status.json');
-const QR_FILE = path.join(__dirname, 'qr_ascii.txt');
 const WORKSPACE_DIR = resolveWorkspaceDir(__dirname);
 const AGY_BIN = path.join(os.homedir(), '.local/bin/agy');
 
 let isReady = false;
-let currentQR = null;
 let ownerWid = null;
 let botWid = null;
 let botLid = null;
@@ -583,26 +582,27 @@ const client = new Client({
   },
 });
 
-client.on('qr', (qr) => {
-  currentQR = qr;
-  isReady = false;
-  console.log('\n======================================================================');
-  console.log('📱 ESCANEA ESTE CÓDIGO QR EN TU WHATSAPP:');
-  console.log('======================================================================\n');
-  qrcode.generate(qr, { small: true });
-  console.log('\n======================================================================\n');
-
-  try {
-    fs.writeFileSync(path.join(__dirname, 'qr_raw.txt'), qr);
-    qrcode.generate(qr, { small: true }, (ascii) => {
-      fs.writeFileSync(QR_FILE, ascii);
-    });
-  } catch (err) {}
+let recoveringUnread = null;
+let unreadRecovery = 'waiting';
+const pairing = watchPairing(client, {
+  directory: __dirname,
+  renderQR(code) {
+    let text;
+    qrcode.generate(code, {small:true}, ascii => { text = ascii; });
+    return text;
+  },
+  offline() {
+    isReady = false;
+    botWid = botLid = null;
+    recoveringUnread = null;
+    unreadRecovery = 'waiting';
+  },
+  reconnect: reason => recoverWhatsAppClient('desconexión ' + reason),
 });
+client.on('qr', () => console.log('[WA-BOT] Vincula WhatsApp desde una terminal privada con bash whatsapp_bot/ver_qr.sh'));
 
 client.on('authenticated', () => {
   console.log('[WA-BOT] ✅ Sesión autenticada correctamente.');
-  currentQR = null;
 });
 
 client.on('message_ack', (message, ack) => {
@@ -615,11 +615,8 @@ client.on('auth_failure', (msg) => {
   console.error('[WA-BOT] ⚠️ Error en autenticación:', msg);
 });
 
-let recoveringUnread = null;
-let unreadRecovery = 'waiting';
 client.on('ready', async () => {
   isReady = true;
-  currentQR = null;
   botWid = client.info.wid._serialized;
   botLid = (client.info && client.info.lid && client.info.lid._serialized) || null;
   const botNumber = client.info.wid.user;
@@ -652,11 +649,9 @@ client.on('ready', async () => {
 });
 
 client.on('disconnected', (reason) => {
-  console.warn(`[WA-BOT] ⚠️ Desconectado de WhatsApp (${reason}). Reconectando en 5s...`);
-  isReady = false;
-  setTimeout(() => {
-    client.initialize().catch((err) => console.error('[WA-BOT] Error al reinicializar:', err));
-  }, 5000);
+  console.warn(reason === 'LOGOUT'
+    ? '[WA-BOT] Sesión cerrada (LOGOUT). Esperando el código de vinculación.'
+    : `[WA-BOT] Desconectado de WhatsApp (${reason}). Reintento en 5 s.`);
 });
 
 // Watchdog proactivo de salud (revisión periódica cada 45s + auto-reparación inmediata ante detached frame)
@@ -682,7 +677,7 @@ setInterval(async () => {
     console.warn(`[WA-BOT WATCHDOG] Alerta de verificación (${e.message}). Intentos: ${watchdogFailCount}/2`);
   }
 
-  if (watchdogFailCount >= 2) {
+  if (isReady && watchdogFailCount >= 2) {
     watchdogFailCount = 0;
     await recoverWhatsAppClient('watchdog detectó frame desprendido o congelado');
   }
@@ -1013,7 +1008,7 @@ app.get('/status', (req, res) => {
     unreadRecovery,
     owner: ownerWid,
     bot: botWid,
-    hasQR: !!currentQR,
+    hasQR: pairing.hasQR(),
   });
 });
 
@@ -1106,6 +1101,7 @@ process.on('unhandledRejection', (err) => {
 
 const gracefulShutdown = async (signal) => {
   console.log(`[WA-BOT] 🛑 Recibida señal ${signal}. Cerrando cliente WhatsApp y Chromium limpiamente...`);
+  pairing.reset();
   try {
     if (client) await client.destroy();
   } catch (e) {}

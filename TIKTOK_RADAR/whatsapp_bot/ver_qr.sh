@@ -1,16 +1,30 @@
 #!/usr/bin/env bash
-# Muestra el código QR actual generado por el WhatsApp Bot
-BOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-QR_FILE="$BOT_DIR/qr_ascii.txt"
-LOG_FILE="$BOT_DIR/bot.log"
+# Ejecutar desde una terminal privada del usuario del bot.
+set -eu
+cd "$(dirname "${BASH_SOURCE[0]}")"
+python3 - <<'PY'
+import json
+import time
+from pathlib import Path
+from urllib.request import urlopen
 
-if [ -f "$QR_FILE" ]; then
-    echo "======================================================================"
-    echo "📱 ESCANEA ESTE CÓDIGO QR EN TU WHATSAPP (Dispositivos vinculados):"
-    echo "======================================================================"
-    cat "$QR_FILE"
-    echo "======================================================================"
-else
-    echo "Esperando que el bot genere el código QR (revisando últimos logs)..."
-    tail -n 30 "$LOG_FILE" 2>/dev/null || journalctl -u tiktok-whatsapp-bot -n 30 --no-pager
-fi
+try:
+    with urlopen("http://127.0.0.1:5050/status", timeout=5) as response:
+        status = json.load(response)
+except (OSError, ValueError):
+    raise SystemExit("El servicio de WhatsApp aún no responde.")
+if status.get("ready"):
+    print("WhatsApp ya está conectado.")
+elif status.get("hasQR"):
+    qr = Path("qr_ascii.txt")
+    try:
+        if time.time() - qr.stat().st_mtime < 75:
+            print("WhatsApp → Dispositivos vinculados → Vincular un dispositivo")
+            print(qr.read_text())
+        else:
+            print("El código ha caducado. Vuelve a ejecutar el comando en unos segundos.")
+    except FileNotFoundError:
+        print("El código está cambiando. Vuelve a ejecutar el comando en unos segundos.")
+else:
+    print("Vinculación en curso. Vuelve a comprobar el estado en unos segundos.")
+PY
