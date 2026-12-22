@@ -149,7 +149,11 @@ def _child_prompt(beats, scenes, total):
         "años que la ve una sola vez. Usa las imágenes, los tiempos y las frases que oye. El niño desconoce "
         "el plan de rodaje y las explicaciones del director. Compara el último fotograma de cada plano con "
         "el primero del siguiente. Segundos de cada muestra de izquierda a derecha " + json.dumps(times) + ". "
-        "En plano_pista y plano_resultado cita los identificadores de dos planos distintos en orden. "
+        "Elige un único intento donde se comprueba la causa. Si hay repeticiones, elige el intento "
+        "en el que mejor se ve la referencia de medida. En plano_pista cita el plano que muestra "
+        "el estado inicial de esa referencia. En plano_resultado cita un plano POSTERIOR del mismo "
+        "intento donde se ve qué cambió respecto a ella. Comprueba los segundos de ambas muestras. "
+        "Una analogía que explica la forma del objeto no sirve como pista de una prueba anterior. "
         "En pista_observada y resultado_observado describe qué se ve en cada uno y qué se puede comparar. "
         "Si la pista o el resultado faltan, cita los planos donde deberían verse y describe la ausencia. "
         "Evalúa objeto_reconocible y pista_continua siguiendo el objeto y las marcas por todos los cortes. "
@@ -309,7 +313,7 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
     if experiments:
         signature_parts.append(["descubrimiento-v2",meta["discovery"]])
     if child:
-        signature_parts.append("comprension-infantil-v1")
+        signature_parts.append("comprension-infantil-v2")
     if origin_sheet is not None:
         signature_parts.append([meta["sha256_revision_de"], digest(origin_sheet)])
     signature = hashlib.sha256(json.dumps(signature_parts,ensure_ascii=False).encode()).hexdigest()
@@ -492,7 +496,16 @@ def verify(folder, meta, history=(), comparison_stills=(), *, origin_sheet=None)
             if expanded:
                 review["referencias_ampliadas"] = list(expanded)
             if child:
-                issues = _child_issues(review["comprension_infantil"], expected)
+                check = review["comprension_infantil"]
+                issues = _child_issues(check, expected)
+                # Una aprobación que cita el después antes del antes carece de evidencia válida.
+                # Conservar cualquier objeción editorial real, aun si los planos están invertidos.
+                if (expected.index(check["plano_pista"]) >= expected.index(check["plano_resultado"])
+                        and not check["ajustes"] and all(check[key] for key in CHILD_CHECKS)
+                        and approved({k: v for k, v in review.items() if k != "comprension_infantil"},
+                                     require_location=karlo, require_experiment=bool(experiments))):
+                    attempts[model] = "Dictamen favorable con referencias fuera de orden"
+                    continue
                 if issues:
                     review["motivo"] = " ".join(["Comprensión infantil.", *issues, review.get("motivo") or ""]).strip()
             if not approved(review, require_child=child):

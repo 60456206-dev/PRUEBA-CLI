@@ -116,3 +116,19 @@ class RevisionInfantil(unittest.TestCase):
             self.verify()
         self.assertEqual(read_json(self.audit)["estado"], "pendiente de revisión")
         self.assertIsNone(_reviewed_package_hashes(self.folder))
+
+    def test_reversed_citations_are_not_a_valid_approval(self):
+        self.report["comprension_infantil"] = dict(self.check, plano_pista="SH02", plano_resultado="SH01")
+        with self.assertRaisesRegex(RuntimeError, "revisión visual"):
+            self.verify()
+        self.assertGreater(len(self.requests), 1)
+        self.assertEqual(read_json(self.audit)["estado"], "pendiente de revisión")
+        self.assertIsNone(_reviewed_package_hashes(self.folder))
+
+    def test_reversed_citations_do_not_cancel_a_real_objection(self):
+        self.report["comprension_infantil"] = dict(self.check, plano_pista="SH02", plano_resultado="SH01")
+        self.report["portada_legible"] = False
+        self.assertFalse(self.verify())
+        self.assertEqual(len(self.requests), 1)
+        self.assertEqual(read_json(self.audit)["recomendacion"], "ajustar")
+        self.assertIsNone(_reviewed_package_hashes(self.folder))
