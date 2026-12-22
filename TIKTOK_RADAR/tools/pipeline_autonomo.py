@@ -777,6 +777,7 @@ def run_pipeline(
     )
 
     storyboard: Optional[Dict[str, Any]] = None
+    miniature_renderer = ""
     if use_edutainment_3d:
         mode_desc = f"TEMA MANUAL: '{custom_topic}'" if custom_topic else f"PILAR {raw_key or 'AUTO'} (Sin repetir temas)"
         print(f"1. Investigando curiosidad educativa verificada para animación 3D NPC [{mode_desc}]...", flush=True)
@@ -792,6 +793,10 @@ def run_pipeline(
                     fetch_remote=True,
                     editorial_notes=editorial_notes,
                 )
+                miniature_renderer = (os.getenv("TIKTOK_MINIATURE_RENDERER", "").strip().lower()
+                                      if top_news.get("serie") else "")
+                if miniature_renderer not in ("", "egl", "remotion"):
+                    raise ValueError("TIKTOK_MINIATURE_RENDERER debe ser egl o remotion.")
                 full_key = top_news.get("pillar") or "E1_CIENCIA_CUERPO"
                 print(f"\n2. Curiosidad verificada seleccionada [{top_news.get('genre_label', full_key)}]:")
                 print(f"   [{top_news['source_name']}] {top_news['title']}")
@@ -968,6 +973,7 @@ def run_pipeline(
         "presenter": "Karlo",
         "topic_id": storyboard.get("topic_id", ""),
         "serie": top_news.get("serie", ""),
+        **({"miniature_renderer": miniature_renderer} if miniature_renderer else {}),
         **({"discovery": storyboard["discovery"]} if storyboard.get("discovery") else {}),
         **({"discovery_evidence": top_news["discovery_evidence"]} if top_news.get("discovery_evidence") else {}),
         "world_kind": storyboard.get("world_kind", ""),
@@ -1011,7 +1017,7 @@ def run_pipeline(
     return delivery_dir
 
 
-if __name__ == "__main__":
+def main(argv=None):
     import argparse
     parser = argparse.ArgumentParser(description="Pipeline autónomo TikTok Radar (Edutainment 3D NPC + Noticias 2.5D)")
     parser.add_argument("--genre", type=str, default=None, choices=[
@@ -1030,7 +1036,7 @@ if __name__ == "__main__":
     parser.add_argument("--rank", type=int, default=0, help="Posición del candidato fresco (0 = primero disponible)")
     parser.add_argument("--count", type=int, default=1, help="Número de vídeos a producir en serie")
     parser.add_argument("--all", action="store_true", help="Producir los 4 pilares del día en lote")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     genre_map = {
         "E1": "E1_CIENCIA_CUERPO",
@@ -1045,7 +1051,6 @@ if __name__ == "__main__":
         "SLOT_1": "SLOT_1",
         "SLOT_2": "SLOT_2",
         "TECH": "SLOT_2",
-        "CIENCIA": "SLOT_2",
         "AUTO": None,
     }
 
@@ -1075,3 +1080,7 @@ if __name__ == "__main__":
             content_mode=args.mode,
             editorial_notes=args.editorial_notes,
         )
+
+
+if __name__ == "__main__":
+    main()

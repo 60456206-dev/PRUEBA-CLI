@@ -12,6 +12,7 @@ import tempfile
 import zipfile
 from contextlib import contextmanager
 from pathlib import Path
+from textwrap import shorten
 
 from PIL import Image, ImageDraw, ImageFont
 from audio_generator import VOICE_PROFILE, read_voice_profile
@@ -105,6 +106,47 @@ def restore_visual_retry(delivery, destination, work, voice_name, source_sha, sc
     return packet, None
 
 
+def visual_rejection_reason(review, destination):
+    """El motivo general puede describir una portada aprobada."""
+    rows = review.get("planos", [])
+    hidden = [row for row in rows if row.get("visible") is False]
+    failures = {}
+    for row in hidden or rows:
+        if row.get("visible") is False:
+            detail = row.get("observacion") or "No se distingue la acción."
+        elif row.get("demostracion_clara") is False:
+            detail = row.get("evidencia_observada") or "Demostración poco clara."
+        elif row.get("lugar_visible") is False:
+            detail = row.get("detalle_lugar") or "No se distingue el lugar."
+        elif row.get("reaccion_posterior") is False:
+            detail = "No se aprecia la reacción después del resultado."
+        elif row.get("incidencias"):
+            detail = row["incidencias"][0]
+        else:
+            continue
+        failures[row.get("id") or "plano sin identificar"] = detail
+
+    issues = []
+    if failures:
+        issues.append("Revisar " + ", ".join(failures) + ".")
+    if review.get("escenario_reconocible") is False:
+        issues.append("Escenario irreconocible.")
+    if review.get("apertura_con_accion") is False:
+        issues.append("Apertura sin acción.")
+    if failures:
+        shot, detail = next(iter(failures.items()))
+        issues.append(f"{shot} — {detail}")
+    elif review.get("escenario_reconocible") is False and review.get("observacion_escenario"):
+        issues.append(review["observacion_escenario"])
+    elif review.get("repeticiones"):
+        issues.append(f"Repetición de plano o lugar — {review['repeticiones'][0]}")
+    elif review.get("portada_legible") is False:
+        issues.append("Portada ilegible. " + (review.get("motivo") or ""))
+    if not issues:
+        return review.get("motivo") or f"La revisión visual pide ajustes: {destination.name}"
+    return shorten(" ".join(issues), width=140, placeholder="…")
+
+
 def request_visual_correction(work, destination, meta, packet, review):
     staged = work / "_AJUSTES.tmp"
     save_json(staged, review)
@@ -119,7 +161,7 @@ def request_visual_correction(work, destination, meta, packet, review):
             saved.write(staged, "REVISION_VISUAL.json")
         os.replace(archive_path, packet)
     os.replace(staged, destination.with_name(destination.name + "_AJUSTES.json"))
-    raise VisualCorrectionRequired(review.get("motivo") or f"La revisión visual pide ajustes: {destination.name}")
+    raise VisualCorrectionRequired(visual_rejection_reason(review, destination))
 
 
 @contextmanager

@@ -1,6 +1,16 @@
 # MANUAL DE SUPERVISIÓN Y OPERACIÓN AUTÓNOMA EN SERVIDOR AWS (`TIKTOK-NEWS`)
 
-Este documento rige y supervisa todo el flujo de producción dentro del servidor AWS (`ubuntu@3.141.97.172` · directorio `~/TIKTOK-NEWS`). Está diseñado tanto para que tú ejecutes el sistema con un solo comando como para que **cualquier agente de IA que abras directamente dentro del servidor AWS** conozca al 100% la arquitectura, los selectores de Google Flow, las reglas de auto-curación y los controles de calidad.
+La instalación de producción está en `ubuntu@18.222.181.132`, en `~/TIKTOK-NEWS`. La dirección corresponde al 22 de diciembre de 2026. Verifica la identidad SSH antes de usar una dirección nueva. La copia `~/PRUEBA-CLI/TIKTOK_RADAR` es de desarrollo.
+
+## Serie de Karlo
+
+El cron ejecuta `SLOT_1` para paradojas y `SLOT_2` para ingeniería. En modo educativo, `CIENCIA` elige paradojas. Para un único turno manual se usa `python3 -u tools/ejecutar_todo.py --genre SLOT_1 --count 1`. El programa activa por defecto la entrega al WhatsApp configurado tras superar el control técnico y la revisión automática. Comprueba el estado de la sesión en `http://127.0.0.1:5050/status` desde el servidor. Para vincular una sesión cerrada, ejecuta `bash whatsapp_bot/ver_qr.sh` en una terminal privada.
+
+El render predeterminado de la serie usa Remotion. Para un turno con EGL, añade `TIKTOK_MINIATURE_RENDERER=egl` delante del comando. La elección se guarda en la ficha del episodio y puede cambiar el acabado de los materiales. Para contrastar también las huellas de temporadas anteriores sin reponer sus entregas, define `TIKTOK_HUELLAS_ANTERIORES` con la ruta absoluta de la carpeta de huellas JSON. Comprueba el dictamen del vídeo y la portada y el recibo de ambos adjuntos antes de repetir un envío.
+
+## Flujo anterior de noticias con Google Flow
+
+Las siguientes secciones describen el modo de noticias. Los episodios de Karlo usan maquetas originales sin depender de la sesión de Flow.
 
 ---
 

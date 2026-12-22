@@ -14,6 +14,24 @@ import visual_originality as visual
 
 
 class OriginalityTests(unittest.TestCase):
+    def test_old_fingerprints_are_read_only_and_do_not_override_current_entries(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            old = root / "anteriores"
+            old.mkdir()
+            with mock.patch.dict("os.environ", TIKTOK_HUELLAS_ANTERIORES=str(old)):
+                with self.assertRaisesRegex(ValueError, "huellas anteriores"):
+                    visual.load_history(root)
+                entry = dict(episode="anterior", sha256="a" * 64, shots=[])
+                path = old / (entry["sha256"] + ".json")
+                visual.save_json(path, entry)
+                self.assertEqual(visual.load_history(root), [entry])
+                self.assertFalse((root / "historial_visual" / path.name).exists())
+                current = dict(entry, episode="actual")
+                visual.archive(root, current)
+                self.assertEqual(visual.load_history(root), [current])
+                self.assertEqual(visual.read_json(path), entry)
+
     def test_review_copy_cannot_become_its_own_predecessor(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

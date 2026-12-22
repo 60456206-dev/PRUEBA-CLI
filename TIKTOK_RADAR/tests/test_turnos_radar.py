@@ -24,6 +24,51 @@ from visual_originality import MASTER
 
 
 class TurnosRadarTests(unittest.TestCase):
+    def test_ciencia_uses_paradox_in_both_clis_and_keeps_rss_slot(self):
+        def run_turn(argv):
+            runner._run_production_unlocked(runner.parse_production_args(argv))
+
+        for entry in (run_turn, pipeline_autonomo.main):
+            for mode in ("auto", "edutainment_3d", "news_25d"):
+                with (self.subTest(entry=entry.__name__, mode=mode), redirect_stdout(StringIO()),
+                      patch.object(runner, "write_production_status"),
+                      patch("edutainment_researcher.load_used_topics", return_value={}),
+                      patch("serie_educativa.research", side_effect=RuntimeError("serie")) as research,
+                      patch.object(news_radar, "ranked_news_candidates", side_effect=RuntimeError("rss")) as rss,
+                      patch.object(news_radar, "get_top_news_by_genre", return_value=[])):
+                    with self.assertRaisesRegex(RuntimeError, "rss" if mode == "news_25d" else "serie"):
+                        entry(["--genre", "CIENCIA", "--mode", mode])
+                    if mode == "news_25d":
+                        rss.assert_called_once_with(("G3_IA_ROBOTICA", "G2_CIBERATAQUES_HACKERS", "G4_ESPACIO_CIENCIA"))
+                    else:
+                        self.assertEqual(research.call_args.args[0], "paradoja")
+
+    def test_renderer_is_validated_and_saved_only_for_series(self):
+        item = dict(title="Pregunta", source_name="Fuente", serie="paradoja")
+        story = dict(title="Pregunta", source="Fuente", link="", script="Soy Karlo.", word_count=2, shots=[])
+        with (tempfile.TemporaryDirectory() as tmp, redirect_stdout(StringIO()),
+              patch.dict(os.environ), patch.object(pipeline_autonomo, "ENTREGAS_DIR", Path(tmp)),
+              patch.object(pipeline_autonomo, "select_verified_curiosity", return_value=item),
+              patch.object(pipeline_autonomo, "generate_monetizable_storyboard", return_value=story),
+              patch("serie_educativa.research_card", return_value=""),
+              patch.object(pipeline_autonomo, "synthesize_voiceover", return_value=63.) as voice,
+              patch.object(pipeline_autonomo, "read_voice_profile", return_value={})):
+            def metadata():
+                folder = pipeline_autonomo.run_pipeline("E4", register_topic=False)
+                return json.loads((folder / "metadata.json").read_text())
+
+            os.environ["TIKTOK_MINIATURE_RENDERER"] = "desconocido"
+            with self.assertRaisesRegex(ValueError, "TIKTOK_MINIATURE_RENDERER"):
+                metadata()
+            voice.assert_not_called()
+            del os.environ["TIKTOK_MINIATURE_RENDERER"]
+            self.assertNotIn("miniature_renderer", metadata())
+            for mode in ("egl", "remotion"):
+                os.environ["TIKTOK_MINIATURE_RENDERER"] = mode
+                self.assertEqual(metadata()["miniature_renderer"], mode)
+            del item["serie"]
+            self.assertNotIn("miniature_renderer", metadata())
+
     def test_empty_archive_is_healthy_only_without_orphans(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -142,7 +187,12 @@ class TurnosRadarTests(unittest.TestCase):
                     for command,expected in ((b"estado\n",b"activo\n"),(b"parar\n",b"deteniendo\n")):
                         with socket.socket(socket.AF_UNIX) as client:
                             client.settimeout(3)
-                            client.connect(str(path))
+                            # Como el servidor, permite rutas de trabajo mayores que sun_path.
+                            dirfd = os.open(tmp, os.O_RDONLY | os.O_DIRECTORY)
+                            try:
+                                client.connect(f"/proc/self/fd/{dirfd}/turno.sock")
+                            finally:
+                                os.close(dirfd)
                             client.sendall(command)
                             self.assertEqual(client.recv(32),expected)
                     self.assertLess(turn.wait(timeout=4),0)

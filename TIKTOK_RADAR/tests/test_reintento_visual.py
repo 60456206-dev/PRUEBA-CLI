@@ -8,13 +8,41 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from ensamblador_final import assemble_final_video
-from original_episode import VisualCorrectionRequired, restore_visual_retry, revision_destination
+from original_episode import (
+    VisualCorrectionRequired, request_visual_correction, restore_visual_retry, revision_destination,
+)
 from revision_local_miga import LayoutCorrectionRequired
 from revision_miga import preserve_preview
 from visual_originality import MASTER, digest, read_json, save_json
 
 
 class VisualRetryTests(unittest.TestCase):
+    def test_rejection_identifies_failed_shots_instead_of_praising_the_cover(self):
+        review = {
+            "recomendacion": "ajustar",
+            "motivo": "El texto del titular es perfectamente legible.",
+            "portada_legible": True,
+            "escenario_reconocible": False,
+            "apertura_con_accion": False,
+            "planos": [
+                {"id": "SH01", "visible": True, "observacion": "Karlo saluda."},
+                {"id": "SH02", "visible": False, "observacion": "La torre tapa la válvula. " + "Detalles " * 30},
+                *[{"id": shot, "visible": False, "observacion": "Falta el giro."}
+                  for shot in ("SH04", "SH05", "SH08")],
+            ],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            with self.assertRaises(VisualCorrectionRequired) as caught:
+                request_visual_correction(work, work / "piloto", {}, None, review)
+            self.assertEqual(read_json(work / "piloto_AJUSTES.json"), review)
+        message = str(caught.exception)
+        self.assertLessEqual(len(message), 140)
+        for text in ("SH02", "SH04", "SH05", "SH08", "Escenario", "Apertura", "La torre tapa la válvula"):
+            self.assertIn(text, message)
+        self.assertNotIn("SH01", message)
+        self.assertNotIn("legible", message)
+
     def test_revision_number_follows_surviving_and_archived_revisions(self):
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "piloto_R4"

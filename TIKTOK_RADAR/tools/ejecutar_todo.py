@@ -511,7 +511,6 @@ def _run_production_unlocked(args):
         "SLOT_1": "SLOT_1",
         "SLOT_2": "SLOT_2",
         "TECH": "SLOT_2",
-        "CIENCIA": "SLOT_2",
         "AUTO": None,
     }
 

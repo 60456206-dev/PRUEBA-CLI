@@ -1,6 +1,20 @@
 # Dónde nos quedamos
 
-Actualizado el 18 de diciembre de 2026.
+Actualizado el 22 de diciembre de 2026.
+
+## TikTok Radar · Retoma de producción del 22 de diciembre
+
+Identidad SSH comprobada en `ubuntu@18.222.181.132`. Cron ejecuta `~/TIKTOK-NEWS`. La carretera del 16 de diciembre quedó rechazada sin envío por acciones ausentes y escenario poco reconocible. Queda guardada para diagnóstico. WhatsApp pidió volver a vincular la sesión al arrancar el servidor.
+
+Se preparó el motor de descubrimiento de Karlo para la prueba de un episodio nuevo con envío tras revisión automática. La consola educativa asocia `CIENCIA` a paradojas. Los rechazos indican qué planos fallaron. El render admite elegir EGL por turno y el control de originalidad puede consultar además las huellas anteriores al reinicio. Respaldo e inventario en `~/.local/state/tiktok-radar/despliegues/sync-20261222-oI6VqI30/`.
+
+## TikTok Radar · Verificación local de Karlo
+
+Pasaron 225 pruebas de Python y 28 del bot en cada copia. Ambas series obtuvieron fuentes. Dos modelos de Gemini devolvieron errores 503. Con el respaldo se aprobó el guion de prueba, de 194 palabras con el saludo. Puck y Whisper coincidieron en las seis palabras de una frase nueva.
+
+Remotion y EGL renderizaron 39 fotogramas de la balanza y reanudaron desde caché. El auditor recomendó conservar ambos fragmentos y aprobó sus portadas. El primer arranque de Chromium agotó el tiempo. El segundo intento con Remotion tardó 6 min 15 s. El montaje técnico de 66,01 s con patrón de calibración, ese tramo en EGL y locución de referencia obtuvo 100/100 a 1080 × 1920, 24 fps y −14,9 LUFS. Se probaron los controles de repetición con 29 huellas recuperadas temporalmente de Git. El historial local activo sigue vacío.
+
+Sin episodio nuevo, aceptación ni envío. Las mejoras están en `PRUEBA-CLI` desde `8e4efa2` y siguen pendientes en el repositorio independiente de GitHub. Dos conexiones SSH a `3.141.97.172` agotaron el tiempo. Pendientes confirmar la IP de AWS, comprobar la versión instalada, cron y WhatsApp y verificar un episodio completo. Se detectó que el alias de consola `CIENCIA` seleccionaba ingeniería.
 
 ## Personaje hiperrealista · Candidato C para TikTok LIVE
 

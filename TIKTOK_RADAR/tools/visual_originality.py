@@ -3,9 +3,11 @@
 import base64
 import hashlib
 import json
+import os
 import re
 import subprocess
 import unicodedata
+from pathlib import Path
 
 import numpy as np
 
@@ -126,7 +128,15 @@ def load_history(root):
     directory = root / "historial_visual"
     directory.mkdir(exist_ok=True)
     archived = {}
-    for path in directory.glob("*.json"):
+    # Las huellas de temporadas retiradas sirven para comparar, sin restaurar las entregas.
+    reference_dir = os.environ.get("TIKTOK_HUELLAS_ANTERIORES")
+    paths = list(directory.glob("*.json"))
+    if reference_dir:
+        previous = sorted(Path(reference_dir).glob("*.json"))
+        if not previous:
+            raise ValueError("El archivo de huellas anteriores configurado está vacío o no existe.")
+        paths = previous + paths
+    for path in paths:
         try:
             entry = read_json(path)
             if entry["episode"].startswith("."):
