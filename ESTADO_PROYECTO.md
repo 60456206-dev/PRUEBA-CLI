@@ -2,11 +2,23 @@
 
 Actualizado el 22 de diciembre de 2026.
 
-## TikTok Radar · Retoma de producción del 22 de diciembre
+## TikTok Radar · Producción del 22 de diciembre
 
-Identidad SSH comprobada en `ubuntu@18.222.181.132`. Cron ejecuta `~/TIKTOK-NEWS`. La carretera del 16 de diciembre quedó rechazada sin envío por acciones ausentes y escenario poco reconocible. Queda guardada para diagnóstico. WhatsApp pidió volver a vincular la sesión al arrancar el servidor.
+**Nevera de Karlo. Generado, revisado y enviado. Pendiente de aceptación.** «¿Adónde va el calor de la nevera?» se desarrolla en un puesto de batidos. AWS conserva el máster `cb4dd7334c32…` y la portada `b9e46b9aea88…` en `entregas/2026-12-22_EDU_INGENIERIA_MENTE_V4/`. WhatsApp confirmó ambos adjuntos a las 08:55 UTC, con dos acuses de servidor. Sin publicación en TikTok.
 
-Se preparó el motor de descubrimiento de Karlo para la prueba de un episodio nuevo con envío tras revisión automática. La consola educativa asocia `CIENCIA` a paradojas. Los rechazos indican qué planos fallaron. El render admite elegir EGL por turno y el control de originalidad puede consultar además las huellas anteriores al reinicio. Respaldo e inventario en `~/.local/state/tiktok-radar/despliegues/sync-20261222-oI6VqI30/`.
+**Prueba asistida.** Se corrigió el borrador que mezclaba dos experimentos y se diseñaron 15 planos para la locución de Puck de 70,89 s. El auditor recomienda conservar el montaje y la portada. Sin repeticiones frente a 31 másteres. En SH05 el líquido baja 163 px y la marca queda fija. El QC dio 90/100 por dos tramos con poco movimiento en SH02. En el primero la flecha se mueve 140 px y en el segundo se mantienen las opciones durante 1,38 s.
+
+**Respaldo de la prueba.** Fuentes y verificación en `~/.local/state/tiktok-radar/despliegues/prueba-20261222-0837/`. Copia local de 20 archivos y la huella en `entrega-certificada/`. Para repetir la comparación en AWS, usar `TIKTOK_HUELLAS_ANTERIORES` con la ruta absoluta de `sync-20261222-oI6VqI30/historial_visual/` dentro de despliegues. Tras registrar esta prueba hay 32 vídeos y 332 planos.
+
+**Taller de juguetes R3. Generado y revisado automáticamente. Pendiente de aceptación.** «¿Puede subir sin un empujón?» está en `entregas/2026-12-22_EDU_DOBLE_CONO_TALLER_R3/` de AWS. Máster `be800838cff6…`, voz de Puck, 66,42 s y 12 planos. El auditor recomienda conservar el vídeo y la portada. QC 100/100 y sin repeticiones frente a 30 entregas. El punto rojo se detecta en los 1.594 fotogramas. SH09 marca la altura y en SH10 el punto termina 65 píxeles por debajo de la raya. Sin envío por WhatsApp.
+
+**Cambio de R2 a R3.** El primer dictamen invirtió las citas. Con el auditor corregido, se pidió cambiar SH03 por similitud con el museo. En R3 la estrella despliega una medalla con cintas. El auditor comparó también los planos del museo. R2 conservada en `anterior-R2/` dentro del despliegue. Los 20 archivos de R3 y la huella visual tienen respaldo local en `llegada/entrega-certificada/`. Se retiraron los temporales.
+
+**Museo ferroviario V5. Rechazado por el usuario.** El 22 de diciembre a las 03:45 UTC WhatsApp confirmó el vídeo y la portada. La revisión manual solicitada encontró la pista tardía y cambios de marcas y de objeto. Conservar el original `d19673f079a3…` en `~/TIKTOK-NEWS/entregas/2026-12-22_EDU_ESPACIO_PARADOJAS_V5` y su respaldo. El QC dio 75/100 por 12 intervalos con poco movimiento.
+
+**Motor sincronizado.** Las versiones del motor en Codespace, GitHub y AWS corresponden a `PRUEBA-CLI` (`786435b`) y `TIKTOK-NEWS` (`bca508e`). Verificados 158 archivos por instalación, incluidos los audios excluidos de Git. Pasaron 257 pruebas Python y 31 del bot en cada entorno. El auditor vuelve a pedir pruebas si una aprobación invierte los planos. Conserva cualquier objeción real. Bot vinculado tras el reinicio. Falta verificar un episodio desde el arranque programado hasta los dos acuses sin intervención. Las dos versiones de la carretera siguen pendientes de ajustes.
+
+**Archivos.** Producción en `ubuntu@18.222.181.132`, carpeta `~/TIKTOK-NEWS`. Fuentes y registros de R3 en `~/.local/state/tiktok-radar/despliegues/karlo-juguete-20261222-R2/llegada/`. Los del museo están en `sync-20261222-oI6VqI30/` dentro del mismo directorio de despliegues.
 
 ## TikTok Radar · Verificación local de Karlo
 
