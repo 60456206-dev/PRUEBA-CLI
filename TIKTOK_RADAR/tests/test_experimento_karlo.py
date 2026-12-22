@@ -10,7 +10,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from karlo_experiment import apply_discovery, validate_experiment
+from karlo_experiment import _event_frame, apply_discovery, validate_experiment
 from karlo_performance import _face_parts, direct_episode
 from miga import author_scene, block, place_host
 from original_scene_renderer import value_at
@@ -39,6 +39,17 @@ def raw_scene(mode="contact", anchor="toca"):
 
 
 class ExperimentTest(unittest.TestCase):
+    def test_italian_greeting_cannot_trigger_the_experiment(self):
+        text = "Ciao, amici! Soy Karlo. ¡Mira esto! La bola toca la caja."
+        beat = dict(text=text, word_start_idx=0, start_sec=0)
+        marks = [dict(text=w, start=i*.4, end=i*.4+.32) for i, w in enumerate(text.split())]
+        for anchor in ("Ciao", "amici", "soy", "Karlo"):
+            with self.subTest(anchor=anchor), self.assertRaisesRegex(ValueError, "saludo"):
+                _event_frame(anchor, beat, marks, 120, False)
+        frame, word = _event_frame("toca", beat, marks, 120, False)
+        self.assertEqual(word, 8)
+        self.assertEqual(frame, round((8*.4+.16)*24))
+
     def setUp(self):
         self.beat = dict(discovery_stage="resultado",word_start_idx=2,word_end_idx=6,
                          text="La bola toca la caja.",start_sec=2,music_drop=True,shot_id="SH02")

@@ -30,6 +30,42 @@ def recording(path, seconds, gaps=()):
 
 
 class VoiceDirection(unittest.TestCase):
+    def test_italian_take_uses_the_chosen_greeting_once_with_matching_marks(self):
+        first = "¡Mira esto! ¿Cuál se mueve?"
+        rest = "Ecco, la ficha se mueve. " * 30 + "¿Y ahora?"
+        body = first + " " + rest
+        script = "Ciao, amici! Soy Karlo. " + body
+
+        def take(text, path, *, style, voice, models):
+            self.assertEqual((text, voice), (body, "Puck"))
+            self.assertEqual(models[0], "gemini-3.1-flash-tts-preview")
+            self.assertCountEqual(models, audio.load_locucion_config()["gemini_models"])
+            self.assertIn("acento italiano", style)
+            self.assertNotIn("limeño", style)
+            recording(path, 66, [(2, 2.25), (65.6, 66)])
+            marks = distribute_words(first.split(), 0, 2) + distribute_words(rest.split(), 2.25, 65.6)
+            path.with_name("WORD_BOUNDARIES.json").write_text(json.dumps(marks))
+            return True
+
+        with tempfile.TemporaryDirectory() as folder, patch.object(audio, "generate_speech_gemini", side_effect=take):
+            path = Path(folder)/"voz.mp3"
+            duration = asyncio.run(pipeline.synthesize_voiceover(script, path, compact=False, require_puck=True))
+            profile = audio.read_voice_profile(path)
+            self.assertIn("italiano", profile["acento"])
+            self.assertEqual(profile["greeting"]["sha256"],
+                             "7238c5b3e824a8eb41292543fd2841a26164cc1f4de032dfdc8bf5a722b8b8db")
+            self.assertEqual(profile["direction"]["target_wpm"], 150)
+            words = json.loads(path.with_name("WORD_BOUNDARIES.json").read_text())
+            sentences = json.loads(path.with_name("SENTENCE_BOUNDARIES.json").read_text())
+            for marks in (words, sentences):
+                script_spans(script, marks, duration)
+            self.assertEqual([w["text"] for w in sentences[:3]], ["Ciao, amici!", "Soy Karlo.", "¡Mira esto!"])
+            self.assertEqual([w["start"] for w in words[:5]], [.085, .495, 1.51, 1.91, 2.84])
+            event = profile["direction"]["reflections"][0]
+            self.assertEqual(words[event["word_index"]]["text"], "mueve?")
+            self.assertAlmostEqual(event["end"] - event["start"], 1.1)
+            self.assertAlmostEqual(duration, 2.84 + 66 + .85, places=2)
+
     def test_word_sentence_and_sound_share_the_prediction_gap(self):
         phrases = [
             ("¡Mira esto! ¿Cuál baja?", 0, 2),

@@ -3,6 +3,7 @@ import copy
 import math
 
 from caption_timing import normalized
+from karlo_voice import LEGACY_GREETING, greeting_for
 
 FPS = 24
 STAGING = {
@@ -42,8 +43,11 @@ def apply_discovery(beats, discovery, script):
         return
     if set(discovery) != set(DISCOVERY_STAGES):
         raise ScriptReviewError("Faltan etapas del experimento.")
-    tokens = ["Soy", "Karlo."]
-    stages = [DISCOVERY_STAGES[0]] * 2
+    greeting = greeting_for(script)
+    if not greeting:
+        raise ScriptReviewError("La locución no comienza con la presentación de Karlo.")
+    tokens = greeting.text.split()
+    stages = [DISCOVERY_STAGES[0]] * len(tokens)
     for stage in DISCOVERY_STAGES:
         words = discovery[stage].split()
         tokens.extend(words)
@@ -98,7 +102,8 @@ def _event_frame(anchor, beat, marks, frames, response):
     if not 1 <= len(phrase) <= 4 or not all(phrase) or len(matches) != 1:
         raise ValueError("Usa en anchor un fragmento literal y único de una a cuatro palabras.")
     i = matches[0]
-    if beat["word_start_idx"] + i < 2:
+    greeting = greeting_for(beat["text"]) or LEGACY_GREETING
+    if beat["word_start_idx"] + i < len(greeting.marks):
         raise ValueError("Elige una palabra de la acción después del saludo de Karlo.")
     start = round(beat["start_sec"] * FPS)
     first = marks[i]["start"] * FPS - start

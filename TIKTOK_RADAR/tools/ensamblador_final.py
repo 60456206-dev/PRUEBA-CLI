@@ -40,6 +40,7 @@ if _tools_dir not in sys.path:
 
 from media_timing import flow_video_duration, probe_duration
 from caption_timing import distribute_words, normalized, read_marks
+from karlo_voice import greeting_for
 
 try:
     import pysubs2
@@ -318,8 +319,11 @@ def _karlo_caption_lines(timeline, width, available):
             last = timeline[end - 1]
             words.append(last["text"])
             following = timeline[end] if end < count else None
-            stop = (not following or last["text"].endswith((".", "?", "!", ":", ";", ",", "…"))
-                    or following["start"] - last["end"] >= .32)
+            # La coma de «Ciao, amici!» no separa el saludo grabado en dos destellos.
+            punctuation = last["text"].endswith((".", "?", "!", ":", ";", ",", "…"))
+            if end == 1 and last["text"] == "Ciao," and following and following["text"] == "amici!":
+                punctuation = False
+            stop = not following or punctuation or following["start"] - last["end"] >= .32
             size = math.floor(78 * min(1., available / max(1., width(words))))
             # Preferir dos grupos legibles a uno muy pequeño o dos destellos.
             cost = costs[end] + 1 + max(0, len(words) - 3) * 3
@@ -472,7 +476,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     events = []
     timeline = _caption_words(script, total_duration, voice_audio, word_boundaries_file, sentence_boundaries_file, 3)
     # El saludo grabado identifica la serie incluso en previsualizaciones sin metadatos.
-    karlo = [normalized(word) for word in words[:2]] == ["soy", "karlo"]
+    karlo = bool(greeting_for(script.strip())) or [normalized(word) for word in words[:2]] == ["soy", "karlo"]
     for rows,font_size in _caption_lines(chunks, timeline, karlo=karlo):
         real_start,real_end = rows[0]["start"],rows[-1]["end"]
         full_text = _timed_ass_line(rows, font_size)

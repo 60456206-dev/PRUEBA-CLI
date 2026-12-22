@@ -12,6 +12,17 @@ from caption_timing import rendered_captions
 
 
 class SubtitulosInfantiles(unittest.TestCase):
+    def test_saludo_italiano_conserva_los_grupos_de_lectura(self):
+        script = "Ciao, amici! Soy Karlo. ¡Mira esto! Fíjate en el punto rojo."
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "sub.ass"
+            edit.generate_kinetic_ass(script, 7., target, "")
+            self.assertGreater(rendered_captions(target, {"script":script}, 7.), 0)
+            lines = [re.sub(r"\{[^}]*\}", "", line.split(",", 9)[9])
+                     for line in target.read_text(encoding="utf-8-sig").splitlines() if line.startswith("Dialogue:")]
+            self.assertEqual(lines[:2], ["CIAO, AMICI!", "SOY KARLO."])
+            self.assertIn("EN EL PUNTO ROJO.", lines)
+
     def test_pistas_completas_con_las_marcas_originales(self):
         script = ("Soy Karlo. ¡Mira esto! Fíjate en el punto rojo. "
                   "Dibujo una raya blanca a su altura. Mira los dos conos.")

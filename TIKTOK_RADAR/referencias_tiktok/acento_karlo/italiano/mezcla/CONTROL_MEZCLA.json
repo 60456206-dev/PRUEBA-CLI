@@ -1,0 +1,90 @@
+{
+  "fecha": "2026-12-22",
+  "estado": "B es la referencia de voz elegida. Los ajustes musicales corresponden a esta prueba de las cucharas.",
+  "guion": "../Guion_Karlo_italiano.txt",
+  "formato": "MP3 estéreo de 48 kHz y 192 kb/s. Las duraciones se midieron sobre las muestras decodificadas.",
+  "mezcla": {
+    "musica": "G4_SPACE_LASTFRONTIER_64S_FULL.mp3",
+    "sha256": "d9045cfdc08178bf735bf1c7fd5af2ee2ab88b446dedb631f6e8e5d8108f8698",
+    "ensayo": "Copia aislada del mezclador a dos pasadas. Sin efectos añadidos. Volumen de la música de 0,54 a 0,32. Baja durante la segunda lectura del termómetro. Se desvanece antes del reto para evitar reiniciar la pista.",
+    "bajada_s": [
+      35.7,
+      36.9
+    ],
+    "salida_s": [
+      60.4,
+      62.8
+    ],
+    "objetivo_lufs": -14.8,
+    "limite_intermedio_dbtp": -1.9
+  },
+  "subtitulos": "Texto del guion alineado con Whisper y ajustado a la escucha y a los silencios. Las marcas dentro de cada frase son aproximadas. El SRT agrupa palabras por sentido. Se comprobó la cobertura completa, el orden y la ausencia de solapamientos.",
+  "recomendacion": "B deja oír mejor «se lo lleva» y mantiene la entonación italiana al explicar el calor. La subida de tono en «mi dedo» es más marcada.",
+  "A": {
+    "archivo": "A/Karlo_cucharas_A_mezcla.mp3",
+    "voz": "../Karlo_italiano_cucharas.mp3",
+    "sha256_voz": "9c3e63002b8852c008d7a7ca8336bd51e903e5598eaeeffc7d65ec85ebeb7bad",
+    "ganancia_salida_db": 0.22,
+    "subtitulos": "A/Karlo_cucharas_A_mezcla.srt",
+    "sha256_srt": "5ece85dd18aa1b2f3933b4b82e7321cee0ddcf2c70e7881596d74428fe360ed4",
+    "palabras": 165,
+    "grupos_srt": 46,
+    "pausa_prediccion_s": 1.134,
+    "muestras_por_canal": 3467244,
+    "segundos": 72.23425,
+    "lufs": -14.87,
+    "pico_dbtp": -1.81,
+    "sha256": "8a07eed29eaed896d85691a6a4f6056d50639237f824032d5654d03b2ab89ebb"
+  },
+  "B": {
+    "archivo": "B/Karlo_cucharas_B_mezcla.mp3",
+    "voz": "../Karlo_cucharas_B.mp3",
+    "sha256_voz": "958f1693db6b646039a9b1cb7d2796b91dfc63f19f64163ab5a6fdfc98ae94a0",
+    "ganancia_salida_db": 0.25,
+    "subtitulos": "B/Karlo_cucharas_B_mezcla.srt",
+    "sha256_srt": "1c440473fbc899a31a701840b738deac724c6d62d8f7698495800eab921dd6be",
+    "palabras": 165,
+    "grupos_srt": 46,
+    "pausa_prediccion_s": 1.134,
+    "muestras_por_canal": 3495588,
+    "segundos": 72.82475,
+    "lufs": -14.79,
+    "pico_dbtp": -1.84,
+    "sha256": "c25be6a90bc3db5da732847fa4287a2a446370fefd6c20cbb830442e37f5502a"
+  },
+  "comparacion": {
+    "archivo": "Karlo_cucharas_AB_mezcla.mp3",
+    "partes": {
+      "A": {
+        "corte": [
+          51.69,
+          62.28
+        ],
+        "inicio": 0,
+        "fin": 10.59,
+        "ganancia_db": -0.27,
+        "lufs": -15.2,
+        "pico_dbtp": -2.39
+      },
+      "B": {
+        "corte": [
+          51.94,
+          62.97
+        ],
+        "inicio": 11.31,
+        "fin": 22.34,
+        "ganancia_db": -0.21,
+        "lufs": -15.19,
+        "pico_dbtp": -2.32
+      }
+    },
+    "silencio_entre_tomas_s": 0.72,
+    "muestras_por_canal": 1072320,
+    "segundos": 22.34,
+    "lufs": -15.11,
+    "pico_dbtp": -2.32,
+    "sha256": "27589dc373f95b7aaa1944fdabbbb7f6fffec08232c309e714efb39c68f1efbe"
+  },
+  "escucha": "Se revisaron el saludo común, las temperaturas, los cambios de toma, las dos explicaciones y el reto. A y B conservan la pregunta completa. Whisper base sin guion transcribe «Carlos» y «tan bien» en las dos y «las estoco» en B. Al escuchar se distinguen la o final de Karlo y «las toco». Los SRT parten del texto original.",
+  "fuentes_locales": "~/.local/state/tiktok-radar/despliegues/karlo-mezcla-20261222-8aPGeVaV/"
+}

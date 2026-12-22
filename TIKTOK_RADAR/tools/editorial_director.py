@@ -15,6 +15,11 @@ import urllib.error
 import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
 
+if __package__:
+    from .karlo_voice import SERIES_GREETING
+else:
+    from karlo_voice import SERIES_GREETING
+
 try:
     from env_loader import load_radar_env
     load_radar_env()
@@ -848,6 +853,12 @@ def _resolve_world_kind_for_edutainment(genre_label: str, news: Optional[Dict[st
 def _spoken_sentences(script: str) -> List[str]:
     sentences = [text for text in re.split(r"(?<=[.!?])\s+", script.strip()) if text]
     # La presentación acompaña la primera acción visible dentro del mismo plano.
+    if script.strip().startswith(SERIES_GREETING.text + " "):
+        end = len(re.split(r"(?<=[.!?])\s+", SERIES_GREETING.text))
+        if sentences[end].casefold() == "¡mira esto!":
+            end += 1
+        sentences[:end + 1] = [" ".join(sentences[:end + 1])]
+        return sentences
     intro = r"(?:yo\s+)?(?:soy|me llamo|mi nombre es)\s+Karlo"
     hook = r"¡?mira esto"
     if re.match(rf"^(?:{hook}[!.:,]?\s+)?{intro}\b", script.strip(), re.I):

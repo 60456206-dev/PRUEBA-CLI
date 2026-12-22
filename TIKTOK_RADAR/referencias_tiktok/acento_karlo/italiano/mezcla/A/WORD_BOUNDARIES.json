@@ -1,0 +1,827 @@
+[
+  {
+    "text": "Ciao,",
+    "start": 0.085,
+    "end": 0.495
+  },
+  {
+    "text": "amici!",
+    "start": 0.495,
+    "end": 1.3
+  },
+  {
+    "text": "Soy",
+    "start": 1.51,
+    "end": 1.81
+  },
+  {
+    "text": "Karlo.",
+    "start": 1.91,
+    "end": 2.42
+  },
+  {
+    "text": "¡Mira",
+    "start": 2.935,
+    "end": 3.145
+  },
+  {
+    "text": "esto!",
+    "start": 3.145,
+    "end": 3.5
+  },
+  {
+    "text": "Tengo",
+    "start": 4.03,
+    "end": 4.37
+  },
+  {
+    "text": "dos",
+    "start": 4.37,
+    "end": 4.6
+  },
+  {
+    "text": "cucharas,",
+    "start": 4.61,
+    "end": 5.29
+  },
+  {
+    "text": "una",
+    "start": 5.7,
+    "end": 5.92
+  },
+  {
+    "text": "de",
+    "start": 5.92,
+    "end": 6.02
+  },
+  {
+    "text": "madera",
+    "start": 6.02,
+    "end": 6.47
+  },
+  {
+    "text": "y",
+    "start": 6.77,
+    "end": 6.88
+  },
+  {
+    "text": "otra",
+    "start": 6.88,
+    "end": 7.12
+  },
+  {
+    "text": "de",
+    "start": 7.12,
+    "end": 7.26
+  },
+  {
+    "text": "metal.",
+    "start": 7.26,
+    "end": 7.62
+  },
+  {
+    "text": "Las",
+    "start": 8.32,
+    "end": 8.56
+  },
+  {
+    "text": "dos",
+    "start": 8.56,
+    "end": 8.78
+  },
+  {
+    "text": "pasaron",
+    "start": 8.78,
+    "end": 9.24
+  },
+  {
+    "text": "la",
+    "start": 9.24,
+    "end": 9.46
+  },
+  {
+    "text": "noche",
+    "start": 9.46,
+    "end": 9.74
+  },
+  {
+    "text": "en",
+    "start": 9.74,
+    "end": 9.92
+  },
+  {
+    "text": "la",
+    "start": 9.92,
+    "end": 10.06
+  },
+  {
+    "text": "mesa",
+    "start": 10.06,
+    "end": 10.3
+  },
+  {
+    "text": "de",
+    "start": 10.3,
+    "end": 10.5
+  },
+  {
+    "text": "mi",
+    "start": 10.5,
+    "end": 10.6
+  },
+  {
+    "text": "cocina.",
+    "start": 10.6,
+    "end": 11.08
+  },
+  {
+    "text": "Si",
+    "start": 12.12,
+    "end": 12.24
+  },
+  {
+    "text": "las",
+    "start": 12.24,
+    "end": 12.4
+  },
+  {
+    "text": "tocas,",
+    "start": 12.4,
+    "end": 12.94
+  },
+  {
+    "text": "¿cuál",
+    "start": 13.48,
+    "end": 13.7
+  },
+  {
+    "text": "se",
+    "start": 13.7,
+    "end": 13.86
+  },
+  {
+    "text": "siente",
+    "start": 13.86,
+    "end": 14.22
+  },
+  {
+    "text": "más",
+    "start": 14.22,
+    "end": 14.48
+  },
+  {
+    "text": "fría?",
+    "start": 14.48,
+    "end": 15.015
+  },
+  {
+    "text": "Me",
+    "start": 16.149,
+    "end": 16.28
+  },
+  {
+    "text": "seco",
+    "start": 16.28,
+    "end": 16.56
+  },
+  {
+    "text": "las",
+    "start": 16.56,
+    "end": 16.74
+  },
+  {
+    "text": "manos",
+    "start": 16.74,
+    "end": 16.98
+  },
+  {
+    "text": "en",
+    "start": 16.98,
+    "end": 17.22
+  },
+  {
+    "text": "el",
+    "start": 17.22,
+    "end": 17.34
+  },
+  {
+    "text": "delantal.",
+    "start": 17.34,
+    "end": 17.96
+  },
+  {
+    "text": "Pongo",
+    "start": 18.62,
+    "end": 18.975
+  },
+  {
+    "text": "un",
+    "start": 18.975,
+    "end": 19.22
+  },
+  {
+    "text": "dedo",
+    "start": 19.22,
+    "end": 19.5
+  },
+  {
+    "text": "en",
+    "start": 19.5,
+    "end": 19.64
+  },
+  {
+    "text": "cada",
+    "start": 19.64,
+    "end": 19.94
+  },
+  {
+    "text": "cuchara.",
+    "start": 19.94,
+    "end": 20.5
+  },
+  {
+    "text": "¡Mamma",
+    "start": 21.52,
+    "end": 22.04
+  },
+  {
+    "text": "mia!",
+    "start": 22.04,
+    "end": 22.5
+  },
+  {
+    "text": "La",
+    "start": 22.69,
+    "end": 22.84
+  },
+  {
+    "text": "de",
+    "start": 22.84,
+    "end": 22.96
+  },
+  {
+    "text": "metal",
+    "start": 22.96,
+    "end": 23.18
+  },
+  {
+    "text": "se",
+    "start": 23.18,
+    "end": 23.46
+  },
+  {
+    "text": "siente",
+    "start": 23.46,
+    "end": 23.72
+  },
+  {
+    "text": "mucho",
+    "start": 23.72,
+    "end": 24.18
+  },
+  {
+    "text": "más",
+    "start": 24.18,
+    "end": 24.46
+  },
+  {
+    "text": "fría.",
+    "start": 24.46,
+    "end": 24.95
+  },
+  {
+    "text": "Pero,",
+    "start": 25.73,
+    "end": 25.95
+  },
+  {
+    "text": "attenzione,",
+    "start": 26.11,
+    "end": 27.13
+  },
+  {
+    "text": "mira",
+    "start": 27.8,
+    "end": 28.18
+  },
+  {
+    "text": "los",
+    "start": 28.18,
+    "end": 28.46
+  },
+  {
+    "text": "dos",
+    "start": 28.46,
+    "end": 28.72
+  },
+  {
+    "text": "termómetros.",
+    "start": 28.72,
+    "end": 29.49
+  },
+  {
+    "text": "Justo",
+    "start": 30.12,
+    "end": 30.56
+  },
+  {
+    "text": "antes",
+    "start": 30.56,
+    "end": 30.82
+  },
+  {
+    "text": "de",
+    "start": 30.82,
+    "end": 30.98
+  },
+  {
+    "text": "la",
+    "start": 30.98,
+    "end": 31.1
+  },
+  {
+    "text": "prueba,",
+    "start": 31.1,
+    "end": 31.51
+  },
+  {
+    "text": "la",
+    "start": 31.76,
+    "end": 31.9
+  },
+  {
+    "text": "cuchara",
+    "start": 31.9,
+    "end": 32.22
+  },
+  {
+    "text": "de",
+    "start": 32.22,
+    "end": 32.42
+  },
+  {
+    "text": "madera",
+    "start": 32.42,
+    "end": 32.78
+  },
+  {
+    "text": "estaba",
+    "start": 32.78,
+    "end": 33.16
+  },
+  {
+    "text": "a",
+    "start": 33.16,
+    "end": 33.25
+  },
+  {
+    "text": "veinte",
+    "start": 33.25,
+    "end": 33.72
+  },
+  {
+    "text": "grados.",
+    "start": 33.72,
+    "end": 34.28
+  },
+  {
+    "text": "Y",
+    "start": 34.91,
+    "end": 35.005
+  },
+  {
+    "text": "la",
+    "start": 35.005,
+    "end": 35.12
+  },
+  {
+    "text": "de",
+    "start": 35.12,
+    "end": 35.24
+  },
+  {
+    "text": "metal…",
+    "start": 35.24,
+    "end": 35.62
+  },
+  {
+    "text": "¡también",
+    "start": 36.41,
+    "end": 36.93
+  },
+  {
+    "text": "a",
+    "start": 36.93,
+    "end": 37.02
+  },
+  {
+    "text": "veinte",
+    "start": 37.02,
+    "end": 37.5
+  },
+  {
+    "text": "grados!",
+    "start": 37.5,
+    "end": 38.17
+  },
+  {
+    "text": "¿Cómo",
+    "start": 38.81,
+    "end": 39.05
+  },
+  {
+    "text": "puede",
+    "start": 39.08,
+    "end": 39.24
+  },
+  {
+    "text": "ser?",
+    "start": 39.24,
+    "end": 39.61
+  },
+  {
+    "text": "Ecco,",
+    "start": 40.58,
+    "end": 41.04
+  },
+  {
+    "text": "aquí",
+    "start": 41.31,
+    "end": 41.745
+  },
+  {
+    "text": "está",
+    "start": 41.745,
+    "end": 42.145
+  },
+  {
+    "text": "la",
+    "start": 42.145,
+    "end": 42.365
+  },
+  {
+    "text": "pista.",
+    "start": 42.365,
+    "end": 42.82
+  },
+  {
+    "text": "Mis",
+    "start": 43.52,
+    "end": 43.745
+  },
+  {
+    "text": "manos",
+    "start": 43.745,
+    "end": 44.085
+  },
+  {
+    "text": "están",
+    "start": 44.085,
+    "end": 44.465
+  },
+  {
+    "text": "más",
+    "start": 44.465,
+    "end": 44.865
+  },
+  {
+    "text": "calientes",
+    "start": 44.865,
+    "end": 45.465
+  },
+  {
+    "text": "que",
+    "start": 45.465,
+    "end": 45.685
+  },
+  {
+    "text": "las",
+    "start": 45.685,
+    "end": 45.825
+  },
+  {
+    "text": "cucharas.",
+    "start": 45.825,
+    "end": 46.41
+  },
+  {
+    "text": "Cuando",
+    "start": 47.28,
+    "end": 47.615
+  },
+  {
+    "text": "las",
+    "start": 47.615,
+    "end": 47.785
+  },
+  {
+    "text": "toco,",
+    "start": 47.785,
+    "end": 48.16
+  },
+  {
+    "text": "el",
+    "start": 48.54,
+    "end": 48.655
+  },
+  {
+    "text": "calor",
+    "start": 48.665,
+    "end": 48.925
+  },
+  {
+    "text": "pasa",
+    "start": 48.925,
+    "end": 49.225
+  },
+  {
+    "text": "de",
+    "start": 49.225,
+    "end": 49.465
+  },
+  {
+    "text": "mis",
+    "start": 49.465,
+    "end": 49.725
+  },
+  {
+    "text": "dedos",
+    "start": 49.725,
+    "end": 50.205
+  },
+  {
+    "text": "a",
+    "start": 50.205,
+    "end": 50.485
+  },
+  {
+    "text": "las",
+    "start": 50.485,
+    "end": 50.625
+  },
+  {
+    "text": "cucharas.",
+    "start": 50.625,
+    "end": 51.21
+  },
+  {
+    "text": "La",
+    "start": 52.09,
+    "end": 52.245
+  },
+  {
+    "text": "madera",
+    "start": 52.245,
+    "end": 52.565
+  },
+  {
+    "text": "deja",
+    "start": 52.565,
+    "end": 52.825
+  },
+  {
+    "text": "pasar",
+    "start": 52.825,
+    "end": 53.145
+  },
+  {
+    "text": "el",
+    "start": 53.145,
+    "end": 53.325
+  },
+  {
+    "text": "calor",
+    "start": 53.325,
+    "end": 53.545
+  },
+  {
+    "text": "muy",
+    "start": 53.545,
+    "end": 54.025
+  },
+  {
+    "text": "despacio.",
+    "start": 54.025,
+    "end": 54.68
+  },
+  {
+    "text": "El",
+    "start": 55.44,
+    "end": 55.625
+  },
+  {
+    "text": "metal",
+    "start": 55.625,
+    "end": 55.965
+  },
+  {
+    "text": "se",
+    "start": 55.965,
+    "end": 56.305
+  },
+  {
+    "text": "lo",
+    "start": 56.305,
+    "end": 56.405
+  },
+  {
+    "text": "lleva",
+    "start": 56.405,
+    "end": 56.565
+  },
+  {
+    "text": "mucho",
+    "start": 56.565,
+    "end": 57.125
+  },
+  {
+    "text": "más",
+    "start": 57.125,
+    "end": 57.385
+  },
+  {
+    "text": "rápido.",
+    "start": 57.385,
+    "end": 57.96
+  },
+  {
+    "text": "Por",
+    "start": 58.62,
+    "end": 58.815
+  },
+  {
+    "text": "eso",
+    "start": 58.815,
+    "end": 59.045
+  },
+  {
+    "text": "mi",
+    "start": 59.045,
+    "end": 59.205
+  },
+  {
+    "text": "dedo",
+    "start": 59.205,
+    "end": 59.505
+  },
+  {
+    "text": "se",
+    "start": 59.505,
+    "end": 59.665
+  },
+  {
+    "text": "enfría",
+    "start": 59.665,
+    "end": 60.085
+  },
+  {
+    "text": "más",
+    "start": 60.085,
+    "end": 60.405
+  },
+  {
+    "text": "rápido",
+    "start": 60.405,
+    "end": 60.905
+  },
+  {
+    "text": "cuando",
+    "start": 60.905,
+    "end": 61.225
+  },
+  {
+    "text": "toca",
+    "start": 61.225,
+    "end": 61.505
+  },
+  {
+    "text": "el",
+    "start": 61.505,
+    "end": 61.625
+  },
+  {
+    "text": "metal.",
+    "start": 61.625,
+    "end": 61.96
+  },
+  {
+    "text": "Imagina",
+    "start": 62.85,
+    "end": 63.215
+  },
+  {
+    "text": "que",
+    "start": 63.215,
+    "end": 63.375
+  },
+  {
+    "text": "caminas",
+    "start": 63.375,
+    "end": 63.715
+  },
+  {
+    "text": "descalzo.",
+    "start": 63.715,
+    "end": 64.31
+  },
+  {
+    "text": "El",
+    "start": 64.7,
+    "end": 65.105
+  },
+  {
+    "text": "piso",
+    "start": 65.115,
+    "end": 65.395
+  },
+  {
+    "text": "de",
+    "start": 65.395,
+    "end": 65.535
+  },
+  {
+    "text": "baldosas",
+    "start": 65.535,
+    "end": 66.015
+  },
+  {
+    "text": "y",
+    "start": 66.015,
+    "end": 66.335
+  },
+  {
+    "text": "la",
+    "start": 66.335,
+    "end": 66.455
+  },
+  {
+    "text": "alfombra",
+    "start": 66.455,
+    "end": 66.995
+  },
+  {
+    "text": "están",
+    "start": 67.15,
+    "end": 67.375
+  },
+  {
+    "text": "a",
+    "start": 67.375,
+    "end": 67.535
+  },
+  {
+    "text": "la",
+    "start": 67.535,
+    "end": 67.615
+  },
+  {
+    "text": "misma",
+    "start": 67.615,
+    "end": 68.055
+  },
+  {
+    "text": "temperatura.",
+    "start": 68.055,
+    "end": 68.77
+  },
+  {
+    "text": "¿Dónde",
+    "start": 69.64,
+    "end": 70.115
+  },
+  {
+    "text": "se",
+    "start": 70.115,
+    "end": 70.295
+  },
+  {
+    "text": "te",
+    "start": 70.295,
+    "end": 70.395
+  },
+  {
+    "text": "enfrían",
+    "start": 70.395,
+    "end": 70.795
+  },
+  {
+    "text": "más",
+    "start": 70.795,
+    "end": 71.035
+  },
+  {
+    "text": "rápido",
+    "start": 71.035,
+    "end": 71.475
+  },
+  {
+    "text": "los",
+    "start": 71.475,
+    "end": 71.715
+  },
+  {
+    "text": "pies?",
+    "start": 71.715,
+    "end": 72.025
+  }
+]

@@ -92,12 +92,16 @@ class TestGuionDescubrimiento(unittest.TestCase):
         self.assertIn(script, reviewer["contents"][0]["parts"][0]["text"])
         self.assertEqual(self.item["discovery"], BALANZA)
         self.assertEqual(tuple(self.item["discovery"]), serie.DISCOVERY_STAGES)
-        self.assertEqual(board["script"], "Soy Karlo. " + script)
+        self.assertEqual(board["script"], "Ciao, amici! Soy Karlo. " + script)
+        self.assertIn("acento italiano", writer["contents"][0]["parts"][0]["text"])
+        self.assertTrue(board["beats"][0]["text"].startswith("Ciao, amici! Soy Karlo. ¡Mira esto! Saco"))
+        self.assertEqual(board["shots"][0]["action"], board["beats"][0]["text"])
+        self.assertEqual(board["beats"][1]["word_start_idx"], len(board["beats"][0]["text"].split()))
         self.assertEqual(" ".join(b["text"] for b in board["beats"]), board["script"])
         self.assertEqual(board["discovery"], BALANZA)
         for stage, text in BALANZA.items():
             spoken = " ".join(b["text"] for b in board["beats"] if b["discovery_stage"] == stage)
-            self.assertEqual(spoken.removeprefix("Soy Karlo. "), text)
+            self.assertEqual(spoken.removeprefix("Ciao, amici! Soy Karlo. "), text)
         self.assertEqual([b["text"] for b in board["beats"] if b["music_drop"]], ["¡Baja el extremo izquierdo!"])
 
     def test_invalid_steps_or_performance_notes_cannot_reach_voice(self):
@@ -117,6 +121,7 @@ class TestGuionDescubrimiento(unittest.TestCase):
             {"reto": BALANZA["reto"].split("¿")[0] + "¿ ?"},
             {"resultado": BALANZA["experimento"]},
             {"experimento": "Soy Karlo. " + BALANZA["experimento"]},
+            {"experimento": "Ciao, amici! " + BALANZA["experimento"]},
             {"sorpresa": "¡Sorpresa!"},
         ):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
@@ -145,25 +150,27 @@ class TestGuionDescubrimiento(unittest.TestCase):
         self.assertIn("No actúa ni observa", directions)
 
     def test_recorded_greeting_is_removed_from_the_opening_before_audit(self):
-        for start in ("Soy Karlo. ¡Mira esto! Saco", "¡Mira esto! Soy Karlo. Saco", "¡Mira esto! Soy Karlo, saco"):
+        for start in ("Soy Karlo. ¡Mira esto! Saco", "¡Mira esto! Soy Karlo. Saco", "¡Mira esto! Soy Karlo, saco",
+                      "Ciao, amici! Soy Karlo. ¡Mira esto! Saco", "¡Ciao amici! ¡Mira esto! Saco"):
             draft = dict(BALANZA, prediccion=BALANZA["prediccion"].replace("¡Mira esto! Saco",start))
             with self.subTest(start=start), patch.object(scholar, "_request_script_text",
                     side_effect=[json.dumps(draft), self.verdict]) as provider:
                 board = pipeline.generate_monetizable_storyboard(self.item)
                 self.assertEqual(board["discovery"],BALANZA)
-                self.assertEqual(board["script"],"Soy Karlo. " + " ".join(BALANZA.values()))
+                self.assertEqual(board["script"],"Ciao, amici! Soy Karlo. " + " ".join(BALANZA.values()))
+                self.assertEqual(pipeline.introduce_presenter(board["script"], series=True), board["script"])
                 audited = provider.call_args.args[1].split("GUION:\n")[-1]
-                self.assertEqual(audited,board["script"].removeprefix("Soy Karlo. "))
+                self.assertEqual(audited,board["script"].removeprefix("Ciao, amici! Soy Karlo. "))
         with self.assertRaisesRegex(ValueError,"prediccion"):
             serie.read_discovery(json.dumps(dict(BALANZA,prediccion="Soy Karlo. Soy Karlo. "+BALANZA["prediccion"])))
 
     def test_first_result_must_begin_before_midpoint_including_the_spoken_greeting(self):
         parts = dict(BALANZA)
         parts["experimento"] += (
-            " Antes de soltarla verifico que la ficha izquierda sigue en el extremo de la barra "
+            " Antes de soltarla verifico que la ficha izquierda sigue en el mismo extremo "
             "y que el apoyo se mantiene justo en el centro."
         )
-        # Con «Soy Karlo» hay 110 palabras antes del resultado en un guion de 220.
+        # Con «Ciao, amici! Soy Karlo» hay 110 palabras antes del resultado en un guion de 220.
         with self.assertRaisesRegex(ValueError, "primera mitad"):
             serie.read_discovery(json.dumps(parts))
         parts["experimento"] = parts["experimento"].replace("justo en el centro.", "en el centro.")
@@ -232,7 +239,7 @@ class TestGuionDescubrimiento(unittest.TestCase):
         short = dict(BALANZA, explicacion="Cada ficha intenta hacer girar la barra hacia su lado.")
         filler = short["explicacion"].upper().replace(".", "!")
         added = ("La distancia al apoyo cambia cuánto ayuda el peso a girar la barra. "
-                 "A igual peso, la ficha que está más lejos del apoyo tiene ventaja.")
+                 "A igual peso, la ficha que está más lejos del apoyo tiene ventaja para inclinar la barra.")
         with self.assertRaisesRegex(ValueError, "Frase repetida"):
             serie.read_discovery(json.dumps(dict(BALANZA, explicacion=BALANZA["explicacion"] + " " + filler)))
         with patch.object(scholar, "_request_script_text", side_effect=[

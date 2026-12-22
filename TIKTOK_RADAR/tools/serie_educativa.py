@@ -3,6 +3,7 @@ import json
 import re
 
 from scholar_researcher import ScriptReviewError
+from karlo_voice import ITALIAN_OPENING, SERIES_GREETING
 
 # La consulta de mecanismo se complementa con otra búsqueda sobre contexto.
 CATALOGO = {
@@ -67,6 +68,7 @@ Extrae las tres citas de evidencia exclusivamente de las REFERENCIAS. El GUION e
 - Solo si todas las relaciones están justificadas, marca relacion_directa=true. Si cualquier criterio falla, usa dictamen REVISAR y detalla en observaciones qué falla y qué cambio sí avalan los pasajes. Para aprobar, usa dictamen RESPALDADO y observaciones vacías."""
 DISCOVERY_DIRECTIONS = f"""Escribe de {DISCOVERY_WORD_RANGE[0]} a {DISCOVERY_WORD_RANGE[1]} palabras sin contar el saludo grabado. El mínimo es {MIN_DISCOVERY_WORDS}. Si el mecanismo necesita más pasos, conserva los necesarios.
 Karlo juega a descubrir una sola cosa con un niño de siete años. El niño debe poder contar en sus palabras qué pasó y por qué tras oírlo una vez. Usa palabras de casa, frases cortas y una acción visible por frase. Conserva el mismo nombre para cada pieza y señal. Explica primero con algo que se ve y omite los términos técnicos prescindibles.
+Escribe en español claro de tú. Las preguntas, la causa y el reto se entienden íntegramente en español. Karlo habla con acento italiano. Si encaja, integra una reacción breve como «Mamma mia,» o «Ecco,» en una frase de acción después del hallazgo. No la dejes como frase aislada. El saludo italiano se añade aparte.
 Entrega un objeto JSON con cinco textos de locución en este orden. Como guía, reparte unas 23 palabras en la predicción, 18 en la prueba, 28 en el resultado, 91 en la explicación y 15 en el reto. Usa el tiempo para que el niño compare, compruebe y descubra la causa. Evita repetir oraciones o rellenar.
 - prediccion. El saludo ya está grabado. Empieza con «¡Mira esto!» y una acción de Karlo que muestre de inmediato el fenómeno en su lugar. La maqueta ya está lista. Nombra el objeto y da una pista visible para elegir entre dos posibilidades. Solo entonces haz una pregunta breve y reserva la respuesta. Máximo 35 palabras.
 - experimento. En primera persona, señala una referencia que quede fija y qué mirar mientras intervienes. Evita preparativos. Termina al hacer la única intervención. Reserva todo efecto para el resultado.
@@ -224,13 +226,14 @@ def read_discovery(raw):
         if stage == "prediccion":
             # El saludo se graba aparte. Retirar una única presentación inicial
             # antes de medir y auditar el texto que realmente se leerá.
+            text = ITALIAN_OPENING.sub("", text)
             intro = re.match(r"^(¡Mira esto! )?(?:Yo )?Soy Karlo(?:[.!] |, (?:y )?| y )", text, re.I)
             if intro:
                 rest = text[intro.end():]
                 text = (intro[1] or "") + rest[:1].upper() + rest[1:]
         if not text or text[-1] not in ".!?" or not re.search(r"[a-záéíóúñ]", text, re.I):
             raise ValueError(f"Falta la locución completa y puntuada de {stage}.")
-        if re.search(r"\[|\]|\*|\b(?:soy|me llamo|mi nombre es) (?:Karlo|Miga)\b|"
+        if re.search(r"\[|\]|\*|\bCiao\b|\b(?:soy|me llamo|mi nombre es) (?:Karlo|Miga)\b|"
                      r"\(\s*(?:pausa|silencio|susurra|sonr[ií]e|r[ií]e|con asombro|con sorpresa)\b|"
                      r"\b(?:Karlo|Miga|narrador|predicci[oó]n|experimento|resultado|explicaci[oó]n|reto)\s*:|"
                      r"presento (?:primero )?la función|(?:su )?consecuencia visible|la función buscada|"
@@ -270,7 +273,7 @@ def read_discovery(raw):
         expansion = "una frase nueva" if sentences <= 1 else f"{sentences} frases nuevas"
         raise DiscoveryTooShort(parts, f"Hay {count} palabras. Añade unas {extra} palabras en {expansion}. "
                                        "Desarrolla la comparación y la causa con apoyo en las fuentes.")
-    intro = len("Soy Karlo.".split())
+    intro = len(SERIES_GREETING.marks)
     before_result = intro + len(parts["prediccion"].split()) + len(parts["experimento"].split())
     if before_result >= (count + intro) / 2:
         raise ValueError("Llega al resultado en la primera mitad. Abrevia el planteamiento y deja espacio para explicar la causa.")

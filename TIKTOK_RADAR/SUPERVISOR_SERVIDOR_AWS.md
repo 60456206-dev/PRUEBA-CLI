@@ -1,6 +1,6 @@
 # MANUAL DE SUPERVISIÓN Y OPERACIÓN AUTÓNOMA EN SERVIDOR AWS (`TIKTOK-NEWS`)
 
-La instalación de producción está en `ubuntu@18.222.181.132`, en `~/TIKTOK-NEWS`. La dirección corresponde al 22 de diciembre de 2026. Verifica la identidad SSH antes de usar una dirección nueva. La copia `~/PRUEBA-CLI/TIKTOK_RADAR` es de desarrollo.
+La instalación de producción está en `ubuntu@18.220.172.102`, en `~/TIKTOK-NEWS`. La dirección corresponde al 22 de diciembre de 2026. Verifica la identidad SSH antes de usar una dirección nueva. La copia `~/PRUEBA-CLI/TIKTOK_RADAR` es de desarrollo.
 
 ## Serie de Karlo
 

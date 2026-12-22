@@ -1,0 +1,177 @@
+{
+  "fecha": "2026-12-22",
+  "estado": "Ambas versiones escuchadas y verificadas. Se eligió la B como referencia de voz para las series de Karlo.",
+  "eleccion": {
+    "fecha": "2026-12-22",
+    "respuesta": "1",
+    "opcion_del_selector": "B, con más entonación italiana al explicar",
+    "toma": "B",
+    "saludo": "Ciao, amici! Soy Karlo.",
+    "archivo_saludo": "../../../audio_assets/Karlo_presentacion_Puck_IT_B.wav",
+    "sha256_saludo": "7238c5b3e824a8eb41292543fd2841a26164cc1f4de032dfdc8bf5a722b8b8db",
+    "origen_saludo": "Karlo_cucharas_B_premezcla.wav desde el inicio hasta 2,635 s, con 85 ms de margen al inicio.",
+    "sha256_premezcla": "290ecc9eb58aa326f3397642ba90ef42d5449b6b76eeb64a205a04dbf9c22c66"
+  },
+  "guion_comun": "Guion_Karlo_italiano.txt",
+  "recomendacion": "B conserva la musicalidad al explicar el paso del calor y se entiende mejor «se lo lleva». El tono sube de forma marcada en «mi dedo». Las letras A y B solo identifican esta comparación en italiano.",
+  "A": {
+    "archivo": "Karlo_italiano_cucharas.mp3",
+    "segundos": 72.234,
+    "lufs": -18.67,
+    "pico_dbtp": -2.15,
+    "sha256": "9c3e63002b8852c008d7a7ca8336bd51e903e5598eaeeffc7d65ec85ebeb7bad"
+  },
+  "B": {
+    "archivo": "Karlo_cucharas_B.mp3",
+    "segundos": 72.82475,
+    "lufs": -18.65,
+    "pico_dbtp": -1.99,
+    "sha256": "958f1693db6b646039a9b1cb7d2796b91dfc63f19f64163ab5a6fdfc98ae94a0"
+  },
+  "comparacion": {
+    "archivo": "Karlo_italiano_AB.mp3",
+    "segundos": 31.92,
+    "lufs": -19.21,
+    "pico_dbtp": -2.07,
+    "sha256": "5e5a38e758a4341a2a1285fc867623342858356352c8674e5cb0128edbdf99f8",
+    "partes": {
+      "A": {
+        "lufs_origen": -19.81,
+        "pico_origen": -2.58,
+        "ganancia_db": 0.78,
+        "inicio": 0.0,
+        "duracion": 15.28,
+        "lufs_final": -19.29
+      },
+      "B": {
+        "lufs_origen": -18.73,
+        "pico_origen": -2.0,
+        "ganancia_db": -0.3,
+        "inicio": 16.25,
+        "duracion": 15.67,
+        "lufs_final": -19.3
+      }
+    },
+    "extracto_en_segundos_de_cada_mp3": {
+      "muestra": true,
+      "texto": "Cuando las toco, el calor pasa de mis dedos a las cucharas. La madera deja pasar el calor muy despacio. El metal se lo lleva mucho más rápido. Por eso mi dedo se enfría más rápido cuando toca el metal.",
+      "A": [
+        46.93,
+        62.21
+      ],
+      "B": [
+        47.305,
+        62.975
+      ]
+    },
+    "separacion_segundos": 0.97,
+    "medicion": "LUFS integrados de cada fragmento tras codificar y volver a decodificar el MP3."
+  },
+  "revision_B": {
+    "escucha": "Revisados el saludo a velocidad normal y reducida, los cambios de toma, la explicación y la última palabra. Se escucha Karlo con o final. El acento varía ligeramente y se marca más en «mi dedo».",
+    "comprension": "Gemini 3.5 Flash Lite, sin guion, recuperó ambos materiales, las temperaturas, la causa y el reto. Escribió «Carlos» y «atención» por Karlo y attenzione. Whisper base escribió «Carlos», «infrían» y «tan bien».",
+    "reto": "¿Dónde se te enfrían más rápido los pies?",
+    "formato": "MP3 mono a 48 kHz y 192 kb/s. Se verificó la decodificación completa de A, B y la comparación."
+  },
+  "montaje_B": {
+    "referencia": "Los tiempos se refieren a cada WAV de 48 kHz. Mezcla a mono, fundidos de 5 ms en los extremos de cada corte, respiraciones atenuadas 5 dB y cruce de potencia constante en «por eso».",
+    "tramos": [
+      {
+        "fuente": "equilibrada",
+        "inicio_s": 0,
+        "fin_s": 40.18,
+        "ganancia_db": 0
+      },
+      {
+        "fuente": "explicacion",
+        "inicio_s": 1.62,
+        "fin_s": 13.3,
+        "ganancia_db": -2.85,
+        "respiraciones_s": [
+          [
+            3.88,
+            4.18
+          ],
+          [
+            8.41,
+            8.75
+          ]
+        ]
+      },
+      {
+        "fuente": "entonacion",
+        "inicio_s": 12.02,
+        "fin_s": 18.25,
+        "ganancia_db": -2.15,
+        "respiraciones_s": [
+          [
+            12.13,
+            12.38
+          ],
+          [
+            15.44,
+            15.6
+          ]
+        ]
+      },
+      {
+        "fuente": "continua",
+        "inicio_s": 44.32,
+        "fin_s": 44.676,
+        "ganancia_db": -7.75,
+        "pausa_antes_s": 0.205
+      },
+      {
+        "fuente": "explicacion",
+        "inicio_s": 21.246,
+        "fin_s": 25.47,
+        "ganancia_db": -2.85,
+        "cruce_con_anterior_s": 0.032
+      },
+      {
+        "fuente": "entonacion",
+        "inicio_s": 21.85,
+        "fin_s": null,
+        "ganancia_db": -2.15,
+        "respiraciones_s": [
+          [
+            22.03,
+            22.36
+          ],
+          [
+            24.5,
+            24.69
+          ]
+        ]
+      }
+    ],
+    "exportacion": "FFmpeg loudnorm a dos pasadas con I=-18.6, TP=-2.1 y LRA=9. Margen de 85 ms al inicio y 210 ms al final. Ganancia de salida de 0,36 dB.",
+    "fuentes": {
+      "equilibrada": {
+        "referencia": "TOMAS.json → tomas.equilibrada.fuente",
+        "sha256_wav": "b0c6eb3b9e803bea0508836aede31ee306ce4184dfb3ea67259664c19f6da86d"
+      },
+      "explicacion": {
+        "voz": "Puck",
+        "modelo": "gemini-3.1-flash-tts-preview",
+        "guion": "¿Cómo puede ser? Ecco, aquí está la pista. Mis manos están más calientes que las cucharas. Cuando las toco, el calor pasa de mis dedos a las cucharas. La madera deja pasar el calor muy despacio. El metal se lo lleva mucho más rápido. Por eso mi dedo se enfría más rápido cuando toca el metal. Imagina que caminas descalzo. El piso de baldosas y la alfombra están a la misma temperatura. ¿Dónde se te enfrían más rápido los pies?",
+        "indicaciones": "You are a young man from Rome who speaks fluent SPANISH with a distinctive musical Italian accent. Keep a clearly Italian melody in every Spanish sentence. Speak Spanish precisely. Make each vowel and consonant audible, especially all the final S sounds, and lengthen stressed vowels slightly. Speak warmly, with a smile to one curious friend. You have just discovered something amazing in your kitchen! Enjoy sharing the secret. Explain the clues unhurriedly, emphasizing slow and fast. Finish the playful question with the same Italian cadence as the first. An intimate natural chat at about 145 words per minute. No whispering or theatrics. No additions or translations. Read the script as written.",
+        "sha256_wav": "0eb2536d49ba37e29642b8ce120396813f7723ce35eec955b00b612656f92d87"
+      },
+      "entonacion": {
+        "voz": "Puck",
+        "modelo": "gemini-3.1-flash-tts-preview",
+        "guion": "¿Cómo puede ser? Ecco, aquí está la pista. Mis manos están más calientes que las cucharas. Cuando las toco, el calor pasa de mis dedos a las cucharas. La madera deja pasar el calor muy despacio. El metal se lo lleva mucho más rápido. Por eso mi dedo se enfría más rápido cuando toca el metal. Imagina que caminas descalzo. El piso de baldosas y la alfombra están a la misma temperatura. ¿Dónde se te enfrían más rápido los pies?",
+        "indicaciones": "You are a young Italian man living in Latin America. Speak in beautifully clear, fluent Latin American SPANISH, with the unmistakable musical intonation of Italy. Put your Italian accent into the pitch and rhythm of each sentence, not into changing the vowels. Give each stressed syllable a little melodic lift, a slight stretch, then let the pitch fall gently. Use all five pure Spanish vowels consistently, especially a clear open E in unstressed syllables. Enunciate the final N and S. Chat intimately with a friend across your kitchen table. Sound bright, curious, smiling and relaxed. Natural normal voice, quiet breaths. Let the contrast between slow and fast come alive. Leave a short pause between ideas, about 145 words per minute. Keep the expressive Italian melody right through the final question. Speak the exact Spanish text as written with only the one Italian interjection. No added words.",
+        "sha256_wav": "fbf9c4166ecedff5a709a2b23b13372a84fd66be01ab64d4c2ea6eea370eaa81"
+      },
+      "continua": {
+        "voz": "Puck",
+        "modelo": "gemini-3.8-flash-tts",
+        "guion": "Guion_Karlo_italiano.txt",
+        "indicaciones": "Eres Karlo, un italiano de Roma que habla español con fluidez. Se reconoce tu acento italiano por la musicalidad de todas tus frases en español. Alarga un poco la vocal tónica y dibuja con la voz una subida y una bajada suaves. Articula las cinco vocales españolas, las eses finales y cada sílaba. Conserva las breves expresiones en italiano tal como están escritas. Voz masculina joven y cálida. Le cuentas un misterio de cocina a un amigo con una sonrisa, a unas 150 palabras por minuto. Deja un segundo tras la primera pregunta, sorpréndete al tocar el metal y crea intriga antes de decir la segunda temperatura. Al explicar cómo pasa el calor, mantén la misma melodía italiana de la presentación y haz que se note el contraste de velocidades. Plantea el reto con curiosidad y ese mismo acento italiano hasta el final. Lee solo el texto, sin añadir palabras ni traducir.",
+        "sha256_wav": "17dd703abc965e8d41020c0694af52f5d7cf5a17addeef913456cf8d86c3b0b4"
+      }
+    }
+  }
+}

@@ -581,19 +581,25 @@ def generate_presented_speech(
     script: str, output_path: Path, *, educational=False, previous_seconds=None, **voice_options,
 ) -> float:
     """Monta la toma revisada de Puck y traslada las marcas originales del cuerpo del episodio."""
-    intro = "Soy Karlo."
-    body = script[len(intro):].strip()
-    if not script.startswith(intro) or not body:
+    presentation = karlo_voice.greeting_for(script)
+    if not presentation or script == presentation.text:
         return generate_speech(script, output_path, **voice_options)
-    greeting = Path(__file__).resolve().parents[1] / "audio_assets" / "Karlo_presentacion_Puck.wav"
+    italian = presentation == karlo_voice.SERIES_GREETING
+    intro = presentation.text
+    body = script[len(intro):].strip()
+    greeting = ROOT_DIR / "audio_assets" / presentation.filename
+    greeting_duration = probe_duration(greeting)
+    if not math.isfinite(greeting_duration) or greeting_duration < presentation.marks[-1][2]:
+        raise ValueError("La duración del saludo no coincide con las marcas de Karlo.")
+    offset = greeting_duration + .12
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output_path.parent) as folder:
         work = Path(folder)
         body_dir = work / "cuerpo"
         body_dir.mkdir()
         narration = body_dir / "locucion.wav"
-        if educational:
-            style = karlo_voice.narration_style(body, previous_seconds)
+        if educational or italian:
+            style = karlo_voice.narration_style(body, previous_seconds, italian=italian)
         else:
             style = voice_options.get("style") or DEFAULT_PERUVIAN_COLLOQUIAL_STYLE
             style += (
@@ -602,12 +608,16 @@ def generate_presented_speech(
                 "Destaca solo una palabra por idea. Lee cada cifra y su unidad juntas y cierra con calma. "
                 "Respeta el texto literalmente, sin añadir otro saludo ni leer las indicaciones."
             )
+        if italian:
+            voice_options["target_wpm"] = karlo_voice.SERIES_WPM
+            voice_options["preferred_model"] = karlo_voice.SERIES_MODEL
         generate_speech(body, narration, **{**voice_options, "style": style, "voice_gemini": "Puck",
                                             "require_gemini": True, "educational": educational})
         body_profile = read_voice_profile(narration)
         if body_profile.get("body") != {"provider": "gemini", "voice": "Puck"}:
             raise ValueError("No se acreditó una toma de Puck para el cuerpo de Karlo.")
-        offset = probe_duration(greeting) + .12
+        if italian:
+            body_profile["acento"] = karlo_voice.SERIES_ACCENT
         words_path = body_dir / "WORD_BOUNDARIES.json"
         if not words_path.exists():
             if not extract_word_boundaries_whisper(narration, script=body):
@@ -624,17 +634,18 @@ def generate_presented_speech(
         mixed = work / output_path.name
         layout = "stereo" if output_path.suffix.lower() == ".wav" else "mono"
         audio_filter = (f"[0:a]aresample=48000,aformat=channel_layouts={layout},volume={head_gain},"
-                        "afade=t=out:st=1.04:d=0.020,apad=pad_dur=0.12[a];"
+                        f"afade=t=out:st={greeting_duration-.020:.6f}:d=0.020,apad=pad_dur=0.12[a];"
                         f"[1:a]aresample=48000,aformat=channel_layouts={layout},volume={gain},afade=t=in:d=0.006[b];"
                         "[a][b]concat=n=2:v=0:a=1")
         subprocess.run(["ffmpeg","-nostdin","-v","error","-i",str(greeting),"-i",str(narration),
                         "-filter_complex",audio_filter,"-b:a","256k",str(mixed)],check=True)
-        shifted = [{"text":"Soy","start":0.0,"end":.36},{"text":"Karlo.","start":.55,"end":round(offset-.12,3)}]
+        shifted = [{"text":word, "start":start, "end":round(end,3)}
+                   for word, start, end in presentation.marks]
         for word in words:
             shifted.append({**word, "start":round(word["start"]+offset,3), "end":round(word["end"]+offset,3)})
         sentence_marks = body_dir / "SENTENCE_BOUNDARIES.json"
         sentences = _reconstruct_sentences_from_words(shifted)
-        if not educational and sentence_marks.is_file():
+        if not educational and not italian and sentence_marks.is_file():
             body_sentences = json.loads(sentence_marks.read_text(encoding="utf-8"))
             if body_sentences:
                 sentences = [{"text":intro, "start":0.0, "end":shifted[1]["end"]}]
@@ -1500,6 +1511,7 @@ def generate_speech(
     rate_edge: Optional[str] = None,
     pitch_edge: Optional[str] = None,
     *, require_gemini: bool = False, educational: bool = False,
+    target_wpm: int = karlo_voice.TARGET_WPM, preferred_model: Optional[str] = None,
 ) -> float:
     """Genera locución hiperhumana (ElevenLabs si está activado y hay clave, Gemini TTS por defecto y fallback Edge-TTS)."""
     loc_cfg = load_locucion_config()
@@ -1518,6 +1530,10 @@ def generate_speech(
         ))
 
     gemini = partial(generate_speech_gemini, text, voice=gem_voice, style=resolved_style)
+    models = loc_cfg.get("gemini_models") or []
+    if preferred_model and preferred_model in models:
+        # Conservar el orden de los respaldos y respetar la lista de modelos habilitados.
+        gemini = partial(gemini, models=[preferred_model, *(m for m in models if m != preferred_model)])
     providers = [("gemini", gem_voice, gemini), ("edge_tts", edge_voice, edge)]
     if require_gemini:
         providers = providers[:1]
@@ -1543,7 +1559,7 @@ def generate_speech(
                 continue
             profile = {"body": {"provider": provider, "voice": voice}}
             if educational:
-                direction = karlo_voice.pace_narration(take, text, duration)
+                direction = karlo_voice.pace_narration(take, text, duration, target_wpm)
                 if direction["body_tempo"] != 1.:
                     _clear_stale_boundaries(take)
                     duration = _verified_voice_duration(take)

@@ -295,11 +295,16 @@ REGLAS DE ESTILO PERUANO COLOQUIAL Y FAMILIARIZACIÓN (MUY IMPORTANTE):
 PRESENTER_INTRO = re.compile(r"^(?:¡?Mira esto[!.:,]?\s+)?(?:Yo\s+)?(?:soy|me llamo|mi nombre es)\s+(Karlo|Miga)\b", re.I)
 
 
-def introduce_presenter(script: str) -> str:
+def introduce_presenter(script: str, *, series: bool = False) -> str:
     """Añade la presentación antes de calcular los planos, la locución y sus marcas."""
     text = script.strip()
     if not text:
         raise ValueError("Falta el guion para la locución de Karlo.")
+    # La presentación se monta una vez, incluso si el borrador trae el saludo italiano.
+    series = series or karlo_voice.greeting_for(text) == karlo_voice.SERIES_GREETING
+    intro = (karlo_voice.SERIES_GREETING if series else karlo_voice.LEGACY_GREETING).text
+    if series:
+        text = karlo_voice.ITALIAN_OPENING.sub("", text)
     # El investigador puede entregar el saludo como segunda frase tras la pregunta del gancho.
     # Retirar únicamente presentaciones autónomas en la apertura del narrador.
     sentences = re.split(r"(?<=[.!?])\s+", text, maxsplit=4)
@@ -312,8 +317,7 @@ def introduce_presenter(script: str) -> str:
         if rest.casefold().startswith("y "):
             rest = rest[2:].lstrip()
         text = hook + rest[:1].upper() + rest[1:]
-        return ("Soy Karlo. " + text).strip()
-    return "Soy Karlo. " + text
+    return (intro + " " + text).strip()
 
 
 def generate_monetizable_storyboard(news: Dict[str, Any]) -> Dict[str, Any]:
@@ -350,10 +354,11 @@ def generate_monetizable_storyboard(news: Dict[str, Any]) -> Dict[str, Any]:
             "fetched_ok": bool(news_enriched.get("fetched_ok", False)),
         }
 
-        script = introduce_presenter(generate_edutainment_3d_script(news_enriched, pillar_key))
+        script = introduce_presenter(generate_edutainment_3d_script(news_enriched, pillar_key),
+                                     series=bool(news_enriched.get("serie")))
         words = script.split()
         word_count = len(words)
-        est_duration = round(word_count*60/karlo_voice.TARGET_WPM if news_enriched.get("serie")
+        est_duration = round(word_count*60/karlo_voice.SERIES_WPM if news_enriched.get("serie")
                              else word_count/3.6, 1)
 
         story_metrics = extract_story_metrics(
@@ -644,9 +649,10 @@ def _prepare_voiceover(script, output_path, voice, compact, require_puck):
     style = karlo_voice.STYLE if require_puck else DEFAULT_COSTA_RICA_STYLE
     options = dict(voice_gemini=voice_gemini, voice_edge=voice_edge, style=style,
                    tighten=tighten, prefer_edge=prefer_edge, rate_edge=rate_edge, pitch_edge=pitch_edge)
-    if require_puck and script.startswith("Soy Karlo. "):
+    greeting = karlo_voice.greeting_for(script)
+    if greeting == karlo_voice.SERIES_GREETING or (require_puck and greeting):
         _direct_puck(script, output_path, options)
-    elif voice_gemini.casefold() == "puck" and script.startswith("Soy Karlo. "):
+    elif voice_gemini.casefold() == "puck" and greeting:
         try:
             generate_presented_speech(script, output_path, **options)
         except RuntimeError:
@@ -902,7 +908,7 @@ def run_pipeline(
         (delivery_dir / "INVESTIGACION.md").write_text(research_card(top_news), encoding="utf-8")
     audio_file = delivery_dir / "LOCUCION_NOTICIERO_62S.mp3"
     loc_cfg = load_locucion_config()
-    print("\n3. Sintetizando locución peruana coloquial hiperhumana (Gemini Puck)...", flush=True)
+    print("\n3. Sintetizando la locución del episodio...", flush=True)
     real_dur = asyncio.run(synthesize_voiceover(storyboard["script"], audio_file, compact=not use_edutainment_3d,
                                                require_puck=bool(top_news.get("serie"))))
     mon_status = "Cumple >60s para TikTok Monetización" if real_dur >= 60.1 else f"⚠️ Bajo mínimo 60.1s ({real_dur:.2f}s)"
@@ -991,13 +997,13 @@ def run_pipeline(
         "is_monetizable": real_dur >= 60.1,
         "audio_file": audio_file.name,
         "voice_profile": {
-            **read_voice_profile(audio_file),
             "motor_principal": loc_cfg.get("motor_principal", "gemini"),
             "voz_gemini": loc_cfg.get("voz_gemini") or loc_cfg.get("voz_gemini_fallback", "Puck"),
             "acento": loc_cfg.get("acento", "es-PE (Peruano coloquial cercano)"),
             "voz_edge": loc_cfg.get("voz_edge", "en-US-AndrewMultilingualNeural"),
             "rate_edge": loc_cfg.get("rate_edge", "+6%"),
             "pitch_edge": loc_cfg.get("pitch_edge", "+0Hz"),
+            **read_voice_profile(audio_file),
         },
         "receipt_facts": storyboard.get("receipt_facts", {}),
         "story_metrics": storyboard.get("story_metrics", {}),

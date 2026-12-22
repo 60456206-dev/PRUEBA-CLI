@@ -1,7 +1,8 @@
 STANDALONE_TIKTOK_RADAR/
 __pycache__/
 *.pyc
-TIKTOK_RADAR/audio_assets/
+TIKTOK_RADAR/audio_assets/*
+!TIKTOK_RADAR/audio_assets/Karlo_presentacion_Puck_IT_B.wav
 **/node_modules/
 **/_build_nle/
 .remotion/

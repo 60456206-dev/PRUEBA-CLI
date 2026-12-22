@@ -1,0 +1,89 @@
+{
+  "estado": "Pruebas iniciales de Puck. La elección del 22 de diciembre de 2026 es la versión italiana B documentada en COMPARACION_AB.json.",
+  "direccion": "Karlo habla español fluido con la melodía y el ritmo de un italiano. Usar el italiano en saludos, reacciones y llamadas de atención breves. Si se omiten, la pregunta, la explicación y el reto deben seguir completos en español.",
+  "recomendacion": "La muestra y el relato de las cucharas pertenecen a la misma toma. Conserva mejor las palabras en español que las pruebas más intensas. La otra muestra acentúa la musicalidad y las pausas.",
+  "produccion_de_la_prueba": "Saludo y relato grabados juntos con generate_speech_gemini. El sintetizador aplica la grafía Kár-lo al nombre y añade su indicación de pronunciación. Las marcas de corte se refieren a las fuentes WAV de 48 kHz. El MP3 incorpora 85 ms de margen inicial y 210 ms al final, salvo la muestra marcada, con 105 ms al final.",
+  "revision": "Escucha de las dos muestras, del relato y de la transición editada. Se retiró «Ahora te toca a ti» por unir las sílabas. Gemini 3.5 Flash Lite recuperó el resultado, la causa y la pregunta final sin conocer el guion. Escribió «Carlo», «atención» y «eco» para Karlo, attenzione y ecco. El acento se atenúa en algunas frases de la explicación. Verificados volumen, pico y decodificación.",
+  "tomas": {
+    "equilibrada": {
+      "fuente": {
+        "guion": "Ciao, amici! Soy Karlo. ¡Mira esto! Tengo dos cucharas, una de madera y otra de metal. Las dos pasaron la noche en la mesa de mi cocina. Si las tocas, ¿cuál se siente más fría? Me seco las manos en el delantal. Pongo un dedo en cada cuchara. ¡Mamma mia! La de metal se siente mucho más fría. Pero, attenzione, mira los dos termómetros. Justo antes de la prueba, la cuchara de madera estaba a veinte grados. Y la de metal… ¡también a veinte grados! ¿Cómo puede ser? Ecco, aquí está la pista. Mis manos están más calientes que las cucharas. Cuando las toco, el calor pasa de mis dedos a las cucharas. La madera deja pasar el calor muy despacio. El metal se lo lleva mucho más rápido. Por eso mi dedo se enfría más rápido cuando toca el metal. Ahora te toca a ti. Imagina que caminas descalzo. El piso de baldosas y la alfombra están a la misma temperatura. ¿Dónde se te enfrían más rápido los pies?",
+        "voz": "Puck",
+        "modelo": "gemini-3.1-flash-tts-preview",
+        "indicaciones": "You are a young man from Italy who has lived for years in Latin America and speaks excellent SPANISH with a clear, musical Italian accent from Italy. Sound Italian in the melody and rhythm of every Spanish sentence. Keep all five Spanish vowels pure and distinct, articulate every syllable, including plural S and final consonants. Native Italian pronunciation for the brief Italian interjections. Clear fluent Spanish for everything else. No translations, additions or substitutions. A warm conversation with just one curious friend in your kitchen. Tell this little mystery naturally, in your normal speaking voice with a smile. No whispering, no stage voice. About 150 words a minute. Pause one second after the first question. Surprise when you feel the metal, a moment of suspense before the second temperature. Explain what happens to the heat calmly and more slowly. End with a playful question. Keep that Italian accent until the last word.",
+        "sha256_wav": "b0c6eb3b9e803bea0508836aede31ee306ce4184dfb3ea67259664c19f6da86d"
+      },
+      "archivos": [
+        {
+          "archivo": "Karlo_italiano_cucharas.mp3",
+          "guion": "Ciao, amici! Soy Karlo. ¡Mira esto! Tengo dos cucharas, una de madera y otra de metal. Las dos pasaron la noche en la mesa de mi cocina. Si las tocas, ¿cuál se siente más fría? Me seco las manos en el delantal. Pongo un dedo en cada cuchara. ¡Mamma mia! La de metal se siente mucho más fría. Pero, attenzione, mira los dos termómetros. Justo antes de la prueba, la cuchara de madera estaba a veinte grados. Y la de metal… ¡también a veinte grados! ¿Cómo puede ser? Ecco, aquí está la pista. Mis manos están más calientes que las cucharas. Cuando las toco, el calor pasa de mis dedos a las cucharas. La madera deja pasar el calor muy despacio. El metal se lo lleva mucho más rápido. Por eso mi dedo se enfría más rápido cuando toca el metal. Imagina que caminas descalzo. El piso de baldosas y la alfombra están a la misma temperatura. ¿Dónde se te enfrían más rápido los pies?",
+          "segundos": 72.234,
+          "lufs": -18.67,
+          "pico_dbtp": -2.15,
+          "sha256": "9c3e63002b8852c008d7a7ca8336bd51e903e5598eaeeffc7d65ec85ebeb7bad",
+          "frase_omitida": "Ahora te toca a ti.",
+          "tramo_omitido_s": [
+            62.31,
+            65.02
+          ]
+        },
+        {
+          "archivo": "Karlo_italiano_muestra.mp3",
+          "guion": "Ciao, amici! Soy Karlo. ¡Mira esto! Tengo dos cucharas, una de madera y otra de metal. Si las tocas, ¿cuál se siente más fría? ¡Mamma mia! La de metal se siente mucho más fría. Pero, attenzione, mira los dos termómetros.",
+          "segundos": 20.865,
+          "lufs": -18.65,
+          "pico_dbtp": -2.18,
+          "sha256": "04e914482c6c1281031e7fdca950d0f03338537ac9030370e2098c038d00ae90",
+          "tramos_fuente_segundos": [
+            [
+              0,
+              7.82
+            ],
+            [
+              11.47,
+              15.45
+            ],
+            [
+              20.85,
+              29.62
+            ]
+          ]
+        }
+      ]
+    },
+    "marcada": {
+      "fuente": {
+        "guion": "Ciao, amici! Soy Karlo. ¡Mira esto! Tengo dos cucharas. Una de madera y otra de metal. ¿Cuál crees que está más fría? ¡Mamma mia! La de metal se siente helada. Pero… attenzione. Mira el termómetro. ¡Las dos están a la misma temperatura! ¿Cómo puede ser?",
+        "voz": "Puck",
+        "modelo": "gemini-3.1-flash-tts-preview",
+        "indicaciones": "You are an Italian speaker from Rome telling a story in Spanish with a strong Italian accent. Maintain your genuine Italian intonation and pronunciation even in the middle of long SPANISH sentences. Use a very musical Italian cadence, clear bright vowels, lengthened stressed syllables and crisp consonants. Speak fluent, easily understood Spanish throughout, except for the Italian expressions in the script. Read the exact words, do not translate. Warm, youthful, playful and spontaneous, like you're sharing a discovery with just one child sitting across the kitchen table. Speak at a relaxed pace, about 150 words per minute. After the first question, wait a second for the listener to choose. A quiet gasp of surprise when touching the metal. Slow down and sound intrigued by the thermometer. No caricature or shouting.",
+        "sha256_wav": "82528b83bf443985b1d7359525b05e23c493c0951c5f41dc0f1096f47dca199b"
+      },
+      "archivos": [
+        {
+          "archivo": "Karlo_italiano_marcado.mp3",
+          "guion": "Ciao, amici! Soy Karlo. ¡Mira esto! Tengo dos cucharas. Una de madera y otra de metal. ¿Cuál crees que está más fría? ¡Mamma mia! La de metal se siente helada. Pero… attenzione. Mira el termómetro.",
+          "segundos": 19.4,
+          "lufs": -18.56,
+          "pico_dbtp": -2.35,
+          "sha256": "757bcad9dda9caef310f17f3c76119493b46dc6b6bc9d3ffc277becdeab58f47",
+          "fin_fuente_s": 21.36,
+          "silencios_recortados_s": [
+            [
+              8.1,
+              8.38
+            ],
+            [
+              16.06,
+              16.35
+            ],
+            [
+              18.06,
+              19.64
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}

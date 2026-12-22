@@ -12,7 +12,9 @@ El auditor debe citar el pasaje que sustenta el resultado, la causa y la respues
 
 ### Voz y tiempo para pensar
 
-Puck recibe una dirección de voz para todo el relato. El objetivo es una media de 155 palabras por minuto con cambios de entonación y ritmo según la etapa. El motor iguala los niveles del saludo y el cuerpo y puede moderar el cuerpo hasta un 4 % antes de medir las palabras. Si la toma queda por debajo de 60,1 s o supera 180 palabras por minuto, pide una segunda lectura del mismo guion con información de la primera. Si ambas fallan, se conserva la toma anterior.
+La voz elegida para los descubrimientos nuevos es la **toma italiana B de Puck**. Karlo habla español claro con entonación italiana hasta la pregunta final. Las interjecciones italianas son breves y las preguntas, la causa y el reto deben entenderse por completo en español. El texto del episodio se revisa antes de añadir el saludo grabado.
+
+El objetivo es una media de 150 palabras por minuto. Si está habilitado, se prueba primero Gemini 3.1 Flash TTS, que produjo la mayor parte de la referencia. El cuerpo se sintetiza de nuevo para cada guion y la entonación puede variar. El motor iguala los niveles del saludo y el cuerpo y puede moderar el cuerpo hasta un 4 % antes de medir las palabras. Si la toma queda por debajo de 60,1 s o supera 180 palabras por minuto, pide una segunda lectura del mismo guion con información de la primera. Si ambas fallan, se conserva la toma anterior.
 
 Tras la pregunta de predicción se busca un intervalo de 1,1 s entre palabras. Se amplían hasta dos pausas en huecos de voz comprobados y se desplazan las marcas posteriores. Si no hay un hueco seguro, el audio queda intacto y el perfil registra `unverified`. En `PERFIL_LOCUCION.json`, `direction.reflections` distingue el intervalo entre marcas, el silencio medido y los segundos añadidos.
 
@@ -71,7 +73,7 @@ La muestra V2 de la balanza dura 4,54 s. Una nueva toma de Puck pronuncia «Soy 
 
 La muestra V1 y sus fuentes se conservan. El subtítulo escribe «Karlo», pero una escucha comparativa identificó «Carlos» en esa toma. [Muestra V1](referencias_tiktok/Karlo_apertura_muestra.mp4) · [Fuentes V1](referencias_tiktok/Karlo_apertura_fuentes.zip)
 
-En la producción con Puck, las dos palabras de presentación proceden de la toma revisada. Se sintetiza el resto de cada guion y se desplazan sus marcas de voz por la duración del saludo y la pausa de 0,12 s. La revisión del máster exige que Karlo y la primera acción compartan plano. Si el desglose pide una reacción, contrasta el inicio, el resultado y el gesto posterior. [Toma de voz](audio_assets/Karlo_presentacion_Puck.wav)
+Los descubrimientos nuevos usan [«Ciao, amici! Soy Karlo.»](audio_assets/Karlo_presentacion_Puck_IT_B.wav), extraído de la toma B de las cucharas. El saludo dura 2,72 s y se añade una pausa de 0,12 s. Las marcas de la narración se desplazan 2,84 s. El primer plano reúne el saludo, «¡Mira esto!» y la primera acción. Los guiones anteriores que comienzan con [«Soy Karlo.»](audio_assets/Karlo_presentacion_Puck.wav) conservan su presentación y sus tiempos al reanudarse.
 
 ## Operación
 
