@@ -1,5 +1,15 @@
 # TikTok Radar · Paradojas e ingeniería
 
+## Blender y React para los episodios de Karlo
+
+El modo `hybrid` elige planos enteros y busca dedicar cerca del 60 % de la duración a Blender. La apertura y las intervenciones de Karlo conservan su rostro de Blender, la mirada y la articulación de la toma elegida. En escenas con Karlo se pueden superponer gráficos. La duración de la acción manda sobre el porcentaje. La ficha `metadata.json` registra el reparto en `hybrid_plan`.
+
+La cámara, las curvas y los cuerpos se calculan en el mismo reloj de 24 fps. Blender Workbench genera los planos de actuación y guarda cada fuente en `SHxx.blend`. Las maquetas explicativas se dibujan con EGL. React y Remotion montan todas las tomas en `KarloHybrid` y crean la portada en `KarloCover`. El sonido, la música y la pista de subtítulos se integran con FFmpeg. Se mantienen los controles de originalidad, visibilidad, movimiento, audio e inspección editorial antes del envío.
+
+En `DIRECCION_VISUAL.json`, el campo opcional `render_role` admite `actuacion` o `explicacion`. Para un gráfico se puede definir `graphic` con `kind` (`track`, `choice`, `thermal` o `reading`), `title`, hasta dos `labels` y el fotograma local `at` contado desde cero. La traza usa la proyección del sujeto. El rótulo automático `highlight` procede de palabras consecutivas de la narración. El generador preserva la caché verificada de los planos mientras dure el trabajo y retira los intermedios al certificar el vídeo.
+
+El bot entrega el MP4 original como archivo, la portada como imagen y los hashtags en el mensaje del vídeo. Los proyectos, textos, subtítulos e informes permanecen en el archivo de producción.
+
 ## Cómo se monta un descubrimiento de Karlo
 
 Las series nuevas de paradojas e ingeniería se escriben en cinco etapas. El público elige una respuesta, Karlo hace una prueba, se ve el resultado, se explica la causa y queda un reto diferente. El guionista apunta a 170–180 palabras antes de añadir el saludo. Presenta una pista visible antes de preguntar y empieza la prueba en la apertura. Puede extender la explicación cuando hagan falta pasos con respaldo. El primer resultado debe empezar en la primera mitad del texto. El auditor contrasta las frases con los pasajes y comprueba que la pregunta final se pueda resolver con lo aprendido.

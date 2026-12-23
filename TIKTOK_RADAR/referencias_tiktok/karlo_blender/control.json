@@ -1,0 +1,131 @@
+{
+  "estado": "prueba de actuación",
+  "blender": "4.5.18 LTS",
+  "huesos": 8,
+  "acciones": 33,
+  "objetos": 473,
+  "sha256_master": "d7f46696046e8961b0b79b49558ca2cc83fb426b82ab33ac39aa040404b018a9",
+  "sha256_proyecto": "4cabad1b6a85dd49cc492dae48d69da3e13a3b015121e605655e857095887b70",
+  "audio": {
+    "voz": "Puck B",
+    "grabacion": "7238c5b3e824a8eb41292543fd2841a26164cc1f4de032dfdc8bf5a722b8b8db",
+    "segundos_toma": 2.72,
+    "correlacion_mezcla_blender": 0.9999999,
+    "correlacion_mp4": 0.9969605,
+    "lufs": -15.0,
+    "pico_dbtp": -1.5,
+    "filtro_mp4": "aresample=192000,volume=6.35dB,alimiter=limit=0.83:attack=3:release=16:level=false:latency=1,pan=stereo|c0=c0|c1=c0,aresample=48000,apad=whole_dur=3",
+    "mp4": "AAC estéreo a 48 kHz"
+  },
+  "seguimiento": {
+    "fotogramas": 72,
+    "distintos": 72,
+    "fps": 24,
+    "medida": [
+      486,
+      864
+    ],
+    "segundos": 3,
+    "cambio_minimo_porcentaje": 4.292,
+    "minimo_pixeles_turquesa": 526,
+    "margen_mano_px": 16.9,
+    "minima_separacion_ojos_px": 38.8,
+    "parpadeo": 34,
+    "indices_saludo": [
+      {
+        "fotograma": 1,
+        "indice_px": [
+          73,
+          431
+        ]
+      },
+      {
+        "fotograma": 11,
+        "indice_px": [
+          115,
+          336
+        ]
+      },
+      {
+        "fotograma": 17,
+        "indice_px": [
+          64,
+          350
+        ]
+      },
+      {
+        "fotograma": 23,
+        "indice_px": [
+          109,
+          339
+        ]
+      },
+      {
+        "fotograma": 30,
+        "indice_px": [
+          61,
+          354
+        ]
+      },
+      {
+        "fotograma": 51,
+        "indice_px": [
+          142,
+          663
+        ]
+      },
+      {
+        "fotograma": 72,
+        "indice_px": [
+          131,
+          675
+        ]
+      }
+    ]
+  },
+  "originalidad": {
+    "historial": 33,
+    "planos": 348,
+    "repeticiones": [],
+    "modelo": "gemini-3.5-flash-lite"
+  },
+  "render": {
+    "motor": "Cycles",
+    "dispositivo": "CPU",
+    "hilos": 2,
+    "segundos": 465.6,
+    "muestras_por_pixel": 5,
+    "sha256_distribucion_linux_x64": "1109ac2261edee8d1074283ddefc6f150a7590e1d6c73ac00144ce64cc81ffad"
+  },
+  "revision_automatica": {
+    "rostro": "Rostro estilizado y cúbico con pelo moreno escalonado, pasador con dos piezas turquesa, ojos cuadrados expresivos, mejillas con pecas, boca sonriente y un parpadeo intencional limpio en el fotograma 34.",
+    "manos": "Manos estilizadas de diseño simplificado; la mano derecha realiza un saludo abierto y luego desciende para apoyarse sobre el borde de la cesta junto a la izquierda.",
+    "composicion": "Plano medio centrado en la cesta de un globo aerostático, con el personaje asomado, decorado con una brújula frontal y globos aerostáticos flotando en un cielo despejado con nubes de fondo.",
+    "acabado": "Render 3D limpio con estilo cartoon/voxel estilizado, materiales de arcilla mate y colores vivos y definidos sin defectos de iluminación ni artefactos visuales.",
+    "continuidad": "Fluidez constante en la animación de 3 segundos, transición natural desde el saludo inicial hasta el reposo de las manos en el borde de la cesta.",
+    "movimiento": "Movimiento orgánico y dinámico del saludo del brazo derecho, con un parpadeo oportuno y sutil balanceo en el entorno.",
+    "motivo": "Prueba de actuación 3D de un solo plano para la presentación del personaje Karlo de TikTok Radar.",
+    "ajustes": [],
+    "recomendacion": "conservar",
+    "modelo": "gemini-3.5-flash-lite",
+    "archivos": [
+      "F001.png",
+      "F006.png",
+      "F011.png",
+      "F017.png",
+      "F023.png",
+      "F030.png",
+      "F034.png",
+      "F039.png",
+      "F043.png",
+      "F047.png",
+      "F051.png",
+      "F055.png",
+      "F062.png",
+      "F072.png"
+    ]
+  },
+  "fecha_rev_utc": "2026-12-23T01:11:14.601807+00:00",
+  "autoría": "Modelo de torso y gestos de Karlo para la prueba de vuelo. El proyecto conserva la toma original. El MP4 ajusta su volumen y los picos.",
+  "sha256_fuente": "0a4c8ff76f24e3752cd4e7681af680f1759ee90fcc583cc4d7119fb5c230dc93"
+}

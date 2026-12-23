@@ -14,6 +14,10 @@ Cuando el usuario diga «oficializar», «es oficial» o «me quedo con esa vers
 
 Terminar cada evaluación de vídeo con una recomendación clara: conservar/oficializar, ajustar o volver a generar, indicando brevemente el motivo y las concesiones relevantes. Dar una opción preferida, no solo alternativas condicionales. La recomendación no sustituye la aceptación del usuario ni autoriza por sí sola oficializar o borrar archivos.
 
+## Entregas de TikTok Radar por WhatsApp
+
+Enviar el MP4 original como archivo para conservar sus bytes, la portada como imagen y los hashtags en el mensaje del vídeo. Usar /send-delivery para episodios revisados. En una prueba suelta conservar también el MP4 como archivo. Conservar los subtítulos, los archivos de texto y los informes en el proyecto. Adjuntarlos únicamente si el usuario los pide expresamente.
+
 ## Originalidad de los vídeos de TikTok Radar
 
 En TikTok Radar, el algoritmo revisa el montaje, los fotogramas y la portada. Usar su dictamen para entregar la versión o aplicar los ajustes señalados. La revisión visual manual de estos vídeos y sus imágenes se hace solo a petición expresa del usuario.

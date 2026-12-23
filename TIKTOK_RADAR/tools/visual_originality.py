@@ -131,6 +131,10 @@ def load_history(root):
     # Las huellas de temporadas retiradas sirven para comparar, sin restaurar las entregas.
     reference_dir = os.environ.get("TIKTOK_HUELLAS_ANTERIORES")
     paths = list(directory.glob("*.json"))
+    if root.resolve() == Path(__file__).resolve().parents[1]:
+        # Conservar la memoria de temporadas retiradas sin volver a publicar sus entregas.
+        previous_dir = Path.home()/".local/state/tiktok-radar/huellas_anteriores"
+        paths = sorted(previous_dir.glob("*.json")) + paths
     if reference_dir:
         previous = sorted(Path(reference_dir).glob("*.json"))
         if not previous:

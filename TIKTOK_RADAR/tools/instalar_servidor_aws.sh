@@ -8,7 +8,8 @@ set -e
 
 echo "=== [1/6] Actualizando sistema e instalando dependencias base ==="
 sudo apt-get update -y
-sudo apt-get install -y python3 python3-pip python3-venv ffmpeg git curl wget x11-utils xvfb libegl1 libgl1-mesa-dri
+sudo apt-get install -y python3 python3-pip python3-venv ffmpeg git curl wget x11-utils xvfb libegl1 libgl1-mesa-dri xz-utils libxi6 libxrender1 libxfixes3 libxkbcommon0
+bash "$(dirname "$0")/instalar_blender_karlo.sh"
 
 echo "=== [2/6] Instalando Google Chrome Oficial (Estable) ==="
 if ! command -v google-chrome &> /dev/null; then

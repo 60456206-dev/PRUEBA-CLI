@@ -1,3 +1,4 @@
+import {KarloCover, KarloHybrid, HybridProps} from "./KarloHybrid";
 import {SerieMiga, MigaProps} from "./SerieMiga";
 import React from "react";
 import { Composition, Still } from "remotion";
@@ -32,6 +33,10 @@ import {
 export const Root: React.FC = () => {
   return (
     <>
+      <Composition id="KarloHybrid" component={KarloHybrid} fps={24} width={1080} height={1920}
+        durationInFrames={24} defaultProps={{cuts:[], durationInFrames:24} as HybridProps}
+        calculateMetadata={({props})=>({durationInFrames:props.durationInFrames})}/>
+      <Still id="KarloCover" component={KarloCover} width={1080} height={1920} defaultProps={{src:"",title:""}}/>
       <Composition id="SerieMiga" component={SerieMiga} fps={24} width={1080} height={1920}
         durationInFrames={24} defaultProps={{scenes:[], starts:[0], durationInFrames:24} as MigaProps}
         calculateMetadata={({props})=>({durationInFrames:props.durationInFrames})}/>

@@ -1,6 +1,24 @@
 # Dónde nos quedamos
 
-Actualizado el 22 de diciembre de 2026.
+Actualizado el 23 de diciembre de 2026.
+
+**Karlo · arquitectura elegida.** Blender 4.5 LTS para la actuación, maquetas EGL, gráficos y montaje en React con Remotion. FFmpeg integra la mezcla de voz y los subtítulos. El modo `hybrid` se guarda en los nuevos episodios. Los anteriores conservan su motor. Prueba en curso con la cocina de Karlo, las dos cucharas y la voz B.
+
+**Envíos.** WhatsApp confirmó el reenvío de «Karlo entre nubes» como archivo MP4 idéntico al original. Para cada episodio enviar solo el MP4 sin recomprimir, la portada como imagen y los hashtags junto al vídeo.
+
+**WhatsApp de TikTok Radar.** Enviar solo vídeo, portada y hashtags en el mensaje del vídeo. El SRT y el TXT del observatorio se enviaron por una interpretación equivocada de «todo». El envío habitual del bot ya incluye los hashtags.
+
+**Karlo en Blender · prueba generada, revisada automáticamente y enviada.** [Karlo entre nubes](TIKTOK_RADAR/referencias_tiktok/karlo_blender/Karlo_entre_nubes.mp4) dura 3 s a 486 × 864 y 24 fps. El [proyecto editable](TIKTOK_RADAR/referencias_tiktok/karlo_blender/Karlo_entre_nubes.blend) incluye la voz B, el torso, la cabeza, los brazos y los gestos faciales. Verificados los 72 fotogramas y el audio al reabrirlo. El auditor recomienda conservar la prueba. Sin repeticiones frente a 33 vídeos. WhatsApp confirmó la lectura del vídeo con hashtags, enviado una sola vez a las 01:13 UTC. El rostro del proyecto se usa en los planos nuevos. El diseño sigue pendiente de aceptación.
+
+**Render local.** Blender 4.5.18 LTS instalado en `~/.local/bin/blender` del Codespace. Cycles tardó 7 min 46 s con dos hilos de CPU. El fotograma 11, incluido el arranque, tardó 9,28 s con un hilo y 7,75 s con dos, con un pico de 539 MiB de RAM. Se recomienda probar 4 núcleos y 16 GB para renderizar. El Codespace sigue con 2 y 8 GB. El generador, el control y la huella se conservan junto al proyecto.
+
+## TikTok Radar · Observatorio de Karlo · 23 de diciembre
+
+**«¿Por qué el cielo es oscuro de noche?» Generado, revisado automáticamente y enviado.** El auditor recomienda conservar el segundo montaje y la portada tras recuperar el observatorio en SH11–15. Voz B escuchada, 83,88 s de vídeo y 184 palabras en 86 subtítulos. Sin repeticiones frente a 32 entregas. El control dio 90/100 por dos tramos con poco movimiento en SH15 y SH16. Los 66 fotogramas comprobados cambian incluso al excluir los subtítulos. Aceptación editorial pendiente.
+
+**Entrega del 23 de diciembre.** WhatsApp registró el vídeo y la portada como leídos y el SRT y el TXT como entregados. Acuses en `acuses-observatorio.json` del despliegue. Sin publicación en TikTok.
+
+AWS conserva el máster `c624bf11a68d…` y la portada `4074387a34b0…` en `entregas/2026-12-22_EDU_ESPACIO_PARADOJAS_V4/`. Verificados los 20 archivos y la huella en `~/.local/state/tiktok-radar/despliegues/paradoja-B-20261222T204647Z-k753tMDV/entrega-certificada/`. Historial de 33 vídeos y 348 planos. Temporales retirados. Cron sin cambios.
 
 ## TikTok Radar · Producción del 22 de diciembre
 

@@ -387,13 +387,15 @@ def send_whatsapp(message: str, media_path: Optional[str] = None) -> bool:
             if not Path(media_path).is_file():
                 return False
             payload["mediaPath"] = str(Path(media_path).resolve())
+            if Path(media_path).suffix.lower() == ".mp4":
+                payload["asDocument"] = True
         data = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(
             "http://127.0.0.1:5050/send",
             data=data,
             headers={"Content-Type": "application/json", "User-Agent": "TikTokRadarMonitor/2.0"},
         )
-        with urllib.request.urlopen(req, timeout=8) as resp:
+        with urllib.request.urlopen(req, timeout=120 if media_path else 8) as resp:
             if resp.status == 200:
                 return True
     except Exception:

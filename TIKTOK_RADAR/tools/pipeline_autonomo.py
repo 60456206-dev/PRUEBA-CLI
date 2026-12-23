@@ -799,10 +799,10 @@ def run_pipeline(
                     fetch_remote=True,
                     editorial_notes=editorial_notes,
                 )
-                miniature_renderer = (os.getenv("TIKTOK_MINIATURE_RENDERER", "").strip().lower()
+                miniature_renderer = ((os.getenv("TIKTOK_MINIATURE_RENDERER", "").strip().lower() or "hybrid")
                                       if top_news.get("serie") else "")
-                if miniature_renderer not in ("", "egl", "remotion"):
-                    raise ValueError("TIKTOK_MINIATURE_RENDERER debe ser egl o remotion.")
+                if miniature_renderer not in ("", "egl", "remotion", "hybrid"):
+                    raise ValueError("TIKTOK_MINIATURE_RENDERER debe ser hybrid, egl o remotion.")
                 full_key = top_news.get("pillar") or "E1_CIENCIA_CUERPO"
                 print(f"\n2. Curiosidad verificada seleccionada [{top_news.get('genre_label', full_key)}]:")
                 print(f"   [{top_news['source_name']}] {top_news['title']}")

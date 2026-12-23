@@ -106,9 +106,23 @@ def author_scene(spec, *, beat=None, marks=None, frames=None):
         from karlo_experiment import experiment_schema, choreograph, direction
         instruction += direction(beat)
         schema = experiment_schema(schema)
+        if beat.get("discovery_stage") in ("explicacion","reto"):
+            schema["properties"]["highlight"] = {"type":"STRING"}
+            instruction += (
+                " Si una frase breve ayuda al dibujo, en highlight copia de dos a cinco palabras "
+                "consecutivas de la locución de este plano para rotular el cambio. No inventes cifras. "
+                "Omite el campo cuando el gráfico se entiende sin rótulo."
+            )
     scene = _call_gemini_json(spec + instruction, timeout_sec=100, response_schema=schema)
     if not scene:
         raise ValueError("Los servicios de diseño no devolvieron una maqueta.")
+    label = scene.pop("highlight", None)
+    if beat and isinstance(label,str):
+        words = label.strip().split()
+        literal = " ".join(words)
+        if (2 <= len(words) <= 5 and len(literal) <= 32 and
+                " "+literal+" " in " "+" ".join(beat["text"].split())+" "):
+            scene["highlight"] = literal
     nodes = scene.get("nodes")
     if not isinstance(nodes, list) or not nodes or not all(isinstance(n, dict) for n in nodes):
         raise ValueError("Faltan las piezas de la maqueta.")
@@ -535,19 +549,29 @@ def render_shots(scenes, starts, total_frames, cache, *, backend="remotion"):
     return playlist
 
 
-def render(scenes, starts, duration, audio, captions, output, cover, *, cache=None, backend="remotion"):
+def render(scenes, starts, duration, audio, captions, output, cover, *, cache=None, backend="remotion", plan=None):
     from revision_local_miga import prepare_layout
     total_frames = round(duration*24)
     prepare_layout(scenes, starts, total_frames)
     silent = captions.parent / "remotion.mp4"
     workspace = nullcontext(cache) if cache is not None else tempfile.TemporaryDirectory(dir=captions.parent)
     with workspace as folder:
-        playlist = render_shots(scenes, starts, total_frames, Path(folder),backend=backend)
-        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "concat",
-                        "-i", str(playlist), "-map", "0:v:0", "-c", "copy", str(silent)], check=True)
+        if backend == "hybrid":
+            from hybrid_render import plan_shots, render as render_hybrid
+            counts = [b-a for a,b in zip(starts, [*starts[1:],total_frames])]
+            intended = plan_shots(scenes, counts)
+            if starts[0] != 0 or (plan is not None and intended != plan):
+                raise ValueError("El reparto híbrido no corresponde a los cortes de voz.")
+            render_hybrid(scenes,starts,total_frames,Path(folder),silent,output.parent,intended)
+        else:
+            playlist = render_shots(scenes, starts, total_frames, Path(folder),backend=backend)
+            subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "concat",
+                            "-i", str(playlist), "-map", "0:v:0", "-c", "copy", str(silent)], check=True)
     verify_frames(silent,total_frames,"montaje de planos")
     first_frames = starts[1] if len(starts) > 1 else total_frames
     cover_frame = round((first_frames - 1)*scenes[0].get("reactionAt",.35))
+    if backend == "hybrid" and scenes[0].get("experiment"):
+        cover_frame = scenes[0]["experiment"]["result_frame"]
     subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-ss",str(cover_frame/24),
                     "-i",str(silent),"-frames:v","1",str(cover)], check=True)
     subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(silent),"-i",str(audio),

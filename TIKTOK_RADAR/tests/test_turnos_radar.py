@@ -62,8 +62,8 @@ class TurnosRadarTests(unittest.TestCase):
                 metadata()
             voice.assert_not_called()
             del os.environ["TIKTOK_MINIATURE_RENDERER"]
-            self.assertNotIn("miniature_renderer", metadata())
-            for mode in ("egl", "remotion"):
+            self.assertEqual(metadata()["miniature_renderer"], "hybrid")
+            for mode in ("hybrid", "egl", "remotion"):
                 os.environ["TIKTOK_MINIATURE_RENDERER"] = mode
                 self.assertEqual(metadata()["miniature_renderer"], mode)
             del item["serie"]

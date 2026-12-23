@@ -178,7 +178,40 @@ def assembly_workspace(delivery, registry):
 
 
 def make_cover(directory, meta):
-    from generador_portada import FONT_BOLD, generate_tiktok_hashtags
+    from generador_portada import generate_tiktok_hashtags
+    meta["cover_file"] = "PORTADA_TIKTOK_916.jpg"
+    if meta.get("miniature_renderer") == "hybrid":
+        from remotion_renderer import render_remotion_batch
+        target = directory / meta["cover_file"]
+        props = dict(src="__LOCAL_MEDIA__:" + str((directory/"PORTADA_AI_BASE.jpg").resolve()),
+                     title=meta["title"])
+        job = dict(compositionId="KarloCover", kind="still", inputProps=props,
+                   outputLocation=str(target), jpegQuality=96)
+        if not render_remotion_batch([job],concurrency=1).get(str(target)):
+            raise RuntimeError("Remotion no pudo componer la portada de Karlo.")
+        with Image.open(target) as image:
+            if image.size != (1080,1920):
+                raise ValueError("La portada debe medir 1080 × 1920.")
+            image.verify()
+    else:
+        _draw_cover(directory, meta)
+    tags = generate_tiktok_hashtags(meta["genre"], meta["title"], meta.get("source", ""))
+    if meta.get("miniature_renderer") == "hybrid":
+        import re
+        chosen = meta.get("publication_tags") or [
+            t for t in tags["hashtags"] if t not in {"#cuál", "#siente", "#dónde", "#quién", "#tiene"}
+        ][:2]
+        if not isinstance(chosen, list) or not all(isinstance(t,str) and re.fullmatch(r"#\w+",t) for t in chosen):
+            raise ValueError("Etiquetas de publicación inválidas.")
+        items = list(dict.fromkeys(["#Karlo",*chosen,"#Ciencia","#Animacion3D","#Curiosidades"]))[:5]
+        text = " ".join(items)
+        tags.update(hashtags=items, hashtags_str=text, tiktok_caption=meta["title"]+"\n\n"+text)
+    meta.update({k: tags[k] for k in ("hashtags", "hashtags_str", "tiktok_caption")})
+    (directory / "HASHTAGS_TIKTOK.txt").write_text(tags["tiktok_caption"], encoding="utf-8")
+
+
+def _draw_cover(directory, meta):
+    from generador_portada import FONT_BOLD
 
     base = Image.open(directory / "PORTADA_AI_BASE.jpg").convert("RGB")
     draw = ImageDraw.Draw(base, "RGBA")
@@ -211,15 +244,7 @@ def make_cover(directory, meta):
                                radius=pad, fill=(21, 34, 52, 236))
         draw.text((x-l, y-t), line, font=font, fill="#ffcf79" if i == 0 else "#fff6e5")
         y += b - t + 3 * pad
-    meta["cover_file"] = "PORTADA_TIKTOK_916.jpg"
     base.save(directory / meta["cover_file"], quality=94)
-    tags = generate_tiktok_hashtags(
-        meta["genre"], meta["title"], meta.get("source", "")
-    )
-    meta.update({k: tags[k] for k in ("hashtags", "hashtags_str", "tiktok_caption")})
-    (directory / "HASHTAGS_TIKTOK.txt").write_text(
-        tags["tiktok_caption"], encoding="utf-8"
-    )
 
 
 def timed_beats(meta, words, duration):
@@ -270,7 +295,8 @@ def describe_episode(directory, meta, scenes, beats):
             }
         )
     meta.update(
-        render_engine=("egl_serie_karlo" if meta.get("miniature_renderer") == "egl" else "remotion_serie_miga")
+        render_engine={"hybrid":"blender_remotion_karlo", "egl":"egl_serie_karlo"}.get(
+            meta.get("miniature_renderer"),"remotion_serie_miga")
         if meta.get("serie") else "original_3d_egl", shots_count=len(scenes), beats_count=len(beats)
     )
     card = [
@@ -511,6 +537,15 @@ def assemble(delivery, legacy, render_engine, *, force_rebuild=False, clean_cach
                 from karlo_performance import direct_episode
                 score = direct_episode(scenes, beats, words, duration, voice)
                 meta["karlo_performance"] = score
+                if render_options.get("backend") == "hybrid":
+                    from hybrid_render import plan_shots
+                    plan = plan_shots(scenes,counts)
+                    render_options["plan"] = plan
+                    meta["hybrid_plan"] = dict(
+                        fps=24, shots=plan, composition="KarloHybrid",
+                        blender_frames=sum(p["frames"] for p in plan if p["base"]=="blender"),
+                        total_frames=sum(counts),
+                    )
                 audio_options = {k:score[k] for k in ("sfx_events","music_drop_window")}
             check_strategies(scenes, design_history)
             if meta.get("serie") and not (delivery / MASTER).exists():
