@@ -1,0 +1,129 @@
+{
+  "frames": 1748,
+  "blender": 1037,
+  "caps": "#Karlo #Cucharas #Calor #Ciencia #Animacion3D",
+  "seconds": 72.83,
+  "lufs": -14.8,
+  "qc": 100,
+  "verdict": "PASS",
+  "notas": [],
+  "audit": "conservar",
+  "comparacion": 34,
+  "sha256": "49325c5b712a877bdee45e48318847095b6d5fbcd678aee8e0b82ac352f41f0d",
+  "portada": "f48a62e8f19ee1edc2f4e0429cc2cf48a3efd042ad31b5266924f098cb7bc897",
+  "fuentes": [
+    {
+      "plano": "SH01",
+      "fotogramas": 137,
+      "objetos": 225,
+      "piezas_animadas": 11,
+      "karlo": true,
+      "aperturas": 50
+    },
+    {
+      "plano": "SH03",
+      "fotogramas": 91,
+      "objetos": 144,
+      "piezas_animadas": 2,
+      "karlo": false
+    },
+    {
+      "plano": "SH05",
+      "fotogramas": 59,
+      "objetos": 233,
+      "piezas_animadas": 8,
+      "karlo": true,
+      "aperturas": 32
+    },
+    {
+      "plano": "SH06",
+      "fotogramas": 69,
+      "objetos": 153,
+      "piezas_animadas": 1,
+      "karlo": false
+    },
+    {
+      "plano": "SH07",
+      "fotogramas": 102,
+      "objetos": 220,
+      "piezas_animadas": 14,
+      "karlo": true,
+      "aperturas": 43
+    },
+    {
+      "plano": "SH08",
+      "fotogramas": 105,
+      "objetos": 157,
+      "piezas_animadas": 1,
+      "karlo": false
+    },
+    {
+      "plano": "SH11",
+      "fotogramas": 101,
+      "objetos": 213,
+      "piezas_animadas": 11,
+      "karlo": true,
+      "aperturas": 40
+    },
+    {
+      "plano": "SH14",
+      "fotogramas": 76,
+      "objetos": 142,
+      "piezas_animadas": 1,
+      "karlo": false
+    },
+    {
+      "plano": "SH15",
+      "fotogramas": 72,
+      "objetos": 139,
+      "piezas_animadas": 1,
+      "karlo": false
+    },
+    {
+      "plano": "SH17",
+      "fotogramas": 52,
+      "objetos": 154,
+      "piezas_animadas": 1,
+      "karlo": false
+    },
+    {
+      "plano": "SH18",
+      "fotogramas": 111,
+      "objetos": 154,
+      "piezas_animadas": 1,
+      "karlo": false
+    },
+    {
+      "plano": "SH19",
+      "fotogramas": 62,
+      "objetos": 168,
+      "piezas_animadas": 1,
+      "karlo": false
+    }
+  ],
+  "toma": "referencias_tiktok/acento_karlo/italiano/Karlo_cucharas_B.mp3",
+  "marcas": "referencias_tiktok/acento_karlo/italiano/mezcla/B/WORD_BOUNDARIES.json",
+  "archivos": {
+    "DIRECCION_VISUAL.json": "294daff579f7975cb54224446405cd2d3997b8a82cfebebe0d9c3e44abf1c9d0",
+    "Karlo_cucharas.mp4": "49325c5b712a877bdee45e48318847095b6d5fbcd678aee8e0b82ac352f41f0d",
+    "Karlo_cucharas_portada.jpg": "f48a62e8f19ee1edc2f4e0429cc2cf48a3efd042ad31b5266924f098cb7bc897",
+    "LOCUCION_NOTICIERO_62S.mp3": "958f1693db6b646039a9b1cb7d2796b91dfc63f19f64163ab5a6fdfc98ae94a0",
+    "PERFIL_LOCUCION.json": "210811d9e830b86f87591c3d053b9acaef189f1da20a5d47f875f3abbc96d17e",
+    "SH01.blend": "5e03e8a79b5994a34eaa1bc19742f54d17011d5e954a252f9e2c8d566f7366eb",
+    "SH03.blend": "a465195512427cbc15ce42ec175dcf07fca271004a14e8f2039057df99dbe695",
+    "SH05.blend": "eac11080c660cb8f52e507fca2f349fae152593d9825c452f9d8461affd1b6a3",
+    "SH06.blend": "eadc1d68b14148285407968d38ada410dd478122c1a0d96aecd9cbcfea355f21",
+    "SH07.blend": "435192fb7c1b9280797070d75bc21991cb403b43580f56346ca3f74678f57a48",
+    "SH08.blend": "c4f3b0692e740cd1c93b2e3c967fb97660cadd5a5de4cfeb6ebcb02cce368c7c",
+    "SH11.blend": "3ec6293202518badd8c2308efc914c76073a44c253a76894650f54c5b4f2713e",
+    "SH14.blend": "acd0c61ca8158355f97e30346b1b5b5c369d9e91f7d178ca30f5be205e0b45bb",
+    "SH15.blend": "76796cc24cda6bf1c3c2ad79f35578491e4c7f218ab5395a3f36ddf40c348221",
+    "SH17.blend": "29fd40c43c0f7c41be4690c5adbec337d5e751007afaf58f507c7c2bc09c8e80",
+    "SH18.blend": "c5fc65f31f0bc442f776e4c7a4c84fd615b0ffcecf561b0a13512969cfade198",
+    "SH19.blend": "4af54d8742ab27e28933a76ae8eeb70214ecc47069586613cc386ab9a26ddce8",
+    "SUBTITULOS_KINETIC.ass": "21e23bf25a31ea1f6a148fcc1b80c324fbfab0be1a9d0796dd1f83f5c3a40c05",
+    "WORD_BOUNDARIES.json": "2b7f4dd914979bd379528f5b5b7d212c997ff3c33f04c0c7f8860fc34f5a79cb",
+    "huella_visual.json": "ae09c885dd18f8dfdf2f93d4acd13c937e6d146b0bc59d355860bf3559fb3fb3",
+    "metadata.json": "d9530ed4cc1c2ac4bf7156ec3d8806178dcdae3d0758dad642597c6f7d858a4e"
+  }
+}

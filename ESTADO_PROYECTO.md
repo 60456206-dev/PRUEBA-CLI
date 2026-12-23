@@ -2,7 +2,11 @@
 
 Actualizado el 23 de diciembre de 2026.
 
-**Karlo · arquitectura elegida.** Blender 4.5 LTS para la actuación, maquetas EGL, gráficos y montaje en React con Remotion. FFmpeg integra la mezcla de voz y los subtítulos. El modo `hybrid` se guarda en los nuevos episodios. Los anteriores conservan su motor. Prueba en curso con la cocina de Karlo, las dos cucharas y la voz B.
+**Karlo · arquitectura elegida.** Blender 4.5 LTS para la actuación, maquetas EGL, gráficos y montaje en React con Remotion. FFmpeg integra la mezcla de voz y los subtítulos. El modo `hybrid` se guarda en los nuevos episodios. Los anteriores conservan su motor.
+
+**Cocina de Karlo · prueba generada, revisada automáticamente y enviada.** [¿Cuál cuchara se siente más fría?](TIKTOK_RADAR/referencias_tiktok/cocina_hibrida/Karlo_cucharas.mp4) y [portada](TIKTOK_RADAR/referencias_tiktok/cocina_hibrida/Karlo_cucharas_portada.jpg). Voz B, 72,83 s, 1080 × 1920 a 24 fps. Blender Workbench aporta 12 planos editables y el 59,3 % del tiempo. Remotion integra los otros 7 planos y compone los 19. El auditor recomienda conservar el montaje y la portada. Sin repeticiones frente a 34 vídeos. Control técnico de 100/100. WhatsApp confirmó la entrega del MP4 original con los hashtags y la portada como imagen. Pendiente de aceptación por el usuario.
+
+**Sincronización del 23 de diciembre.** Motor de `PRUEBA-CLI` (`5179ea5`) y `TIKTOK-NEWS` (`2f52830`) en Codespace, GitHub y AWS. Coinciden los 195 archivos del motor. Pasaron las 270 pruebas de Python y las 31 del bot en cada una de las cuatro copias aisladas. Los turnos y el tamaño de las máquinas siguen igual.
 
 **Envíos.** WhatsApp confirmó el reenvío de «Karlo entre nubes» como archivo MP4 idéntico al original. Para cada episodio enviar solo el MP4 sin recomprimir, la portada como imagen y los hashtags junto al vídeo.
 

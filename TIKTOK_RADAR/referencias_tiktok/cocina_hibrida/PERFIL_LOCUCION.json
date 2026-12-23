@@ -1,0 +1,18 @@
+{
+  "voice": "Puck",
+  "take": "B",
+  "language": "es",
+  "direction": {
+    "delivered_wpm": 135.9,
+    "take": "B"
+  },
+  "coverage": {
+    "raw_seconds": 72.82475,
+    "tempo": 1.0,
+    "last_voice_seconds": 72.614,
+    "padding_seconds": 0.0,
+    "word_count": 165,
+    "duration_seconds": 72.82475
+  },
+  "sha256": "958f1693db6b646039a9b1cb7d2796b91dfc63f19f64163ab5a6fdfc98ae94a0"
+}
