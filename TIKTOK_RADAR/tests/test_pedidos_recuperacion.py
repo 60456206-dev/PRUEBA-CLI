@@ -44,6 +44,35 @@ def receive(request, **_):
 
 
 class OrderRecoveryTests(unittest.TestCase):
+    def test_only_finished_edits_are_sent_once_each(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            sent = []
+
+            def render(folder):
+                self.assertFalse((folder / "WHATSAPP_AVISOS").exists())
+                self.assertFalse((folder / "WHATSAPP_PENDIENTE").exists())
+                return render_package(folder)
+
+            def deliver(request, **kwargs):
+                self.assertTrue(request.full_url.endswith("/send-delivery"))
+                sent.append(Path(json.loads(request.data)["deliveryDir"]).name)
+                return receive(request, **kwargs)
+
+            with (patch.object(runner, "assemble_final_video", side_effect=render),
+                  patch.object(runner, "write_production_status"),
+                  patch.object(monitor, "send_whatsapp") as text,
+                  patch.object(monitor.urllib.request, "urlopen", side_effect=deliver)):
+                for name in ("final", "final_corregido"):
+                    folder = root / name
+                    folder.mkdir()
+                    (folder / "WHATSAPP_AVISOS").touch()
+                    runner.produce_single_genre(skip_flow=True, custom_dir=str(folder), send_whatsapp=True)
+                    self.assertTrue(monitor.confirms_saved_delivery(folder))
+                    monitor.scan_delivery_state(folder, {})
+                text.assert_not_called()
+                self.assertEqual(sent, ["final", "final_corregido"])
+
     def test_design_retry_revokes_previous_intent_even_if_claim_fails(self):
         for damage in ("invalid_json", "changed_identity"):
             with self.subTest(damage=damage), tempfile.TemporaryDirectory() as temp:

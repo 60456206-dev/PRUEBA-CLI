@@ -5,6 +5,10 @@
     "ghcr.io/devcontainers/features/sshd:1": {}
   },
   "portsAttributes": {
+    "5050": {
+      "label": "WhatsApp interno",
+      "onAutoForward": "ignore"
+    },
     "6080": {
       "label": "Escritorio Flow (mantener privado)",
       "onAutoForward": "notify"

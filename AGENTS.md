@@ -16,7 +16,11 @@ Terminar cada evaluación de vídeo con una recomendación clara: conservar/ofic
 
 ## Entregas de TikTok Radar por WhatsApp
 
-Enviar el MP4 original como archivo para conservar sus bytes, la portada como imagen y los hashtags en el mensaje del vídeo. Usar /send-delivery para episodios revisados. En una prueba suelta conservar también el MP4 como archivo. Conservar los subtítulos, los archivos de texto y los informes en el proyecto. Adjuntarlos únicamente si el usuario los pide expresamente.
+Enviar automáticamente al WhatsApp del usuario solo la versión final completa de cada vídeo y cada versión final completa corregida, una vez revisadas. La autorización ya está dada. Comprobar los acuses y evitar duplicados. El envío no implica aceptación editorial ni publicación en TikTok.
+
+Mantener en el proyecto los planos individuales, fragmentos, pruebas, borradores y montajes intermedios. Enviarlos solo si el usuario los pide expresamente. Registrar el avance por plano de forma interna.
+
+Usar `/send-delivery` para enviar el MP4 original como archivo sin recomprimir, la portada como imagen y los hashtags en el mensaje del vídeo. Conservar los subtítulos, los archivos de texto y los informes en el proyecto. Adjuntarlos únicamente si el usuario los pide expresamente.
 
 ## Originalidad de los vídeos de TikTok Radar
 

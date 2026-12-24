@@ -159,11 +159,8 @@ def produce_single_genre(
     with delivery_lock(delivery_dir):
         # Una reconstrucción necesita una nueva certificación antes de habilitar el envío.
         (delivery_dir / "WHATSAPP_PENDIENTE").unlink(missing_ok=True)
-        progress_notice = delivery_dir / "WHATSAPP_AVISOS"
-        if send_whatsapp:
-            progress_notice.touch()
-        else:
-            progress_notice.unlink(missing_ok=True)
+        # Retirar el indicador de avisos por plano de las ejecuciones anteriores.
+        (delivery_dir / "WHATSAPP_AVISOS").unlink(missing_ok=True)
 
     meta_obj: dict = {}
     meta_path = delivery_dir / "metadata.json"
@@ -300,7 +297,6 @@ def produce_single_genre(
     if send_whatsapp:
         from whatsapp_monitor import request_delivery
         request_delivery(delivery_dir, job_progress)
-    progress_notice.unlink(missing_ok=True)
     design_marker.unlink(missing_ok=True)
     attachment_sent = _dispatch_whatsapp_outcome(delivery_dir, send_whatsapp, qc_summary)
 

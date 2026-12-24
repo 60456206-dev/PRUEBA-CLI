@@ -1,0 +1,208 @@
+{
+  "planos": [
+    {
+      "id": "SH01",
+      "visible": true,
+      "observacion": "Karlo aparece junto a la encimera señalando la cuchara de madera.",
+      "lugar_visible": true,
+      "detalle_lugar": "Vista general entre la ventana de macetas y el fogón, soporte de la encimera",
+      "demostracion_clara": true,
+      "evidencia_observada": "La cuchara de madera asciende desde el soporte y la metálica queda a la par.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH02",
+      "visible": true,
+      "observacion": "Se distinguen los dos materiales con claridad mediante la tabla azul de fondo.",
+      "lugar_visible": true,
+      "detalle_lugar": "Tabla de cocina azul apoyada sobre los azulejos",
+      "demostracion_clara": true,
+      "evidencia_observada": "Gira la cuchara de metal contra el fondo de la tabla mostrando su reflejo.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH03",
+      "visible": true,
+      "observacion": "El amanecer en la cocina muestra el paso del tiempo con el reloj y la ventana.",
+      "lugar_visible": true,
+      "detalle_lugar": "Repisa de la ventana y reloj junto al mantel de rayas",
+      "demostracion_clara": true,
+      "evidencia_observada": "El sol se eleva por la ventana y la aguja del reloj avanza dejando los cubiertos juntos.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH04",
+      "visible": true,
+      "observacion": "El selector amarillo se desplaza claramente entre ambas opciones para invitar a elegir.",
+      "lugar_visible": true,
+      "detalle_lugar": "Riel del colgador entre los cazos de la pared",
+      "demostracion_clara": true,
+      "evidencia_observada": "El selector viaja desde la izquierda y se detiene en medio de los dos utensilios.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH05",
+      "visible": true,
+      "observacion": "Karlo se seca las manos en el delantal turquesa.",
+      "lugar_visible": true,
+      "detalle_lugar": "Entre dos cubiletes rojos delante de la ventana y la cocina de gas",
+      "demostracion_clara": true,
+      "evidencia_observada": "Karlo desliza las manos hacia abajo por el peto verde acercándose al bolsillo azul.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH06",
+      "visible": true,
+      "observacion": "Los índices se posan a la vez sobre las dos cucharas.",
+      "lugar_visible": true,
+      "detalle_lugar": "Tabla de corte de madera con dos cantos rojos sobre la encimera",
+      "demostracion_clara": true,
+      "evidencia_observada": "Los dedos bajan al hueco de ambas cucharas simultáneamente mientras la tabla permanece fija.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH07",
+      "visible": true,
+      "observacion": "Se muestra la cuchara metálica y el dedo se retira dejando marcas de frío.",
+      "lugar_visible": true,
+      "detalle_lugar": "Junto al horno rojo, porta cubiertos de acero",
+      "demostracion_clara": true,
+      "evidencia_observada": "El dedo se separa de la cuchara de acero rodeada de destellos celestes.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH08",
+      "visible": true,
+      "observacion": "Se elevan los termómetros mostrando columnas rojas idénticas.",
+      "lugar_visible": true,
+      "detalle_lugar": "Rincón de medición con la báscula roja y rieles verticales",
+      "demostracion_clara": true,
+      "evidencia_observada": "Suben dos termómetros a la par frente a los azulejos fijos.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH09",
+      "visible": true,
+      "observacion": "La flecha amarilla señala la escala junto a la cuchara de madera a veinte grados.",
+      "lugar_visible": true,
+      "detalle_lugar": "Bandeja de la sonda izquierda, al lado de la tabla de nogal",
+      "demostracion_clara": true,
+      "evidencia_observada": "La flecha se detiene en el extremo de la columna roja junto a la sonda.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH10",
+      "visible": true,
+      "observacion": "La segunda sonda encaja al lado y una línea une ambas lecturas idénticas.",
+      "lugar_visible": true,
+      "detalle_lugar": "Escalas gemelas del soporte azul de la encimera",
+      "demostracion_clara": true,
+      "evidencia_observada": "La segunda sonda se alinea con la primera coincidiendo sus niveles rojos.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH11",
+      "visible": true,
+      "observacion": "Karlo acerca una lupa roja para investigar el detalle del dedo.",
+      "lugar_visible": true,
+      "detalle_lugar": "Zona de pruebas al lado del cazo amarillo",
+      "demostracion_clara": true,
+      "evidencia_observada": "La lupa encuadra el detalle del dedo usando la muestra plateada de referencia.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH12",
+      "visible": true,
+      "observacion": "La mano desciende sobre los utensilios mostrando puntos naranjas de calor.",
+      "lugar_visible": true,
+      "detalle_lugar": "Panel de la cocina bajo la barra de utensilios",
+      "demostracion_clara": true,
+      "evidencia_observada": "La mano baja hacia las cucharas revelando que los dedos están más calientes.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH13",
+      "visible": true,
+      "observacion": "Una hilera de puntos luminosos baja desde la yema hasta la cuchara.",
+      "lugar_visible": true,
+      "detalle_lugar": "Corte de la yema sobre el acero en la tabla de pan",
+      "demostracion_clara": true,
+      "evidencia_observada": "La hilera luminosa desciende desde la yema repartiendo calor hacia el cuerpo de la cuchara.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH14",
+      "visible": true,
+      "observacion": "Se amplían las fibras de madera y se aprecia que el calor avanza despacio.",
+      "lugar_visible": true,
+      "detalle_lugar": "Mordaza verde del banco de cocina con una muestra de madera",
+      "demostracion_clara": true,
+      "evidencia_observada": "La energía apenas avanza por las vetas manteniendo lejos la marca del otro extremo.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH15",
+      "visible": true,
+      "observacion": "En el metal una cascada de discos de luz cruza el listón con rapidez.",
+      "lugar_visible": true,
+      "detalle_lugar": "Guía doble en el lateral del horno, sección del mango de acero",
+      "demostracion_clara": true,
+      "evidencia_observada": "La energía recorre casi todo el mango metálico fijado entre guías.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH16",
+      "visible": true,
+      "observacion": "La ampliación del dedo muestra cómo se vacía la barra naranja al tocar el acero.",
+      "lugar_visible": true,
+      "detalle_lugar": "Detalle de la sonda de contacto, junto al mango metálico de la báscula",
+      "demostracion_clara": true,
+      "evidencia_observada": "La columna de calor abandona la yema volviendo azul la zona en contacto.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH17",
+      "visible": true,
+      "observacion": "Un pie descalzo da un paso al salir de la mesa junto a la base del horno.",
+      "lugar_visible": true,
+      "detalle_lugar": "Bajo la mesa, suelo ajedrezado frente al zócalo del horno",
+      "demostracion_clara": true,
+      "evidencia_observada": "El pie izquierdo avanza descalzo mientras el derecho está plantado sobre la cerámica.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH18",
+      "visible": true,
+      "observacion": "Se despliega la franja roja sobre las baldosas manteniendo visibles las losetas.",
+      "lugar_visible": true,
+      "detalle_lugar": "Pasillo entre las baldosas y la alfombra de rayas de la cocina",
+      "demostracion_clara": true,
+      "evidencia_observada": "La alfombra se extiende sobre la mitad derecha y siguen visibles las baldosas a la izquierda.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH19",
+      "visible": true,
+      "observacion": "Los pies descienden sobre ambas superficies y Karlo guiña un ojo al final.",
+      "lugar_visible": true,
+      "detalle_lugar": "A ras de la unión entre azulejo y alfombra, frente al horno",
+      "demostracion_clara": true,
+      "evidencia_observada": "Los dos pies bajan a la vez posándose uno en cada superficie y Karlo invita a elegir.",
+      "reaccion_posterior": true
+    }
+  ],
+  "portada_legible": true,
+  "motivo": "La portada muestra claramente el título completo y legible junto al personaje y los elementos del experimento.",
+  "repeticiones": [],
+  "recomendacion": "conservar",
+  "evidencia_de_repeticion": [],
+  "apertura_con_accion": true,
+  "escenario_reconocible": true,
+  "observacion_escenario": "Se reconoce la cocina de Karlo gracias a los azulejos verde mar con ventana de aromáticas y menaje colgado, la cocina de gas color cereza y la alfombra de rayas presente en todo el recorrido.",
+  "escenarios_comparados": [],
+  "modalidad": "serie",
+  "modelo": "gemini-3.5-flash-lite",
+  "sha256_master": "ac54caff6aa85820fee7e16f380d1e6b3c64f57a512c891734b6b05ac962a6d2",
+  "sha256_portada": "f48a62e8f19ee1edc2f4e0429cc2cf48a3efd042ad31b5266924f098cb7bc897",
+  "firma_editorial": "b4c524f4bcb783fc4b70cc2d411df05a15de45720bc2209d450cce8080a4a749"
+}

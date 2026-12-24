@@ -1,0 +1,678 @@
+{
+  "sha256_master": "ac54caff6aa85820fee7e16f380d1e6b3c64f57a512c891734b6b05ac962a6d2",
+  "fotogramas": 1791,
+  "planos": [
+    {
+      "id": "SH01",
+      "fotogramas": 137,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La cuchara de madera asciende desde el soporte",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 25,
+          "muestras_comprobadas": 25,
+          "mayor_dimension_px": 543
+        },
+        {
+          "sujeto": "La cuchara metálica a su derecha queda a la misma altura",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 25,
+          "muestras_comprobadas": 25,
+          "mayor_dimension_px": 544
+        },
+        {
+          "sujeto": "Karlo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 25,
+          "muestras_comprobadas": 25,
+          "mayor_dimension_px": 822
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 35,
+      "fraccion_clara_poco_saturada": 0.0127,
+      "fraccion_en_movimiento_maxima": 0.03292
+    },
+    {
+      "id": "SH02",
+      "fotogramas": 63,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "Gira la cuchara de metal contra el fondo de la tabla",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 8,
+          "muestras_comprobadas": 8,
+          "mayor_dimension_px": 805
+        },
+        {
+          "sujeto": "Se distingue la veta de la otra pieza de madera",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 8,
+          "muestras_comprobadas": 8,
+          "mayor_dimension_px": 797
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 15,
+      "fraccion_clara_poco_saturada": 0.0072,
+      "fraccion_en_movimiento_maxima": 0.08408
+    },
+    {
+      "id": "SH03",
+      "fotogramas": 91,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "El sol se eleva por la ventana y la aguja del reloj da una vuelta parcial",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 8,
+          "muestras_comprobadas": 8,
+          "mayor_dimension_px": 104
+        },
+        {
+          "sujeto": "Las cucharas quedan tendidas juntas sobre la mesa",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 8,
+          "muestras_comprobadas": 8,
+          "mayor_dimension_px": 347
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 23,
+      "fraccion_clara_poco_saturada": 0.0061,
+      "fraccion_en_movimiento_maxima": 0.06957
+    },
+    {
+      "id": "SH04",
+      "fotogramas": 97,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "El selector amarillo viaja desde la izquierda y se detiene en medio",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 8,
+          "muestras_comprobadas": 8,
+          "mayor_dimension_px": 241
+        },
+        {
+          "sujeto": "Dos cucharas a ambos lados quedan disponibles para elegir",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 8,
+          "muestras_comprobadas": 8,
+          "mayor_dimension_px": 675
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 24,
+      "fraccion_clara_poco_saturada": 0.0078,
+      "fraccion_en_movimiento_maxima": 0.12137
+    },
+    {
+      "id": "SH05",
+      "fotogramas": 59,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "Karlo desliza los dedos de las dos manos hacia abajo por el peto verde",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 14,
+          "muestras_comprobadas": 14,
+          "mayor_dimension_px": 344
+        },
+        {
+          "sujeto": "Se acercan al bolsillo azul con ribete amarillo de su delantal",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 14,
+          "muestras_comprobadas": 14,
+          "mayor_dimension_px": 276
+        },
+        {
+          "sujeto": "Karlo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 14,
+          "muestras_comprobadas": 14,
+          "mayor_dimension_px": 826
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 15,
+      "fraccion_clara_poco_saturada": 0.0081,
+      "fraccion_en_movimiento_maxima": 0.06445
+    },
+    {
+      "id": "SH06",
+      "fotogramas": 69,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "Los índices bajan al hueco de ambas cucharas simultáneamente",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 8,
+          "muestras_comprobadas": 8,
+          "mayor_dimension_px": 594
+        },
+        {
+          "sujeto": "El par de cucharas permanece apoyado en la tabla",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 8,
+          "muestras_comprobadas": 8,
+          "mayor_dimension_px": 629
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 17,
+      "fraccion_clara_poco_saturada": 0.0086,
+      "fraccion_en_movimiento_maxima": 0.05701
+    },
+    {
+      "id": "SH07",
+      "fotogramas": 102,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "El dedo se separa de la cuchara de acero",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 16,
+          "muestras_comprobadas": 16,
+          "mayor_dimension_px": 272
+        },
+        {
+          "sujeto": "La cuchara queda en su sitio rodeada de destellos celestes",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 16,
+          "muestras_comprobadas": 16,
+          "mayor_dimension_px": 589
+        },
+        {
+          "sujeto": "Karlo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 16,
+          "muestras_comprobadas": 16,
+          "mayor_dimension_px": 797
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 26,
+      "fraccion_clara_poco_saturada": 0.0106,
+      "fraccion_en_movimiento_maxima": 0.07766
+    },
+    {
+      "id": "SH08",
+      "fotogramas": 105,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "Suben dos termómetros a la par",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 8,
+          "muestras_comprobadas": 8,
+          "mayor_dimension_px": 655
+        },
+        {
+          "sujeto": "El soporte doble y los azulejos permanecen fijos",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 8,
+          "muestras_comprobadas": 8,
+          "mayor_dimension_px": 870
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 26,
+      "fraccion_clara_poco_saturada": 0.0946,
+      "fraccion_en_movimiento_maxima": 0.09524
+    },
+    {
+      "id": "SH09",
+      "fotogramas": 115,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La flecha se detiene en el extremo de la columna roja",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 8,
+          "muestras_comprobadas": 8,
+          "mayor_dimension_px": 144
+        },
+        {
+          "sujeto": "La sonda junto a la madera permanece al mismo nivel",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 8,
+          "muestras_comprobadas": 8,
+          "mayor_dimension_px": 815
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 29,
+      "fraccion_clara_poco_saturada": 0.0206,
+      "fraccion_en_movimiento_maxima": 0.04706
+    },
+    {
+      "id": "SH10",
+      "fotogramas": 93,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La segunda sonda se alinea con la primera",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 8,
+          "muestras_comprobadas": 8,
+          "mayor_dimension_px": 672
+        },
+        {
+          "sujeto": "Coinciden los niveles rojos al lado de ambas cucharas",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 8,
+          "muestras_comprobadas": 8,
+          "mayor_dimension_px": 668
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 23,
+      "fraccion_clara_poco_saturada": 0.0356,
+      "fraccion_en_movimiento_maxima": 0.11802
+    },
+    {
+      "id": "SH11",
+      "fotogramas": 101,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La lupa encuadra el detalle del dedo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 18,
+          "muestras_comprobadas": 18,
+          "mayor_dimension_px": 344
+        },
+        {
+          "sujeto": "La muestra plateada sirve de referencia",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 18,
+          "muestras_comprobadas": 18,
+          "mayor_dimension_px": 334
+        },
+        {
+          "sujeto": "Karlo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 18,
+          "muestras_comprobadas": 18,
+          "mayor_dimension_px": 650
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 25,
+      "fraccion_clara_poco_saturada": 0.0067,
+      "fraccion_en_movimiento_maxima": 0.05831
+    },
+    {
+      "id": "SH12",
+      "fotogramas": 107,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La mano baja hacia las cucharas",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 315
+        },
+        {
+          "sujeto": "Sobre el tablero las dos están más frías que los dedos",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 453
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 27,
+      "fraccion_clara_poco_saturada": 0.0142,
+      "fraccion_en_movimiento_maxima": 0.15616
+    },
+    {
+      "id": "SH13",
+      "fotogramas": 117,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La hilera luminosa desciende desde la yema",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 161
+        },
+        {
+          "sujeto": "El calor se reparte hacia el cuerpo de la cuchara",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 769
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 29,
+      "fraccion_clara_poco_saturada": 0.0072,
+      "fraccion_en_movimiento_maxima": 0.12044
+    },
+    {
+      "id": "SH14",
+      "fotogramas": 76,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La energía apenas avanza por las vetas",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 8,
+          "muestras_comprobadas": 8,
+          "mayor_dimension_px": 157
+        },
+        {
+          "sujeto": "La marca del otro extremo de la madera sigue lejos",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 8,
+          "muestras_comprobadas": 8,
+          "mayor_dimension_px": 877
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 19,
+      "fraccion_clara_poco_saturada": 0.0031,
+      "fraccion_en_movimiento_maxima": 0.08808
+    },
+    {
+      "id": "SH15",
+      "fotogramas": 72,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La energía recorre casi todo el mango metálico",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 8,
+          "muestras_comprobadas": 8,
+          "mayor_dimension_px": 231
+        },
+        {
+          "sujeto": "El listón de acero está fijo entre guías",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 8,
+          "muestras_comprobadas": 8,
+          "mayor_dimension_px": 743
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 18,
+      "fraccion_clara_poco_saturada": 0.0034,
+      "fraccion_en_movimiento_maxima": 0.09942
+    },
+    {
+      "id": "SH16",
+      "fotogramas": 119,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La columna de calor abandona la yema",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 11,
+          "muestras_comprobadas": 11,
+          "mayor_dimension_px": 308
+        },
+        {
+          "sujeto": "La zona en contacto con la cuchara pasa a azul",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 11,
+          "muestras_comprobadas": 11,
+          "mayor_dimension_px": 865
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 30,
+      "fraccion_clara_poco_saturada": 0.0116,
+      "fraccion_en_movimiento_maxima": 0.07468
+    },
+    {
+      "id": "SH17",
+      "fotogramas": 52,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "El pie izquierdo avanza descalzo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 8,
+          "muestras_comprobadas": 8,
+          "mayor_dimension_px": 482
+        },
+        {
+          "sujeto": "El derecho está plantado sobre el piso de cerámica",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 8,
+          "muestras_comprobadas": 8,
+          "mayor_dimension_px": 425
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 13,
+      "fraccion_clara_poco_saturada": 0.1225,
+      "fraccion_en_movimiento_maxima": 0.10612
+    },
+    {
+      "id": "SH18",
+      "fotogramas": 111,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La alfombra se extiende sobre la mitad derecha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 8,
+          "muestras_comprobadas": 8,
+          "mayor_dimension_px": 405
+        },
+        {
+          "sujeto": "Siguen visibles a la izquierda las baldosas de la misma cocina",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 8,
+          "muestras_comprobadas": 8,
+          "mayor_dimension_px": 900
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 28,
+      "fraccion_clara_poco_saturada": 0.024,
+      "fraccion_en_movimiento_maxima": 0.02455
+    },
+    {
+      "id": "SH19",
+      "fotogramas": 105,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "Los dos pies se acercan al suelo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 13,
+          "muestras_comprobadas": 13,
+          "mayor_dimension_px": 349
+        },
+        {
+          "sujeto": "Una superficie es de cerámica y la otra tiene tejido",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 13,
+          "muestras_comprobadas": 13,
+          "mayor_dimension_px": 524
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 26,
+      "fraccion_clara_poco_saturada": 0.073,
+      "fraccion_en_movimiento_maxima": 0.12602
+    }
+  ],
+  "estado": "conservar"
+}

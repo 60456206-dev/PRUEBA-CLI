@@ -1,9 +1,16 @@
 # GUÍA DEL BOT DE WHATSAPP PROPIO Y MONITOREO EN AWS (`TIKTOK-NEWS`)
 
-Esta guía explica cómo activar tu **Bot Propio de WhatsApp Web** en tu servidor AWS para:
-1. **Recibir alertas y vídeos directamente en tu WhatsApp** cada vez que termine un plano (`SH01`..`SH13`) o cuando el vídeo final (`NOTICIERO_FINAL_62S.mp4`) esté listo.
-2. **Hablar directamente con Antigravity (`agy`) desde tu WhatsApp**: le preguntas cómo va el servidor o le pides generar el noticiero del día y el agente ejecuta las tareas y te responde en vivo.
-3. El servicio se ejecuta en tu servidor AWS bajo systemd e intenta recuperar la conexión si se interrumpe.
+El bot entrega por WhatsApp el montaje final completo y cada versión final corregida tras la revisión. El MP4 se envía como archivo, con los hashtags en el mensaje y la portada como imagen. Los planos, las pruebas y los cortes intermedios se quedan en el proyecto.
+
+Puedes consultar el avance con `!avance` o solicitar una producción desde el chat autorizado. El servicio funciona en AWS con systemd y recupera la conexión si se interrumpe.
+
+## Entregas desde el Codespace
+
+Cada equipo guarda su propia sesión. En la terminal privada del Codespace, desde la carpeta de TikTok Radar, ejecuta `bash whatsapp_bot/codespace.sh`. El comando arranca el bot en segundo plano o reutiliza el proceso local. En el teléfono de la cuenta del bot abre **WhatsApp → Dispositivos vinculados → Vincular un dispositivo** y escanea el QR. La terminal actualiza el código hasta que se vincule la cuenta. Puedes cerrar la vista con Ctrl+C. Repite el comando para retomar la sesión tras reiniciar el Codespace.
+
+El bot comprueba la cuenta vinculada y el titular configurados en `~/.whatsapp_owner.json` mediante `botNumber` y `ownerWid`. La sesión y el QR quedan en `~/.wwebjs_auth/`. Conserva estos datos fuera de Git. El servicio usa `127.0.0.1:5050` dentro del Codespace. Deja el puerto sin reenviar.
+
+Con `WA_DELIVERY_ONLY=1` el bot ignora pedidos entrantes, que gestiona AWS. Al conectarse y cada 15 minutos mientras esté activo revisa las carpetas con `WHATSAPP_PENDIENTE`. Usa `/send-delivery` para los finales revisados del titular y retira cada marca al comprobar los acuses del MP4 y de la portada. El registro local está en `~/.local/state/tiktok-radar/whatsapp-codespace/bot.log`.
 
 ---
 
@@ -47,17 +54,9 @@ Si en algún momento el bot local estuviera apagado, [`tools/whatsapp_monitor.py
 
 El script [`tools/whatsapp_monitor.py`](tools/whatsapp_monitor.py) tiene dos modos:
 
-### Modo A: Monitor Silencioso de Progreso (Recomendado)
-Supervisa `produccion_radar.log` y la carpeta `shots/`. Cada vez que Google Flow termina de descargar y verificar un plano, te manda un mensaje como este:
-> 🎬 **Plano SH03 Listo**  
-> Descargado y verificado en Flow (8.2 MB)  
-> Avance: 3/13 planos.
+### Monitor opcional de entregas finales
 
-Y cuando FFmpeg termina el montaje final:
-> 🎉 **¡NOTICIERO FINAL 62S TERMINADO!**  
-> 📁 Carpeta: `2026-11-03_AUTONOMO`  
-> 📦 Tamaño: 28.4 MB  
-> 🚀 Listo para publicar en TikTok (>60s).
+El monitor registra el avance de los planos en el servidor. Para enviar el montaje completo comprueba que exista `WHATSAPP_PENDIENTE`, que la revisión del MP4 y la portada sea favorable y que falte el acuse de esa versión. Los antiguos archivos `WHATSAPP_AVISOS` ya no activan avisos por plano.
 
 Para arrancarlo en segundo plano en el servidor:
 ```bash

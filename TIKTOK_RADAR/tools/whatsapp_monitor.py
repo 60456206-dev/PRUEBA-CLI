@@ -2,8 +2,8 @@
 """
 TIKTOK RADAR · Monitor y Bot Interactivo de WhatsApp en Servidor AWS
 1. Notificaciones Automáticas:
-   - Envía avisos a tu WhatsApp cuando inicia la producción, cada vez que se completa un plano (SH01..SH13)
-     y cuando el vídeo final NOTICIERO_FINAL_62S.mp4 queda ensamblado y listo.
+   - Registra el avance de los planos localmente y entrega por WhatsApp cada montaje final revisado,
+     incluidas las versiones finales corregidas.
 2. Interacción Bidireccional con Antigravity (`agy`):
    - Escucha mensajes entrantes desde WhatsApp (Webhook) y los procesa ejecutando `agy`
      en modo desatendido (`--dangerously-skip-permissions -p "pregunta"`), respondiendo directamente a tu WhatsApp.
@@ -508,15 +508,8 @@ def scan_delivery_state(cur_dir: Path, state: Dict[str, Any], notify: bool = Tru
             shot_id = shot_file.stem
             if shot_id not in reported_shots and flow_video_duration(shot_file) > 0:
                 reported_shots.add(shot_id)
-                if notify and (cur_dir / "WHATSAPP_AVISOS").is_file():
-                    size_mb = shot_file.stat().st_size / (1024 * 1024)
-                    msg = (
-                        f"🎬 *Plano {shot_id} Listo*\n"
-                        f"Descargado y verificado ({size_mb:.1f} MB)\n"
-                        f"Avance: {len(reported_shots)}/{total_shots} planos."
-                    )
-                    print(f"[MONITOR] Notificando {shot_id} a WhatsApp...")
-                    send_whatsapp(msg)
+                if notify:
+                    print(f"[MONITOR] {shot_id} verificado ({len(reported_shots)}/{total_shots} planos).")
 
     final_mp4 = cur_dir / "NOTICIERO_FINAL_62S.mp4"
     if final_mp4.is_file() and (cur_dir / "WHATSAPP_PENDIENTE").is_file() and not state["reported_final"]:
@@ -538,9 +531,8 @@ def scan_delivery_state(cur_dir: Path, state: Dict[str, Any], notify: bool = Tru
 
 
 def monitor_loop(poll_interval: int = 10) -> None:
-    """Escanea el log y la carpeta de entregas para enviar avisos progresivos a WhatsApp."""
+    """Registra el avance local y atiende las entregas finales pendientes."""
     print("Iniciando Monitor de WhatsApp para TikTok Radar...", flush=True)
-    send_whatsapp("🤖 *TikTok Radar Monitor Iniciado*\nSupervisando producción autónoma en el servidor AWS...")
 
     state: Dict[str, Any] = {
         "active_dir": None,
@@ -643,12 +635,36 @@ def run_webhook_server(port: int = 5055):
     server.serve_forever()
 
 
+def send_pending_deliveries() -> bool:
+    """Reintenta solo los montajes solicitados. Mantiene cada marca hasta confirmar ambos adjuntos."""
+    complete = True
+    for marker in sorted(ENTREGAS_DIR.glob("*/WHATSAPP_PENDIENTE")):
+        if marker.is_symlink() or marker.parent.is_symlink():
+            continue
+        try:
+            with delivery_lock(marker.parent):
+                if not marker.is_file():
+                    continue
+                if _send_whatsapp_delivery_locked(marker.parent, max_retries=1, send_text_fallback=False):
+                    marker.unlink(missing_ok=True)
+                else:
+                    complete = False
+        except OSError as exc:
+            print(f"[MONITOR] Sigue pendiente {marker.parent.name} ({exc})", flush=True)
+            complete = False
+    return complete
+
+
 def main():
     parser = argparse.ArgumentParser(description="Monitor y Bot de WhatsApp para TikTok Radar")
+    parser.add_argument("--solo-pendientes", action="store_true", help="Procesar las entregas pendientes y salir")
     parser.add_argument("--test-msg", type=str, default=None, help="Enviar mensaje de prueba y salir")
     parser.add_argument("--server", action="store_true", help="Iniciar servidor webhook para preguntas bidireccionales")
     parser.add_argument("--port", type=int, default=5055, help="Puerto para webhook")
     args = parser.parse_args()
+
+    if args.solo_pendientes:
+        sys.exit(0 if send_pending_deliveries() else 1)
 
     if args.test_msg:
         ok = send_whatsapp(args.test_msg)

@@ -1,6 +1,18 @@
 # Dónde nos quedamos
 
-Actualizado el 23 de diciembre de 2026.
+Actualizado el 24 de diciembre de 2026.
+
+**WhatsApp vinculado en el Codespace.** El 24 de diciembre a las 05:07 UTC llegaron al dispositivo los dos MP4 originales con hashtags y sus dos portadas. Verificados los cuatro acuses, las huellas y un solo envío por vídeo. Sin pendientes. Comprobación privada en `~/.local/state/tiktok-radar/whatsapp-codespace/acuses-20261224-canastas-riego.json`. Para reanudar tras un reinicio usar `bash TIKTOK_RADAR/whatsapp_bot/codespace.sh`. Solo entregas en local. Los pedidos entrantes siguen a cargo de AWS.
+
+**Sincronización del 24 de diciembre.** El motor coincide en ambas copias locales. Pasaron 272 pruebas de Python y 32 del bot en cada una. Despliegue en AWS pendiente por falta de respuesta SSH de la última dirección registrada.
+
+**TikTok Radar · producción local del 23 de diciembre.** [¿Agua cuesta arriba?](TIKTOK_RADAR/entregas/2026-12-23_EDU_KARLO_RIEGO_AZOTEA/NOTICIERO_FINAL_62S.mp4) y [portada](TIKTOK_RADAR/entregas/2026-12-23_EDU_KARLO_RIEGO_AZOTEA/PORTADA_TIKTOK_916.jpg) generados, revisados y entregados por WhatsApp. Karlo en un huerto de azotea, 72,92 s, 18 planos y 68 subtítulos. Control 100/100, auditor favorable y sin repeticiones frente a 35 vídeos. MP4 `2ec7e64e3d47…`. Pendiente de aceptación.
+
+**[¿Quién metió más canastas?](TIKTOK_RADAR/entregas/2026-12-23_EDU_KARLO_PARADOJA_CANASTAS/NOTICIERO_FINAL_62S.mp4) y [portada](TIKTOK_RADAR/entregas/2026-12-23_EDU_KARLO_PARADOJA_CANASTAS/PORTADA_TIKTOK_916.jpg) generados, revisados y entregados por WhatsApp.** Se recuperaron los primeros 50 s y se completó el montaje de 89,75 s. El auditor recomienda conservarlo. Control técnico 100/100, sin repeticiones frente a 36 vídeos. MP4 `7163650b1129…`, 20 planos, 12 fuentes de Blender y 81 subtítulos. Temporales retirados. Pendiente de aceptación.
+
+**WhatsApp · acuerdo permanente.** Enviar sin pedir otra confirmación solo el vídeo final completo y cada versión final corregida tras la revisión. Verificar los acuses. Los planos, fragmentos, pruebas y borradores se quedan en el proyecto salvo petición expresa. El avance por plano se registra internamente.
+
+**Cucharas de Karlo · cierre corregido, revisado y enviado.** La [versión de 74,625 s](TIKTOK_RADAR/referencias_tiktok/cocina_cierre/Karlo_cucharas_cierre.mp4) deja 1,98 s tras «pies». Karlo abre los brazos y guiña un ojo. Se conservan los primeros 18 planos y el [SH19 editable](TIKTOK_RADAR/referencias_tiktok/cocina_cierre/SH19_cierre.blend). Auditor favorable y control técnico 100/100. WhatsApp confirmó en el dispositivo el MP4 íntegro con hashtags y la portada como imagen. Copia en AWS en `entregas/2026-12-23_EDU_KARLO_COCINA_HIBRIDA_CIERRE/`. Original conservado. Pendiente de elección.
 
 **Karlo · arquitectura elegida.** Blender 4.5 LTS para la actuación, maquetas EGL, gráficos y montaje en React con Remotion. FFmpeg integra la mezcla de voz y los subtítulos. El modo `hybrid` se guarda en los nuevos episodios. Los anteriores conservan su motor.
 

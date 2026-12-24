@@ -843,6 +843,65 @@ test('el alta exige las credenciales configuradas y conserva al titular persisti
   assert.deepEqual([known.allowed, known.bindOwner], [true, false]);
 });
 
+test('la réplica solo permite entregas pendientes del titular al vincular la cuenta prevista', async t => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'radar-replica-'));
+  t.after(() => fs.rmSync(home, {recursive:true, force:true}));
+  fs.writeFileSync(path.join(home,'.whatsapp_owner.json'),
+    JSON.stringify({ownerWid:'111111@lid', botNumber:'222222'}));
+  const routes = new Map(), events = new Map(), workers = [];
+  let client;
+  class Client {
+    constructor() {client = this;}
+    on(name, callback) {events.set(name,callback);}
+  }
+  function spawn(command, args) {
+    const worker = new EventEmitter();
+    workers.push({command, args:[...args], worker});
+    return worker;
+  }
+  const route = (name, handler) => routes.set(name, handler);
+  const express = Object.assign(() => ({get:route,post:route,use(){},listen(){}}), {json(){}});
+  const overrides = {express, 'whatsapp-web.js':{Client, LocalAuth:class {}}, os:{...os, homedir:()=>home},
+    'qrcode-terminal':{}, child_process:{spawn},
+    './bot_helpers':{...require('../whatsapp_bot/bot_helpers'), resolveWorkspaceDir:()=>home}};
+  const source = require.resolve('../whatsapp_bot/bot.js');
+  const localRequire = require('node:module').createRequire(source);
+  require('node:vm').runInNewContext(fs.readFileSync(source,'utf8'),{
+    require: id => overrides[id] || localRequire(id), __dirname:path.dirname(source), Buffer,
+    process:{env:{WA_DELIVERY_ONLY:'1'},on(){}},
+    console:{log(){},warn(){},error(){}}, setInterval(){},
+  });
+  async function call(name, body = {}) {
+    let code = 200, data;
+    await routes.get(name)({body}, {status(n){code = n; return this;}, json(value){data = value;}});
+    return {code, data};
+  }
+  client.info = {wid:{_serialized:'333333@c.us',user:'333333'}};
+  await events.get('ready')();
+  assert.equal((await call('/status')).data.ready, false);
+  assert.equal((await call('/send-delivery')).code, 503);
+  assert.equal(workers.length,0);
+  client.info = {wid:{_serialized:'222222@c.us',user:'222222'}};
+  await events.get('ready')();
+  await events.get('ready')();
+  await events.get('message_create')({from:'111111@lid',body:'!generar',id:{_serialized:'pedido'}});
+  const status = (await call('/status')).data;
+  assert.equal(status.ready,true);
+  assert.equal(status.unreadRecovery,'disabled');
+  assert.equal(status.owner,undefined);
+  assert.equal(workers.length,1);
+  assert.deepEqual(workers[0].args,['tools/whatsapp_monitor.py','--solo-pendientes']);
+  assert.equal((await call('/send', {message:'hola'})).code,403);
+  const deliveryDir = path.join(home,'entregas','local');
+  fs.mkdirSync(deliveryDir, {recursive:true});
+  assert.equal((await call('/send-delivery',{deliveryDir})).code,403);
+  fs.writeFileSync(path.join(deliveryDir,'WHATSAPP_PENDIENTE'),'{}');
+  assert.equal((await call('/send-delivery',{deliveryDir,phone:'444444'})).code,403);
+  assert.equal((await call('/send-delivery',{deliveryDir,expectedOwner:'444444@lid'})).code,409);
+  assert.equal((await call('/send-delivery',{deliveryDir})).code,500); // Sin revisión
+  assert.equal((await call('/send-delivery',{deliveryDir:home})).code,403);
+});
+
 test('ready espera los pedidos en orden y los recupera tras una caída sin duplicar la llegada en directo', async t => {
   const {ProductionQueue} = require('../whatsapp_bot/production_queue');
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'radar-mensajes-'));

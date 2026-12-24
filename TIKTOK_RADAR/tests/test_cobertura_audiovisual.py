@@ -64,8 +64,7 @@ class CoberturaAudiovisual(unittest.TestCase):
                 cover = generate_ai_cover_background("G4", "Ensayo", root)
                 http.assert_not_called()
                 self.assertEqual(state["reported_shots"], {"SH02"})
-                send.assert_called_once()
-                self.assertIn("SH02", send.call_args.args[0])
+                send.assert_not_called()
                 red, green, blue, _ = cover.getpixel((540, 960))
                 self.assertGreater(red - max(green, blue), 200)
 

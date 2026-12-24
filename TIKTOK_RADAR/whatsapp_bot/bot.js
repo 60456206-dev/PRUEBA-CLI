@@ -3,7 +3,7 @@
  * TIKTOK RADAR · Bot Nativo y Permanente de WhatsApp Web para Servidor AWS
  * 1. Funciona 100% en tu servidor AWS, sin intermediarios ni servicios de terceros.
  * 2. Guarda la sesión en disco (.wwebjs_auth) para no volver a pedir QR tras reiniciar.
- * 3. Identidad: El número vinculado en AWS (+51902893413) es el AGENTE ANTIGRAVITY.
+ * 3. El modo de solo entregas usa la cuenta y el titular registrados en el equipo.
  * 4. El usuario le escribe desde su número personal y Antigravity le responde:
  *    - Enviar vídeos MP4 generados (!video).
  *    - Condición del proyecto y planos completados (!condicion / !proyecto).
@@ -52,6 +52,7 @@ const { loadEnvVarsFromFiles, transcribeAudioBase64 } = require('./audio_transcr
 const {ProductionQueue, controlTurn, stateDirectory} = require('./production_queue');
 
 const PORT = process.env.PORT || 5050;
+const deliveryOnly = process.env.WA_DELIVERY_ONLY === '1';
 const AUTH_DIR = path.join(os.homedir(), '.wwebjs_auth');
 const OWNER_FILE = path.join(os.homedir(), '.whatsapp_owner.json');
 const STATUS_FILE = path.join(os.homedir(), '.tiktok_radar_status.json');
@@ -78,6 +79,15 @@ function loadOwner() {
   ownerWid = readReceipt(OWNER_FILE)?.ownerWid || null;
 }
 loadOwner();
+// En una réplica, fijar ambas identidades antes de abrir el navegador.
+const deliveryAccount = deliveryOnly && readReceipt(OWNER_FILE);
+if (deliveryOnly) {
+  if (!/^\d+@(lid|c\.us)$/.test(deliveryAccount?.ownerWid) ||
+      !/^\d+$/.test(deliveryAccount?.botNumber)) {
+    throw new Error('Falta la cuenta del bot o el titular de las entregas en ~/.whatsapp_owner.json.');
+  }
+  fs.mkdirSync(AUTH_DIR, {recursive:true, mode:0o700});
+}
 
 function isProductionProcessRunning() {
   return controlTurn(stateDir, 'estado').then(answer => answer === 'activo');
@@ -557,7 +567,17 @@ async function safeReply(msg, text, targetChat) {
 // -----------------------------------------------------------------------------
 const chromePath = resolveChromePath();
 
-const client = new Client({
+// En un perfil nuevo Debug.VERSION puede aparecer antes que el resto de WhatsApp Web.
+class DeliveryClient extends Client {
+  async inject() {
+    await this.pupPage.waitForFunction(() => window.Debug?.VERSION &&
+      (document.querySelector('canvas') || document.querySelector('#pane-side') ||
+       window.require?.('WAWebSocketModel')?.Socket?.state), {timeout:60000, polling:500});
+    return super.inject();
+  }
+}
+const BotClient = deliveryOnly ? DeliveryClient : Client;
+const client = new BotClient({
   authStrategy: new LocalAuth({
     dataPath: AUTH_DIR,
   }),
@@ -585,7 +605,7 @@ const client = new Client({
 let recoveringUnread = null;
 let unreadRecovery = 'waiting';
 const pairing = watchPairing(client, {
-  directory: __dirname,
+  directory: deliveryOnly ? AUTH_DIR : __dirname,
   renderQR(code) {
     let text;
     qrcode.generate(code, {small:true}, ascii => { text = ascii; });
@@ -616,10 +636,21 @@ client.on('auth_failure', (msg) => {
 });
 
 client.on('ready', async () => {
-  isReady = true;
   botWid = client.info.wid._serialized;
   botLid = (client.info && client.info.lid && client.info.lid._serialized) || null;
   const botNumber = client.info.wid.user;
+  if (deliveryOnly) {
+    isReady = botWid === deliveryAccount.botNumber + '@c.us' && ownerWid === deliveryAccount.ownerWid;
+    unreadRecovery = isReady ? 'disabled' : 'wrong_account';
+    if (!isReady) {
+      console.error('[WA-BOT] La cuenta vinculada no coincide con el bot. Se bloquean los envíos.');
+      return;
+    }
+    console.log('[WA-BOT] Conectado para entregas. Pedidos entrantes desactivados.');
+    retryPendingDeliveries();
+    return;
+  }
+  isReady = true;
 
   console.log(`[WA-BOT] 🚀 ¡AGENTE ANTIGRAVITY EN WHATSAPP CONECTADO Y ACTIVO!`);
   console.log(`[WA-BOT] Identidad del Bot: +${botNumber}`);
@@ -983,6 +1014,7 @@ function processMessage(msg) {
 }
 
 client.on('message_create', async msg => {
+  if (deliveryOnly) return;
   try {
     // Durante la reconexión, la cola recuperada establece el orden de los pedidos.
     if (recoveringUnread && !['server_status', 'failure_report', 'project_condition'].includes(
@@ -1004,15 +1036,17 @@ app.use(express.json({ limit: '100mb' }));
 
 app.get('/status', (req, res) => {
   res.json({
+    deliveryOnly,
     ready: isReady,
     unreadRecovery,
-    owner: ownerWid,
-    bot: botWid,
+    owner: deliveryOnly ? undefined : ownerWid,
+    bot: deliveryOnly ? undefined : botWid,
     hasQR: pairing.hasQR(),
   });
 });
 
 app.post('/send', async (req, res) => {
+  if (deliveryOnly) return res.status(403).json({error:'Solo se permiten entregas finales.'});
   if (!isReady) {
     return res.status(503).json({ error: 'WhatsApp bot aún no está listo o autenticado.' });
   }
@@ -1064,8 +1098,17 @@ app.post('/send-delivery', async (req, res) => {
     return res.status(503).json({ error: 'WhatsApp bot aún no está listo o autenticado.' });
   }
 
-  loadOwner();
   const { deliveryDir, phone } = req.body || {};
+  if (deliveryOnly) {
+    if (phone || typeof deliveryDir !== 'string' ||
+        path.dirname(path.resolve(deliveryDir)) !== path.resolve(WORKSPACE_DIR, 'entregas') ||
+        !fs.existsSync(path.join(deliveryDir, 'WHATSAPP_PENDIENTE')) ||
+        fs.lstatSync(deliveryDir).isSymbolicLink()) {
+      return res.status(403).json({error:'Solo se admiten entregas locales pendientes para el titular.'});
+    }
+  } else {
+    loadOwner();
+  }
   const cleanedPhone = phone ? String(phone).replace(/[^\d]/g, '') : '';
   const targetWid = cleanedPhone ? `${cleanedPhone}@c.us` : ownerWid;
 
@@ -1092,6 +1135,17 @@ app.post('/send-delivery', async (req, res) => {
 // -----------------------------------------------------------------------------
 // Arranque del sistema
 // -----------------------------------------------------------------------------
+let pendingWorker = null;
+function retryPendingDeliveries() {
+  if (!deliveryOnly || !isReady || pendingWorker) return;
+  const worker = spawn('python3', ['tools/whatsapp_monitor.py', '--solo-pendientes'],
+    {cwd:WORKSPACE_DIR, stdio:['ignore', 'inherit', 'inherit']});
+  pendingWorker = worker;
+  worker.on('error', err => console.warn('[WA-BOT] Entregas pendientes:', err.message));
+  worker.on('close', () => { pendingWorker = null; });
+}
+if (deliveryOnly) setInterval(retryPendingDeliveries, 15 * 60 * 1000);
+
 process.on('uncaughtException', (err) => {
   console.error('[WA-BOT FATAL]', err);
 });
@@ -1115,5 +1169,6 @@ app.listen(PORT, '127.0.0.1', () => {
   console.log('[WA-BOT] ⏳ Inicializando cliente WhatsApp Web...');
   client.initialize().catch((err) => {
     console.error('[WA-BOT] Error al inicializar cliente:', err);
+    if (deliveryOnly) gracefulShutdown('fallo de inicio');
   });
 });

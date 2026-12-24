@@ -1,0 +1,61 @@
+{
+  "original": "49325c5b712a877bdee45e48318847095b6d5fbcd678aee8e0b82ac352f41f0d",
+  "propuesta": "ac54caff6aa85820fee7e16f380d1e6b3c64f57a512c891734b6b05ac962a6d2",
+  "fragmento": "12393a8d6f2a97355c145048658061c4f0c65605bda06c19df0d3b918fccaf5d",
+  "fotogramas_inalterados": 1686,
+  "sha256_annex_b_0_1685": "7cc53aa0140cf53682ced6ab470450fbcfba467e2a6b930b4636588fa216be77",
+  "correlacion_audio_primeros_71_s": 0.999827,
+  "sin_cambios_de_imagen_hasta": 70.25,
+  "ultimo_fonema": 72.643,
+  "duracion": 74.625,
+  "tiempo_para_elegir": 1.982,
+  "segundos_adicionales": 1.792,
+  "fotogramas_totales": 1791,
+  "fragmento_inicio": 65.625,
+  "fragmento_duracion": 9,
+  "estado": "Propuesta revisada y entregada por WhatsApp. Pendiente de elección del usuario.",
+  "plano": "SH19",
+  "fps": 24,
+  "base": "../cocina_hibrida/Karlo_cucharas.mp4",
+  "fuente": "SH19_cierre.blend",
+  "animacion": "Los pies se apoyan al final de la pregunta. Karlo se asoma, abre los brazos y guiña un ojo por debajo de las opciones.",
+  "audio": "Voz B. La ese final se atenúa y la respuesta queda abierta. Notas de madera y metal sobre el gesto y el guiño.",
+  "qc": 100,
+  "recomendacion": "conservar",
+  "otras_entregas": 34,
+  "portada_original": "f48a62e8f19ee1edc2f4e0429cc2cf48a3efd042ad31b5266924f098cb7bc897",
+  "fuentes_locales": "~/.local/state/tiktok-radar/despliegues/cierre-cucharas-ac54caff6aa8",
+  "archivos": {
+    "REVISION_LOCAL.json": "87efc655e54759098d96b655b33556734d728b653fba965ccae48940fa58d63e",
+    "Karlo_cucharas_cierre.mp4": "ac54caff6aa85820fee7e16f380d1e6b3c64f57a512c891734b6b05ac962a6d2",
+    "REVISION_VISUAL.json": "0042337fa92c96c73c969dc8a95665c043158aeae29e226e0d553854930a1a16",
+    "SH19_cierre.blend": "ac7ce45b1924d7118c324261513f76788f6e40687986b874ae2f0e2051c45d96",
+    "SUBTITULOS_KINETIC.ass": "21e23bf25a31ea1f6a148fcc1b80c324fbfab0be1a9d0796dd1f83f5c3a40c05",
+    "QC_AUDIT_REPORT.json": "42477477e1b145f959239c833ed8d9fd45a4b995e2eb89aa9b0fff0816511b19",
+    "huella_visual.json": "36d426004f657fcc734950ad980e1b646cef9685af6328b1362eabc0d3034adc",
+    "WORD_BOUNDARIES.json": "fd83a20676bafdd69c471cfdd892c67f76aa6c0ec399816ba92885fa67f9cc16"
+  },
+  "whatsapp": {
+    "master": "ac54caff6aa85820fee7e16f380d1e6b3c64f57a512c891734b6b05ac962a6d2",
+    "portada": "f48a62e8f19ee1edc2f4e0429cc2cf48a3efd042ad31b5266924f098cb7bc897",
+    "comprobado_utc": "2026-12-23T02:38:27.614Z",
+    "acuse": [
+      {
+        "tipo": "image",
+        "ack": 2,
+        "verificado": true,
+        "marca": 1797993452,
+        "referencia": true
+      },
+      {
+        "tipo": "document",
+        "ack": 2,
+        "verificado": true,
+        "marca": 1797993454,
+        "referencia": true,
+        "etiquetas": true,
+        "bytes": true
+      }
+    ]
+  }
+}

@@ -111,7 +111,7 @@ class TestWhatsAppMonitor(unittest.TestCase):
 
         self.assertEqual(whatsapp_monitor.parse_webhook_payload(""), ("", ""))
 
-    def test_scan_delivery_state_resets_on_new_folder_and_respects_notify_false(self):
+    def test_scan_keeps_shot_progress_local_even_with_legacy_notice_flag(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             d1 = root / "2026-11-13_0800_G1"
@@ -141,12 +141,12 @@ class TestWhatsAppMonitor(unittest.TestCase):
                 m_send.assert_not_called()
                 m_deliv.assert_not_called()
 
-                # Switching to d2 resets reported_shots and notifies for new SH01
+                # Una carpeta antigua puede conservar WHATSAPP_AVISOS.
                 whatsapp_monitor.scan_delivery_state(d2, state, notify=True)
                 self.assertEqual(state["active_dir"], d2.name)
                 self.assertEqual(state["reported_shots"], {"SH01"})
-                m_send.assert_called_once()
-                self.assertIn("1/13 planos", m_send.call_args[0][0])
+                m_send.assert_not_called()
+                m_deliv.assert_not_called()
 
     def test_get_planned_shots_count_supports_shots_and_storyboard(self):
         with tempfile.TemporaryDirectory() as tmp:

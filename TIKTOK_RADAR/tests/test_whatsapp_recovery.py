@@ -14,6 +14,39 @@ import whatsapp_monitor as monitor
 
 
 class TestWhatsAppRecovery(unittest.TestCase):
+    def test_replica_retries_only_unconfirmed_packages_without_text(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            first, second, other = (root / name for name in ("a", "b", "c"))
+            for folder in (first, second, other):
+                folder.mkdir()
+            for folder in (first, second):
+                (folder / "WHATSAPP_PENDIENTE").write_text("{}")
+            attempts = []
+
+            def reply(request, **kwargs):
+                self.assertEqual(request.full_url, "http://127.0.0.1:5050/send-delivery")
+                directory = json.loads(request.data)["deliveryDir"]
+                attempts.append(directory)
+                data = {"success": True, "deliveryDir": directory,
+                        "sha256_master": "mp4", "sha256_portada": "jpg", "messageId": "video",
+                        "ack": 1, "portada_messageId": "imagen", "portada_ack": 0 if len(attempts) == 1 else 1}
+                from io import StringIO
+                return StringIO(json.dumps(data))
+
+            with mock.patch.object(monitor, "ENTREGAS_DIR", root), \
+                 mock.patch.object(monitor, "_reviewed_package_hashes", return_value=("mp4", "jpg")), \
+                 mock.patch.object(monitor.urllib.request, "urlopen", side_effect=reply), \
+                 mock.patch.object(monitor, "send_whatsapp") as text:
+                self.assertFalse(monitor.send_pending_deliveries())
+                self.assertTrue((first / "WHATSAPP_PENDIENTE").exists())
+                self.assertFalse((second / "WHATSAPP_PENDIENTE").exists())
+                (second / "WHATSAPP_PENDIENTE").write_text("{}")
+                self.assertTrue(monitor.send_pending_deliveries())
+                self.assertEqual(attempts, [str(first), str(second), str(first)])
+                self.assertFalse(list(root.glob("*/WHATSAPP_PENDIENTE")))
+                text.assert_not_called()
+
     def test_failed_attachment_never_reports_success_from_text(self):
         with tempfile.TemporaryDirectory() as tmp:
             media = Path(tmp) / "cover.jpg"

@@ -11,3 +11,11 @@ TIKTOK_RADAR/historial_visual/.lock
 TIKTOK_RADAR/historial_temas_educativos.lock
 TIKTOK_RADAR/historial_visual/masters/
 TIKTOK_RADAR/entregas/*/WHATSAPP_PORTADA_RECIBO.json
+TIKTOK_RADAR/entregas/*/.whatsapp.lock
+TIKTOK_RADAR/entregas/*/WHATSAPP_RECIBO.json
+TIKTOK_RADAR/entregas/*/WHATSAPP_PENDIENTE
+**/.wwebjs_auth/
+**/.wwebjs_cache/
+**/.whatsapp_owner.json
+**/qr_ascii.txt*
+**/qr_raw.txt*

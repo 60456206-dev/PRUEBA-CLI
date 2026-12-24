@@ -1,0 +1,206 @@
+{
+  "file": "NOTICIERO_FINAL_62S.mp4",
+  "video_path": "NOTICIERO_FINAL_62S.mp4",
+  "output_dir": ".",
+  "verdict": "PASS",
+  "score": 100,
+  "stream_info": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24.0,
+    "fps_str": "24/1",
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "audio_sample_rate": 48000,
+    "audio_channels": 2,
+    "duration": 74.62,
+    "video_start": 0.0,
+    "video_duration": 74.625,
+    "audio_start": 0.0,
+    "audio_duration": 74.625,
+    "size_mb": 17.38,
+    "bitrate_kbps": 1953.4
+  },
+  "audio_qc": {
+    "measurement_ok": true,
+    "integrated_lufs": -14.8,
+    "target_lufs_range": [
+      -15.5,
+      -13.5
+    ],
+    "lufs_pass": true,
+    "loudness_range_lra": 3.8,
+    "true_peak_dbfs": -1.5,
+    "true_peak_pass": true,
+    "silence_events": [
+      {
+        "start": 20.5,
+        "end": 21.43,
+        "duration": 0.93
+      }
+    ],
+    "silence_count": 1
+  },
+  "visual_qc": {
+    "scan_failed": false,
+    "solid_scene_events": [],
+    "solid_check_error": false,
+    "freeze_events": [],
+    "freeze_count": 0,
+    "black_events": [],
+    "black_count": 0,
+    "clean_playback": true
+  },
+  "safezone_qc": {
+    "ass_present": true,
+    "capcut_margin_v": 560,
+    "capcut_y_est": 1360,
+    "capcut_safezone_ok": true,
+    "hook_margin_v": null,
+    "hook_safezone_ok": null,
+    "subtitle_events_count": 70,
+    "cover_present": true,
+    "render_engine": "blender_remotion_karlo",
+    "editorial_issues": [],
+    "missing_flow_shots": []
+  },
+  "warnings": [],
+  "errors": [],
+  "artifacts": {
+    "contact_sheet": "CONTACT_SHEET_QC.jpg",
+    "html_report": "REPORTE_INSPECCION.html",
+    "json_report": "QC_AUDIT_REPORT.json"
+  },
+  "voice_coverage": {
+    "raw_seconds": 72.82475,
+    "tempo": 1.0,
+    "last_voice_seconds": 72.643,
+    "padding_seconds": 1.80025,
+    "word_count": 165,
+    "duration_seconds": 74.625
+  },
+  "narration_cues": [
+    {
+      "shot": "SH01",
+      "text": "Ciao, amici! Soy Karlo. ¡Mira esto! Tengo dos cucharas,",
+      "start": 0.085,
+      "end": 5.29
+    },
+    {
+      "shot": "SH02",
+      "text": "una de madera y otra de metal.",
+      "start": 5.7,
+      "end": 7.62
+    },
+    {
+      "shot": "SH03",
+      "text": "Las dos pasaron la noche en la mesa de mi cocina.",
+      "start": 8.32,
+      "end": 11.08
+    },
+    {
+      "shot": "SH04",
+      "text": "Si las tocas, ¿cuál se siente más fría?",
+      "start": 12.12,
+      "end": 15.015
+    },
+    {
+      "shot": "SH05",
+      "text": "Me seco las manos en el delantal.",
+      "start": 16.149,
+      "end": 17.96
+    },
+    {
+      "shot": "SH06",
+      "text": "Pongo un dedo en cada cuchara.",
+      "start": 18.62,
+      "end": 20.5
+    },
+    {
+      "shot": "SH07",
+      "text": "¡Mamma mia! La de metal se siente mucho más fría.",
+      "start": 21.52,
+      "end": 24.95
+    },
+    {
+      "shot": "SH08",
+      "text": "Pero, attenzione, mira los dos termómetros.",
+      "start": 25.73,
+      "end": 29.49
+    },
+    {
+      "shot": "SH09",
+      "text": "Justo antes de la prueba, la cuchara de madera estaba a veinte grados.",
+      "start": 30.12,
+      "end": 34.28
+    },
+    {
+      "shot": "SH10",
+      "text": "Y la de metal… ¡también a veinte grados!",
+      "start": 34.91,
+      "end": 38.17
+    },
+    {
+      "shot": "SH11",
+      "text": "¿Cómo puede ser? Ecco, aquí está la pista.",
+      "start": 38.81,
+      "end": 42.44
+    },
+    {
+      "shot": "SH12",
+      "text": "Mis manos están más calientes que las cucharas.",
+      "start": 42.98,
+      "end": 46.93
+    },
+    {
+      "shot": "SH13",
+      "text": "Cuando las toco, el calor pasa de mis dedos a las cucharas.",
+      "start": 47.47,
+      "end": 51.73
+    },
+    {
+      "shot": "SH14",
+      "text": "La madera deja pasar el calor muy despacio.",
+      "start": 52.32,
+      "end": 55.11
+    },
+    {
+      "shot": "SH15",
+      "text": "El metal se lo lleva mucho más rápido.",
+      "start": 55.52,
+      "end": 57.95
+    },
+    {
+      "shot": "SH16",
+      "text": "Por eso mi dedo se enfría más rápido cuando toca el metal.",
+      "start": 58.49,
+      "end": 62.74
+    },
+    {
+      "shot": "SH17",
+      "text": "Imagina que caminas descalzo.",
+      "start": 63.47,
+      "end": 65.32
+    },
+    {
+      "shot": "SH18",
+      "text": "El piso de baldosas y la alfombra están a la misma temperatura.",
+      "start": 65.62,
+      "end": 69.7
+    },
+    {
+      "shot": "SH19",
+      "text": "¿Dónde se te enfrían más rápido los pies?",
+      "start": 70.27,
+      "end": 72.643
+    }
+  ],
+  "visual_originality": {
+    "previous_masters": 34,
+    "comparacion_interna": true,
+    "shots": 19,
+    "sample_fps": 3,
+    "sha256": "ac54caff6aa85820fee7e16f380d1e6b3c64f57a512c891734b6b05ac962a6d2",
+    "master_de_origen": "49325c5b712a877bdee45e48318847095b6d5fbcd678aee8e0b82ac352f41f0d"
+  }
+}
