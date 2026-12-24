@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 TIKTOK_RADAR/audio_assets/*
 !TIKTOK_RADAR/audio_assets/Karlo_presentacion_Puck_IT_B.wav
+**/node_modules
 **/node_modules/
 **/_build_nle/
 .remotion/
@@ -19,3 +20,12 @@ TIKTOK_RADAR/entregas/*/WHATSAPP_PENDIENTE
 **/.whatsapp_owner.json
 **/qr_ascii.txt*
 **/qr_raw.txt*
+CORTOMETRAJE_CINEMATICO/audio_assets/*
+CORTOMETRAJE_CINEMATICO/entregas/*/.cache_corto/
+CORTOMETRAJE_CINEMATICO/entregas/*/*.wav
+CORTOMETRAJE_CINEMATICO/entregas/*/WHATSAPP_PORTADA_RECIBO.json
+CORTOMETRAJE_CINEMATICO/entregas/*/WHATSAPP_RECIBO.json
+CORTOMETRAJE_CINEMATICO/entregas/*/WHATSAPP_PENDIENTE
+CORTOMETRAJE_CINEMATICO/entregas/*/.whatsapp.lock
+CORTOMETRAJE_CINEMATICO/motion_engine/.remotion_bundle/
+

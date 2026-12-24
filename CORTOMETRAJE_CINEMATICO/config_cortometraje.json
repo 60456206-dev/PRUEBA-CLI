@@ -1,0 +1,67 @@
+{
+  "_descripcion": "Configuración Maestra del Motor Independiente de Cortometrajes Musicales Sin Voz (9:16 · 60-120s)",
+  "proyecto": {
+    "nombre": "CORTOMETRAJE_CINEMATICO",
+    "formato": "9:16",
+    "resolucion": [1080, 1920],
+    "fps": 24,
+    "duracion_seg": {
+      "min": 60.5,
+      "optimo_min": 65.0,
+      "optimo_max": 105.0,
+      "max": 120.0
+    }
+  },
+  "reglas_narrativas_y_sonoras": {
+    "voz_personajes": false,
+    "subtitulos_en_video": false,
+    "tarjetas_educativas": false,
+    "musica_continua_principio_a_fin": true,
+    "foley_contextual_sin_voz": true,
+    "capas_foley": [
+      "room_tone_ambiente",
+      "caminatas_superficie_emocion",
+      "respiraciones_contextuales",
+      "micro_gestos_ojos_primer_plano",
+      "objetos_y_sonido_metaforico"
+    ],
+    "masterizacion": {
+      "lufs_objetivo": -14.8,
+      "true_peak_dbtp": -1.5,
+      "sample_rate": 48000
+    }
+  },
+  "estilos_visuales": {
+    "auto": "Selección automática del motor visual óptimo según la emoción de la música y la metáfora del cortometraje.",
+    "flow_hyperreal": {
+      "motor": "google_flow_veo_plus_remotion",
+      "descripcion": "Cine hiperrealista (estilo DUST / ALTER / Interstellar / Lights Out) con Hoja Ancla de personaje/mundo y etalonaje cinematográfico en Remotion.",
+      "color_grade_default": "interstellar_cold",
+      "estilo_prompt_base": "Vertical 9:16 anamorphic cinema, ultra-photorealistic live-action 35mm ARRI Alexa cinematography, natural skin texture and expressive eyes, dramatic volumetric lighting and atmospheric dust motes, silent physical acting, mouth closed, ZERO speaking, ZERO lip-sync, no text, no subtitles, no HUD, no watermarks"
+    },
+    "tactile_fable": {
+      "motor": "google_flow_veo_plus_remotion",
+      "descripcion": "Fábula existencial táctil estilo stop-motion artesanal oscuro (espíritu The Maker / Alma) con madera, tela, relojería y luz cálida volumétrica.",
+      "color_grade_default": "maker_amber_fable",
+      "estilo_prompt_base": "Vertical 9:16 handcrafted dark stop-motion cinema in the spirit of philosophical festival short films, rich tactile felt, weathered wood, brass clockwork and floating dust in warm chiaroscuro shafts of light, expressive silent eyes, mouth closed, no dialogue, no text, no watermarks"
+    },
+    "stylized_3d": {
+      "motor": "blender_45_plus_remotion_three",
+      "descripcion": "Animación 3D estilizada con Blender 4.5 LTS + React/Remotion Three.js, caminata física, respiración, miradas y soporte multi-personaje (ideal para romance tipo Corazón de melón o alegoría social tipo El empleo).",
+      "color_grade_default": "melon_warm_romance"
+    },
+    "hybrid_surreal": {
+      "motor": "blender_or_flow_plus_remotion_fx",
+      "descripcion": "Cine surrealista (espíritu Meshes of the Afternoon / La Jetée): planos 3D/hiperrealistas con distorsión temporal, partículas contra la gravedad y color selectivo en Remotion.",
+      "color_grade_default": "dust_dystopian_slate"
+    }
+  },
+  "google_flow": {
+    "rotacion_secuencial": true,
+    "cooldown_cuota_horas": 12,
+    "perfil_principal": "~/flow-profile",
+    "carpeta_perfiles": "~/flow-profiles",
+    "perfiles_extra": [],
+    "silenciar_audio_crudo_flow": true
+  }
+}

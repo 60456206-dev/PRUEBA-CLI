@@ -96,6 +96,22 @@ function seriesReviewApproved(meta, review, deliveryDir) {
       (!('reaccion_posterior' in row) || row.reaccion_posterior === true));
 }
 
+function shortfilmReviewApproved(meta, qc, report) {
+  return qc.voice_present === false &&
+    qc.subtitles_burned === false &&
+    qc.continuous_music === true &&
+    report.modalidad === 'cortometraje_musical' &&
+    report.recomendacion === 'conservar' &&
+    report.portada_legible === true &&
+    report.escenario_reconocible === true &&
+    report.voz_ausente === true &&
+    Array.isArray(report.repeticiones) && report.repeticiones.length === 0 &&
+    Array.isArray(meta.beats) && meta.beats.length > 0 &&
+    Array.isArray(report.planos) && report.planos.length === meta.beats.length &&
+    report.planos.every((row, i) => row.visible === true && row.id === meta.beats[i].shot_id &&
+      row.lugar_visible === true && typeof row.detalle_lugar === 'string' && row.detalle_lugar.trim());
+}
+
 function readApprovedDelivery(deliveryDir) {
   try {
     const qc = JSON.parse(fs.readFileSync(path.join(deliveryDir, 'QC_AUDIT_REPORT.json'), 'utf8'));
@@ -104,20 +120,26 @@ function readApprovedDelivery(deliveryDir) {
     const meta = fs.existsSync(metadata) ? JSON.parse(fs.readFileSync(metadata, 'utf8')) : {};
     const visualPath = path.join(deliveryDir, 'REVISION_VISUAL.json');
     const report = JSON.parse(fs.readFileSync(visualPath, 'utf8'));
-    if (!meta.serie && (report.modalidad !== 'noticia' || !report.firma_editorial)) return null;
-    if (meta.serie && (report.modalidad ?? 'serie') !== 'serie') return null;
-    const timeline = (!meta.serie && meta.beat_timeline) || meta.beats;
-    if (!seriesReviewApproved({...meta, beats: timeline}, report, deliveryDir)) return null;
+    const isShortfilm = meta.project === 'CORTOMETRAJE_CINEMATICO';
+    if (isShortfilm) {
+      if (!shortfilmReviewApproved(meta, qc, report)) return null;
+    } else {
+      if (!meta.serie && (report.modalidad !== 'noticia' || !report.firma_editorial)) return null;
+      if (meta.serie && (report.modalidad ?? 'serie') !== 'serie') return null;
+      const timeline = (!meta.serie && meta.beat_timeline) || meta.beats;
+      if (!seriesReviewApproved({...meta, beats: timeline}, report, deliveryDir)) return null;
+    }
     // Conservar los mismos bytes hasta el envío, aunque otro proceso sustituya el archivo.
     const cover = fs.readFileSync(path.join(deliveryDir, 'PORTADA_TIKTOK_916.jpg'));
     const coverHash = createHash('sha256').update(cover).digest('hex');
     if (!cover.length || coverHash !== report.sha256_portada) return null;
-    const master = fs.readFileSync(path.join(deliveryDir, 'NOTICIERO_FINAL_62S.mp4'));
+    const masterFilename = isShortfilm ? 'CORTOMETRAJE_FINAL.mp4' : 'NOTICIERO_FINAL_62S.mp4';
+    const master = fs.readFileSync(path.join(deliveryDir, masterFilename));
     const masterHash = createHash('sha256').update(master).digest('hex');
     if (!master.length || masterHash !== report.sha256_master) return null;
     if ((qc.sha256_master ?? qc.visual_originality?.sha256) !== masterHash ||
         (qc.sha256_portada != null && qc.sha256_portada !== coverHash)) return null;
-    return {meta, qc, master, cover, masterHash, coverHash};
+    return {meta, qc, master, cover, masterHash, coverHash, masterFilename};
   } catch {
     return null;
   }

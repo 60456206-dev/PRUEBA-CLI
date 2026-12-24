@@ -224,7 +224,7 @@ async function deliverPackage(targetWid, deliveryDir, reuseSent) {
   if (!approved) {
     throw new Error('Entrega bloqueada. Comprueba el QC, la revisión visual y las huellas del MP4 y la portada.');
   }
-  const {master, cover, masterHash, coverHash, meta, qc} = approved;
+  const {master, cover, masterHash, coverHash, meta, qc, masterFilename} = approved;
   const newsTitle = meta.title || meta.noticia?.titulo || path.basename(deliveryDir);
   let tiktokCaption = meta.tiktok_caption || '';
   const hashtags = meta.hashtags_str || '#tiktoknoticias #parati #fyp #ultimahora #noticiashoy';
@@ -325,7 +325,7 @@ async function deliverPackage(targetWid, deliveryDir, reuseSent) {
     `━━━━━━━━━━━━━━━━━━━━\n\n` +
     `_Generado de forma autónoma por TikTok Radar._\n${reference}`;
 
-  const videoMedia = new MessageMedia('video/mp4', master.toString('base64'), 'NOTICIERO_FINAL_62S.mp4');
+  const videoMedia = new MessageMedia('video/mp4', master.toString('base64'), masterFilename || 'NOTICIERO_FINAL_62S.mp4');
   // Enviar siempre el MP4 como documento para evitar la recompresión de WhatsApp y preservar calidad nativa 1080x1920
   const sendAsDoc = true;
   const since = Math.floor(Date.now() / 1000) - 2;
@@ -1100,8 +1100,12 @@ app.post('/send-delivery', async (req, res) => {
 
   const { deliveryDir, phone } = req.body || {};
   if (deliveryOnly) {
+    const allowedDeliveryRoots = [
+      path.resolve(WORKSPACE_DIR, 'entregas'),
+      path.resolve(WORKSPACE_DIR, '..', 'CORTOMETRAJE_CINEMATICO', 'entregas'),
+    ];
     if (phone || typeof deliveryDir !== 'string' ||
-        path.dirname(path.resolve(deliveryDir)) !== path.resolve(WORKSPACE_DIR, 'entregas') ||
+        !allowedDeliveryRoots.includes(path.dirname(path.resolve(deliveryDir))) ||
         !fs.existsSync(path.join(deliveryDir, 'WHATSAPP_PENDIENTE')) ||
         fs.lstatSync(deliveryDir).isSymbolicLink()) {
       return res.status(403).json({error:'Solo se admiten entregas locales pendientes para el titular.'});

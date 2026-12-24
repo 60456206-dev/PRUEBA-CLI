@@ -1042,3 +1042,65 @@ test('recupera sólo el chat directo del titular cuando falla la ficha de WhatsA
   await assert.rejects(getOwnerChat(client, owner, Chat), /titular registrado/);
   await assert.rejects(getOwnerChat(client, '12345@g.us', Chat), /chat directo/);
 });
+
+test('readApprovedDelivery certifica cortometrajes mudos CORTOMETRAJE_FINAL.mp4 y bloquea voz o repeticiones', t => {
+  const {readApprovedDelivery} = require('../whatsapp_bot/bot_helpers');
+  const {createHash} = require('node:crypto');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'corto-delivery-'));
+  t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+
+  const mp4Bytes = Buffer.from('mp4-cortometraje-mudo-verificado');
+  const jpgBytes = Buffer.from('jpg-portada-cortometraje-916');
+  const shaMaster = createHash('sha256').update(mp4Bytes).digest('hex');
+  const shaCover = createHash('sha256').update(jpgBytes).digest('hex');
+
+  fs.writeFileSync(path.join(dir, 'CORTOMETRAJE_FINAL.mp4'), mp4Bytes);
+  fs.writeFileSync(path.join(dir, 'PORTADA_TIKTOK_916.jpg'), jpgBytes);
+
+  const meta = {
+    project: 'CORTOMETRAJE_CINEMATICO',
+    title: 'La Sombra de las Horas',
+    beats: [{shot_id: 'SH01', start_sec: 0, duration_sec: 5}, {shot_id: 'SH02', start_sec: 5, duration_sec: 5}],
+  };
+  const qc = {
+    verdict: 'PASS',
+    score: 100,
+    critical_failures: 0,
+    errors: [],
+    voice_present: false,
+    subtitles_burned: false,
+    continuous_music: true,
+    sha256_master: shaMaster,
+    sha256_portada: shaCover,
+  };
+  const review = {
+    modalidad: 'cortometraje_musical',
+    recomendacion: 'conservar',
+    portada_legible: true,
+    escenario_reconocible: true,
+    voz_ausente: true,
+    sha256_master: shaMaster,
+    sha256_portada: shaCover,
+    repeticiones: [],
+    planos: [
+      {id: 'SH01', visible: true, lugar_visible: true, detalle_lugar: 'Pasarela exterior de basalto'},
+      {id: 'SH02', visible: true, lugar_visible: true, detalle_lugar: 'Cámara del teseracto luminoso'},
+    ],
+  };
+
+  fs.writeFileSync(path.join(dir, 'metadata.json'), JSON.stringify(meta));
+  fs.writeFileSync(path.join(dir, 'QC_AUDIT_REPORT.json'), JSON.stringify(qc));
+  fs.writeFileSync(path.join(dir, 'REVISION_VISUAL.json'), JSON.stringify(review));
+
+  const approved = readApprovedDelivery(dir);
+  assert.ok(approved);
+  assert.equal(approved.masterFilename, 'CORTOMETRAJE_FINAL.mp4');
+  assert.equal(approved.masterHash, shaMaster);
+
+  fs.writeFileSync(path.join(dir, 'QC_AUDIT_REPORT.json'), JSON.stringify({...qc, voice_present: true}));
+  assert.equal(readApprovedDelivery(dir), null);
+
+  fs.writeFileSync(path.join(dir, 'QC_AUDIT_REPORT.json'), JSON.stringify(qc));
+  fs.writeFileSync(path.join(dir, 'REVISION_VISUAL.json'), JSON.stringify({...review, repeticiones: ['SH01 y SH02']}));
+  assert.equal(readApprovedDelivery(dir), null);
+});
