@@ -1,0 +1,30 @@
+{
+  "prediccion": [
+    "¡Este girasol tiene sed!",
+    "Pero el agua está allá abajo.",
+    "Solo tengo una manguera enrollada en un tubo.",
+    "Si lo hago girar, ¿el agua sube o se queda en el balde?"
+  ],
+  "experimento": [
+    "Fíjate en la punta roja. Entra en el agua,",
+    "atrapa un poquito y vuelve a salir.",
+    "Ahora sigo dando vueltas. ¡Ojo con la gota azul!"
+  ],
+  "resultado": [
+    "¡Ecco! ¡Está subiendo por la espiral!",
+    "Y ahí va el primer chorrito para mi girasol."
+  ],
+  "explicacion": [
+    "Este invento se llama tornillo de Arquímedes.",
+    "Mira una sola curva de la manguera.",
+    "Tiene dos lados altos y un fondo, como una hamaca.",
+    "El agua cae al fondo de esa curva.",
+    "Cuando giro el tubo, el punto más bajo de la curva avanza cuesta arriba.",
+    "El agua viaja con él, de vuelta en vuelta.",
+    "¿Y quién pone la energía para levantarla? ¡Mi brazo!"
+  ],
+  "reto": [
+    "Ahora voy a levantar mucho más este extremo.",
+    "¿Qué dices? ¿Seguirá subiendo el agua o se devolverá al balde?"
+  ]
+}

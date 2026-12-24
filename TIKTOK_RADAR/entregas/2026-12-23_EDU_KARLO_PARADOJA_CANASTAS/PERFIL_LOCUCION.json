@@ -1,0 +1,49 @@
+{
+  "body": {
+    "provider": "gemini",
+    "voice": "Puck"
+  },
+  "direction": {
+    "target_wpm": 150,
+    "source_wpm": 132.0,
+    "source_seconds": 84.553708,
+    "body_tempo": 1.0,
+    "reflections": [
+      {
+        "word_index": 31,
+        "status": "extended",
+        "start": 15.4,
+        "end": 16.5,
+        "added_seconds": 0.21,
+        "quiet_seconds": 0.93
+      },
+      {
+        "word_index": 64,
+        "status": "extended",
+        "start": 31.45,
+        "end": 32.55,
+        "added_seconds": 0.44,
+        "quiet_seconds": 0.94
+      }
+    ],
+    "greeting_gain": 0.92,
+    "take_wpm": 129.5,
+    "delivered_wpm": 129.0
+  },
+  "sha256": "b8e9318a1cb5a625d22aa6ff8746fa9460c61e2400b7d393b83d51cf2e74efb9",
+  "acento": "Español latinoamericano con acento italiano · Karlo B",
+  "narration_gain": 0.57192,
+  "greeting": {
+    "provider": "gemini",
+    "voice": "Puck",
+    "sha256": "7238c5b3e824a8eb41292543fd2841a26164cc1f4de032dfdc8bf5a722b8b8db"
+  },
+  "coverage": {
+    "raw_seconds": 88.04370833333333,
+    "tempo": 1.0,
+    "last_voice_seconds": 87.93,
+    "padding_seconds": 1.70629,
+    "word_count": 190,
+    "duration_seconds": 89.75
+  }
+}

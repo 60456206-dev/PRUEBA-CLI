@@ -1,0 +1,198 @@
+{
+  "planos": [
+    {
+      "id": "SH01",
+      "visible": true,
+      "observacion": "Presentación clara del girasol, Karlo y el balde en el entorno.",
+      "lugar_visible": true,
+      "detalle_lugar": "Azotea con jardineras y barandilla.",
+      "demostracion_clara": true,
+      "evidencia_observada": "El girasol se inclina ante la falta de agua.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH02",
+      "visible": true,
+      "observacion": "Desnivel evidenciado por la caída de la gota.",
+      "lugar_visible": true,
+      "detalle_lugar": "Diferencia de altura entre maceta y balde.",
+      "demostracion_clara": true,
+      "evidencia_observada": "Caída vertical de agua hacia el balde.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH03",
+      "visible": true,
+      "observacion": "Manguera en espiral montada sobre caballete.",
+      "lugar_visible": true,
+      "detalle_lugar": "Caballete de madera sobre azotea.",
+      "demostracion_clara": true,
+      "evidencia_observada": "El tubo pivota claramente.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH04",
+      "visible": true,
+      "observacion": "Manivela en posición inicial.",
+      "lugar_visible": true,
+      "detalle_lugar": "Eje central sobre el caballete.",
+      "demostracion_clara": true,
+      "evidencia_observada": "El mango se posiciona para bombear.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH05",
+      "visible": true,
+      "observacion": "La punta roja entra en contacto con el agua.",
+      "lugar_visible": true,
+      "detalle_lugar": "Borde del balde.",
+      "demostracion_clara": true,
+      "evidencia_observada": "Intersección clara del orificio con el agua.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH06",
+      "visible": true,
+      "observacion": "La gota se separa del balde.",
+      "lugar_visible": true,
+      "detalle_lugar": "Interior de la manguera.",
+      "demostracion_clara": true,
+      "evidencia_observada": "La gota azul avanza hacia la curva.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH07",
+      "visible": true,
+      "observacion": "Trayectoria circular completa.",
+      "lugar_visible": true,
+      "detalle_lugar": "Manivela y tambor.",
+      "demostracion_clara": true,
+      "evidencia_observada": "La gota entra desde abajo tras el giro.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH08",
+      "visible": true,
+      "observacion": "Ascenso del agua por la espiral.",
+      "lugar_visible": true,
+      "detalle_lugar": "Estructura helicoidal sobre el balde.",
+      "demostracion_clara": true,
+      "evidencia_observada": "La traza de agua sube por la espiral.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH09",
+      "visible": true,
+      "observacion": "El agua riega el girasol.",
+      "lugar_visible": true,
+      "detalle_lugar": "Tierra junto al tallo.",
+      "demostracion_clara": true,
+      "evidencia_observada": "El girasol recupera su postura.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH10",
+      "visible": true,
+      "observacion": "Maqueta del tornillo en la peana.",
+      "lugar_visible": true,
+      "detalle_lugar": "Peana redonda junto a Karlo.",
+      "demostracion_clara": true,
+      "evidencia_observada": "La miniatura se despliega.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH11",
+      "visible": true,
+      "observacion": "Aislamiento de la curva.",
+      "lugar_visible": true,
+      "detalle_lugar": "Soporte de inspección.",
+      "demostracion_clara": true,
+      "evidencia_observada": "Horquilla dorada sobre el bucle.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH12",
+      "visible": true,
+      "observacion": "Analogía con la hamaca.",
+      "lugar_visible": true,
+      "detalle_lugar": "Tutores de tomates.",
+      "demostracion_clara": true,
+      "evidencia_observada": "Nudos de hamaca sobre la tela.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH13",
+      "visible": true,
+      "observacion": "El agua en el fondo de la U.",
+      "lugar_visible": true,
+      "detalle_lugar": "Corte de plástico sobre panel.",
+      "demostracion_clara": true,
+      "evidencia_observada": "La gota se deposita en el centro.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH14",
+      "visible": true,
+      "observacion": "Flecha y trayectoria.",
+      "lugar_visible": true,
+      "detalle_lugar": "Tablilla de niveles.",
+      "demostracion_clara": true,
+      "evidencia_observada": "Desplazamiento del valle sobre los peldaños.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH15",
+      "visible": true,
+      "observacion": "Bolsillos de agua en serie.",
+      "lugar_visible": true,
+      "detalle_lugar": "Estructura de la espiral en giro.",
+      "demostracion_clara": true,
+      "evidencia_observada": "Movimiento conjunto de las porciones.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH16",
+      "visible": true,
+      "observacion": "Esfuerzo del brazo de Karlo.",
+      "lugar_visible": true,
+      "detalle_lugar": "Manivela de la bomba.",
+      "demostracion_clara": true,
+      "evidencia_observada": "Tensión en el antebrazo al girar.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH17",
+      "visible": true,
+      "observacion": "Variación de la inclinación.",
+      "lugar_visible": true,
+      "detalle_lugar": "Tarima y balde.",
+      "demostracion_clara": true,
+      "evidencia_observada": "Elevación extrema del extremo.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH18",
+      "visible": true,
+      "observacion": "Inclinómetro y duda.",
+      "lugar_visible": true,
+      "detalle_lugar": "Borde del balde.",
+      "demostracion_clara": true,
+      "evidencia_observada": "Oscilación de la aguja ante las opciones.",
+      "reaccion_posterior": true
+    }
+  ],
+  "portada_legible": true,
+  "motivo": "Portada correctamente vinculada al titular y contenido.",
+  "repeticiones": [],
+  "recomendacion": "conservar",
+  "evidencia_de_repeticion": [],
+  "apertura_con_accion": true,
+  "escenario_reconocible": true,
+  "observacion_escenario": "El entorno de la azotea con sus tejados y jardineras permanece consistente en todo el recorrido.",
+  "escenarios_comparados": [],
+  "modalidad": "serie",
+  "modelo": "gemini-3.1-flash-lite",
+  "sha256_master": "2ec7e64e3d47723546bccc362dc100424c0cf2a765dbb7377f964b7814821599",
+  "sha256_portada": "5e14578bfad9428f10d98c50d8f6c836f82cfd5a1805ecba8d755c72ac11bb4c",
+  "firma_editorial": "899ff40e6586c3ce933aa5fa35e786c4a576c451550f0435283394afe72e9335"
+}

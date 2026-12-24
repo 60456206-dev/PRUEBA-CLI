@@ -1,0 +1,32 @@
+{
+  "prediccion": [
+    "¡Mira esto! Ana y Leo lanzaron cinco veces cada uno.",
+    "De cerca y de lejos, Ana falló menos seguido.",
+    "¿Quién metió más canastas en total, Ana o Leo?"
+  ],
+  "experimento": [
+    "Cada ficha es un tiro. Si entró, lleva una estrella.",
+    "Junto las de Ana arriba y las de Leo abajo."
+  ],
+  "resultado": [
+    "¡Leo metió tres canastas y Ana solo dos!",
+    "Mamma mia, ¿cómo ganó Leo? Vamos a separar los tiros."
+  ],
+  "explicacion": [
+    "Empecemos cerca del aro. Ana tiró una vez y encestó.",
+    "Leo metió tres de cuatro. Se le escapó una.",
+    "De cerca, solo Ana acertó todos sus tiros.",
+    "Ahora desde lejos. Ana metió una de cuatro.",
+    "Leo lanzó una sola vez y falló.",
+    "Así que de lejos Ana también tuvo mejor puntería.",
+    "Fíjate en las dos líneas. Ambos acertaron más seguido de cerca.",
+    "Y Leo aprovechó esa línea cuatro veces.",
+    "En cambio, cuatro de los cinco tiros de Ana fueron desde lejos.",
+    "Al juntar las fichas, perdimos la pista de la distancia.",
+    "Eso se llama la paradoja de Simpson."
+  ],
+  "reto": [
+    "Imagina que mantienen esa misma puntería en cada línea.",
+    "Si ambos tiran cuatro veces de cerca y cuatro de lejos, ¿quién gana?"
+  ]
+}

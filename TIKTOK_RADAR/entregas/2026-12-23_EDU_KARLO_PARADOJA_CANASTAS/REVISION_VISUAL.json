@@ -1,0 +1,233 @@
+{
+  "planos": [
+    {
+      "id": "SH01",
+      "visible": true,
+      "observacion": "Karlo presenta el marcador de cinco tiros por jugador en la cancha de baloncesto.",
+      "lugar_visible": true,
+      "detalle_lugar": "Cancha de baloncesto con suelo de arce, canasta y gradas al fondo.",
+      "demostracion_clara": true,
+      "evidencia_observada": "Se muestra la maqueta con diez casillas organizadas para cinco tiros de Ana y cinco de Leo.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH02",
+      "visible": true,
+      "observacion": "Plano picado mostrando las líneas de tiro cercano y lejano con el balón rodando entre ellas.",
+      "lugar_visible": true,
+      "detalle_lugar": "Parqué de la cancha de baloncesto con la canasta visible al fondo.",
+      "demostracion_clara": true,
+      "evidencia_observada": "El balón se desplaza entre la raya cercana y la lejana mostrando las marcas doradas de Ana.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH03",
+      "visible": true,
+      "observacion": "Vista a la altura del banquillo donde el balón rueda entre los distintivos de Ana y Leo.",
+      "lugar_visible": true,
+      "detalle_lugar": "Banquillo del polideportivo frente a las gradas y la pista.",
+      "demostracion_clara": true,
+      "evidencia_observada": "El balón recorre el asiento del banquillo planteando la pregunta entre las dos opciones.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH04",
+      "visible": true,
+      "observacion": "Detalle del tarjetero rotando una ficha neutra hasta revelar la estrella de canasta.",
+      "lugar_visible": true,
+      "detalle_lugar": "Mesa de anotación frente a las gradas del gimnasio.",
+      "demostracion_clara": true,
+      "evidencia_observada": "La ficha gira sobre su eje mostrando la estrella blanca de acierto junto al balón.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH05",
+      "visible": true,
+      "observacion": "Alineación de las dos filas de fichas en la mesa de control.",
+      "lugar_visible": true,
+      "detalle_lugar": "Mesa de control en la pista de baloncesto con gradas al fondo.",
+      "demostracion_clara": true,
+      "evidencia_observada": "Cinco fichas amarillas se colocan en la fila superior y cinco turquesas en la inferior.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH06",
+      "visible": true,
+      "observacion": "El marcador revela las estrellas de ambos y Karlo reacciona en pantalla a la izquierda.",
+      "lugar_visible": true,
+      "detalle_lugar": "Pista de baloncesto junto al marcador abatible.",
+      "demostracion_clara": true,
+      "evidencia_observada": "Se despliega el resultado final mostrando 2 estrellas para Ana y 3 estrellas para Leo.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH07",
+      "visible": true,
+      "observacion": "El marcador se parte en dos bloques separando los tiros cerca y lejos.",
+      "lugar_visible": true,
+      "detalle_lugar": "Pista del polideportivo ante la canasta y gradas.",
+      "demostracion_clara": true,
+      "evidencia_observada": "El panel se divide diagonalmente desplazando los intentos cortos a la izquierda y largos a la derecha.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH08",
+      "visible": true,
+      "observacion": "Vista desde abajo del aro con el balón encestando en tiro corto.",
+      "lugar_visible": true,
+      "detalle_lugar": "Zona pintada directamente debajo de la canasta del polideportivo.",
+      "demostracion_clara": true,
+      "evidencia_observada": "El balón entra por el aro mientras se enciende el contador de 1 de 1 de Ana.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH09",
+      "visible": true,
+      "observacion": "Contador de tiros cortos de Leo soltando la ficha del fallo.",
+      "lugar_visible": true,
+      "detalle_lugar": "Cajetín de anotación situado en la cancha.",
+      "demostracion_clara": true,
+      "evidencia_observada": "La ficha con cruz cae al cajetín inferior dejando las tres estrellas enganchadas arriba.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH10",
+      "visible": true,
+      "observacion": "Comparación proporcional entre la barra llena de Ana y la incompleta de Leo.",
+      "lugar_visible": true,
+      "detalle_lugar": "Marcador de proporciones en el centro de la pista.",
+      "demostracion_clara": true,
+      "evidencia_observada": "El balón recorre la barra dorada al 100% de Ana mostrando que supera al 75% de Leo.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH11",
+      "visible": true,
+      "observacion": "Trayectoria del tiro lejano de Ana encestando en la canasta.",
+      "lugar_visible": true,
+      "detalle_lugar": "Línea de tiro lejano en la cancha de baloncesto.",
+      "demostracion_clara": true,
+      "evidencia_observada": "El balón recorre la parábola hasta entrar en el aro registrando una estrella de cuatro tiros.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH12",
+      "visible": true,
+      "observacion": "El tiro lejano de Leo se desvía por el lateral del tablero.",
+      "lugar_visible": true,
+      "detalle_lugar": "Lado derecho de la canasta y tablero en el gimnasio.",
+      "demostracion_clara": true,
+      "evidencia_observada": "La pelota pasa fuera de la red encendiéndose una cruz roja en la casilla inferior.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH13",
+      "visible": true,
+      "observacion": "Se alza la paleta victoriosa de Ana en la efectividad lejana.",
+      "lugar_visible": true,
+      "detalle_lugar": "Mesa de jueces junto a la canasta.",
+      "demostracion_clara": true,
+      "evidencia_observada": "La paleta con la estrella dorada de Ana se eleva frente a la paleta con cruz de Leo.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH14",
+      "visible": true,
+      "observacion": "Vista superior mostrando las bandas de efectividad por distancia en el suelo.",
+      "lugar_visible": true,
+      "detalle_lugar": "Pasarela superior sobre la pista del polideportivo.",
+      "demostracion_clara": true,
+      "evidencia_observada": "Las barras luminosas de la línea cercana son visiblemente más largas que las de la línea lejana.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH15",
+      "visible": true,
+      "observacion": "Llegada de cuatro fichas de Leo a la línea cercana del aro.",
+      "lugar_visible": true,
+      "detalle_lugar": "Zona próxima al aro en la pista de arce.",
+      "demostracion_clara": true,
+      "evidencia_observada": "Cuatro fichas turquesas avanzan por los rieles de la línea cercana.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH16",
+      "visible": true,
+      "observacion": "Panel desplegable con cuatro fichas de Ana en la línea lejana.",
+      "lugar_visible": true,
+      "detalle_lugar": "Línea lejana de la cancha vista en diagonal.",
+      "demostracion_clara": true,
+      "evidencia_observada": "El panel de cuatro fichas amarillas se posiciona en el sector lejano dejando una sola ficha cerca.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH17",
+      "visible": true,
+      "observacion": "Retracción de las barras de distancia unificando las fichas en el total.",
+      "lugar_visible": true,
+      "detalle_lugar": "Marcador central sobre el suelo de arce.",
+      "demostracion_clara": true,
+      "evidencia_observada": "Las regletas de distancia se esconden dentro del marcador mostrando solo 2 y 3 canastas.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH18",
+      "visible": true,
+      "observacion": "Karlo señala la inversión de lugares entre efectividad por línea y canastas totales.",
+      "lugar_visible": true,
+      "detalle_lugar": "Pista del polideportivo junto al marcador giratorio y Karlo.",
+      "demostracion_clara": true,
+      "evidencia_observada": "Las flechas giratorias invierten la posición de las placas de Ana y Leo ante Karlo.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH19",
+      "visible": true,
+      "observacion": "Rueda de revancha estableciendo las mismas condiciones por línea.",
+      "lugar_visible": true,
+      "detalle_lugar": "Centro de la pista con el soporte del reloj de posesión.",
+      "demostracion_clara": true,
+      "evidencia_observada": "La rueda gira posicionando simétricamente los cuatro objetivos alrededor del balón.",
+      "reaccion_posterior": true
+    },
+    {
+      "id": "SH20",
+      "visible": true,
+      "observacion": "Karlo presenta la pizarra vacía con 4 casillas por distancia para el reto final.",
+      "lugar_visible": true,
+      "detalle_lugar": "Pista de baloncesto junto a Karlo y la pizarra de revancha.",
+      "demostracion_clara": true,
+      "evidencia_observada": "El panel muestra cuatro casillas vacías por hilera mientras Karlo plantea la pregunta final.",
+      "reaccion_posterior": true
+    }
+  ],
+  "portada_legible": true,
+  "motivo": "",
+  "repeticiones": [],
+  "recomendacion": "conservar",
+  "evidencia_de_repeticion": [],
+  "apertura_con_accion": true,
+  "comprension_infantil": {
+    "lenguaje_sencillo": true,
+    "objeto_reconocible": true,
+    "pista_continua": true,
+    "resultado_visible": true,
+    "causa_clara": true,
+    "pista_observada": "En SH05 se muestran diez fichas organizadas en dos hileras simples (Ana arriba, Leo abajo) sin diferenciar la distancia del tiro.",
+    "resultado_observado": "En SH07 el marcador se divide en diagonal separando los intentos en tiros de cerca a la izquierda y tiros de lejos a la derecha.",
+    "relato_infantil": "Leo ganó en total porque tiró casi siempre de cerca donde era más fácil encestar, aunque Ana tuvo mejor puntería en ambas distancias.",
+    "plano_pista": "SH05",
+    "plano_resultado": "SH07",
+    "ajustes": []
+  },
+  "escenario_reconocible": true,
+  "observacion_escenario": "Se reconoce un polideportivo escolar gracias al suelo de arce con líneas trazadas, la canasta con red y las gradas azules al fondo.",
+  "escenarios_comparados": [
+    "Huerto en la azotea de una casa costera, con jardineras escalonadas de barro, barandilla de cobre, cometas y girasoles frente a tejados pastel."
+  ],
+  "modalidad": "serie",
+  "modelo": "gemini-3.5-flash",
+  "sha256_master": "7163650b112953089284f24c6f0ba9649ab96fc17e7cd87d6011bf4efd40eaba",
+  "sha256_portada": "9e8483222962f56f7b847b77156f894b74db2bc0fc820789e7356a62d61d09f0",
+  "firma_editorial": "fa7e2faf4c068655ff74ef2cacb3e6923548475171d21d7e392b244f561dc402"
+}

@@ -1,0 +1,25 @@
+{
+  "model": "gemini-flash-lite-latest",
+  "discovery": {
+    "prediccion": "¡Mira esto! Ana y Leo lanzaron cinco veces cada uno. De cerca y de lejos, Ana falló menos seguido. ¿Quién metió más canastas en total, Ana o Leo?",
+    "experimento": "Cada ficha es un tiro. Si entró, lleva una estrella. Junto las de Ana arriba y las de Leo abajo.",
+    "resultado": "¡Leo metió tres canastas y Ana solo dos! Mamma mia, ¿cómo ganó Leo? Vamos a separar los tiros.",
+    "explicacion": "Empecemos cerca del aro. Ana tiró una vez y encestó. Leo metió tres de cuatro. Se le escapó una. De cerca, solo Ana acertó todos sus tiros. Ahora desde lejos. Ana metió una de cuatro. Leo lanzó una sola vez y falló. Así que de lejos Ana también tuvo mejor puntería. Fíjate en las dos líneas. Ambos acertaron más seguido de cerca. Y Leo aprovechó esa línea cuatro veces. En cambio, cuatro de los cinco tiros de Ana fueron desde lejos. Al juntar las fichas, perdimos la pista de la distancia. Eso se llama la paradoja de Simpson.",
+    "reto": "Imagina que mantienen esa misma puntería en cada línea. Si ambos tiran cuatro veces de cerca y cuatro de lejos, ¿quién gana?"
+  },
+  "discovery_evidence": {
+    "resultado": "Ana y Leo hacen cinco tiros cada uno. Ana acierta uno de uno cerca y uno de cuatro lejos. Leo acierta tres de cuatro cerca y cero de uno lejos. Ana tiene mayor proporción de aciertos en cada distancia, pero al juntar los tiros de ambas distancias Leo logra tres canastas y Ana dos.",
+    "explicacion": "El reparto desigual de los tiros por distancia invierte la comparación al juntar las fichas porque oculta que Leo tira cuatro veces de cerca y Ana cuatro de lejos, siendo los tiros cercanos los más acertados para ambos. Es un ejemplo de la paradoja de Simpson.",
+    "reto": "Al igualar los intentos en cuatro por jugador desde cada distancia y mantener la proporción de aciertos de cada jugador en cada línea, Ana consigue cuatro más uno, cinco en total, y Leo tres más cero, tres en total. Ana gana porque mantiene la ventaja de puntería en cada línea y las dos líneas ahora pesan lo mismo para los dos jugadores."
+  },
+  "report": {
+    "primera_respuesta": "¡Leo metió tres canastas y Ana solo dos!",
+    "solucion_reto": "Gana Ana porque mantiene la ventaja de puntería en cada línea y las dos líneas ahora pesan lo mismo para los dos jugadores.",
+    "resultado": "Ana y Leo hacen cinco tiros cada uno. Ana acierta uno de uno cerca y uno de cuatro lejos. Leo acierta tres de cuatro cerca y cero de uno lejos. Ana tiene mayor proporción de aciertos en cada distancia, pero al juntar los tiros de ambas distancias Leo logra tres canastas y Ana dos.",
+    "explicacion": "El reparto desigual de los tiros por distancia invierte la comparación al juntar las fichas porque oculta que Leo tira cuatro veces de cerca y Ana cuatro de lejos, siendo los tiros cercanos los más acertados para ambos. Es un ejemplo de la paradoja de Simpson.",
+    "reto": "Al igualar los intentos en cuatro por jugador desde cada distancia y mantener la proporción de aciertos de cada jugador en cada línea, Ana consigue cuatro más uno, cinco en total, y Leo tres más cero, tres en total. Ana gana porque mantiene la ventaja de puntería en cada línea y las dos líneas ahora pesan lo mismo para los dos jugadores.",
+    "relacion_directa": true,
+    "observaciones": "",
+    "dictamen": "RESPALDADO"
+  }
+}

@@ -1,1 +1,21 @@
-{"produced": []}
+{
+  "produced": [
+    {
+      "topic_id": "ingenieria_archimedes_screw_pump",
+      "title": "¿Agua cuesta arriba?",
+      "pillar": "E3_INGENIERIA_MENTE",
+      "source_name": "Science Buddies",
+      "link": "https://www.sciencebuddies.org/stem-activities/build-archimedes-screw",
+      "produced_at": "2026-12-23T14:02:10.409420+00:00"
+    },
+    {
+      "topic_id": "paradoja_simpson_s_paradox",
+      "title": "¿Quién metió más canastas?",
+      "pillar": "E4_ESPACIO_PARADOJAS",
+      "source_name": "Kent State University",
+      "link": "https://www.math.kent.edu/~darci/simpson/bballexamples.html",
+      "produced_at": "2026-12-23T18:34:26.910252+00:00"
+    }
+  ],
+  "updated_at": "2026-12-23T18:34:26.910252+00:00"
+}

@@ -1,0 +1,206 @@
+{
+  "file": "NOTICIERO_FINAL_62S.mp4",
+  "video_path": "NOTICIERO_FINAL_62S.mp4",
+  "output_dir": ".",
+  "verdict": "PASS",
+  "score": 100,
+  "stream_info": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24.0,
+    "fps_str": "24/1",
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "audio_sample_rate": 48000,
+    "audio_channels": 2,
+    "duration": 89.75,
+    "video_start": 0.0,
+    "video_duration": 89.75,
+    "audio_start": 0.0,
+    "audio_duration": 89.75,
+    "size_mb": 22.32,
+    "bitrate_kbps": 2086.4
+  },
+  "audio_qc": {
+    "measurement_ok": true,
+    "integrated_lufs": -14.8,
+    "target_lufs_range": [
+      -15.5,
+      -13.5
+    ],
+    "lufs_pass": true,
+    "loudness_range_lra": 3.7,
+    "true_peak_dbfs": -1.4,
+    "true_peak_pass": true,
+    "silence_events": [],
+    "silence_count": 0
+  },
+  "visual_qc": {
+    "scan_failed": false,
+    "solid_scene_events": [],
+    "solid_check_error": false,
+    "freeze_events": [],
+    "freeze_count": 0,
+    "black_events": [],
+    "black_count": 0,
+    "clean_playback": true
+  },
+  "safezone_qc": {
+    "ass_present": true,
+    "capcut_margin_v": 560,
+    "capcut_y_est": 1360,
+    "capcut_safezone_ok": true,
+    "hook_margin_v": null,
+    "hook_safezone_ok": null,
+    "subtitle_events_count": 81,
+    "cover_present": true,
+    "render_engine": "blender_remotion_karlo",
+    "editorial_issues": [],
+    "missing_flow_shots": []
+  },
+  "warnings": [],
+  "errors": [],
+  "artifacts": {
+    "contact_sheet": "CONTACT_SHEET_QC.jpg",
+    "safezone_video": "VIDEO_QC_SAFEZONE.mp4",
+    "html_report": "REPORTE_INSPECCION.html",
+    "json_report": "QC_AUDIT_REPORT.json"
+  },
+  "voice_coverage": {
+    "raw_seconds": 88.04370833333333,
+    "tempo": 1.0,
+    "last_voice_seconds": 87.93,
+    "padding_seconds": 1.70629,
+    "word_count": 190,
+    "duration_seconds": 89.75
+  },
+  "narration_cues": [
+    {
+      "shot": "SH01",
+      "text": "Ciao, amici! Soy Karlo. ¡Mira esto! Ana y Leo lanzaron cinco veces cada uno.",
+      "start": 0.085,
+      "end": 7.26
+    },
+    {
+      "shot": "SH02",
+      "text": "De cerca y de lejos, Ana falló menos seguido.",
+      "start": 7.72,
+      "end": 11.04
+    },
+    {
+      "shot": "SH03",
+      "text": "¿Quién metió más canastas en total, Ana o Leo?",
+      "start": 11.6,
+      "end": 15.4
+    },
+    {
+      "shot": "SH04",
+      "text": "Cada ficha es un tiro. Si entró, lleva una estrella.",
+      "start": 16.5,
+      "end": 20.47
+    },
+    {
+      "shot": "SH05",
+      "text": "Junto las de Ana arriba y las de Leo abajo.",
+      "start": 21.15,
+      "end": 24.03
+    },
+    {
+      "shot": "SH06",
+      "text": "¡Leo metió tres canastas y Ana solo dos!",
+      "start": 25.77,
+      "end": 28.57
+    },
+    {
+      "shot": "SH07",
+      "text": "Mamma mia, ¿cómo ganó Leo? Vamos a separar los tiros.",
+      "start": 29.09,
+      "end": 34.05
+    },
+    {
+      "shot": "SH08",
+      "text": "Empecemos cerca del aro. Ana tiró una vez y encestó.",
+      "start": 34.61,
+      "end": 39.33
+    },
+    {
+      "shot": "SH09",
+      "text": "Leo metió tres de cuatro. Se le escapó una.",
+      "start": 39.99,
+      "end": 43.11
+    },
+    {
+      "shot": "SH10",
+      "text": "De cerca, solo Ana acertó todos sus tiros.",
+      "start": 43.73,
+      "end": 46.79
+    },
+    {
+      "shot": "SH11",
+      "text": "Ahora desde lejos. Ana metió una de cuatro.",
+      "start": 47.39,
+      "end": 51.25
+    },
+    {
+      "shot": "SH12",
+      "text": "Leo lanzó una sola vez y falló.",
+      "start": 51.91,
+      "end": 54.45
+    },
+    {
+      "shot": "SH13",
+      "text": "Así que de lejos Ana también tuvo mejor puntería.",
+      "start": 55.03,
+      "end": 58.01
+    },
+    {
+      "shot": "SH14",
+      "text": "Fíjate en las dos líneas. Ambos acertaron más seguido de cerca.",
+      "start": 58.79,
+      "end": 63.27
+    },
+    {
+      "shot": "SH15",
+      "text": "Y Leo aprovechó esa línea cuatro veces.",
+      "start": 63.27,
+      "end": 66.25
+    },
+    {
+      "shot": "SH16",
+      "text": "En cambio, cuatro de los cinco tiros de Ana fueron desde lejos.",
+      "start": 66.93,
+      "end": 70.99
+    },
+    {
+      "shot": "SH17",
+      "text": "Al juntar las fichas, perdimos la pista de la distancia.",
+      "start": 71.75,
+      "end": 75.23
+    },
+    {
+      "shot": "SH18",
+      "text": "Eso se llama la paradoja de Simpson.",
+      "start": 75.87,
+      "end": 78.21
+    },
+    {
+      "shot": "SH19",
+      "text": "Imagina que mantienen esa misma puntería en cada línea.",
+      "start": 79.21,
+      "end": 82.37
+    },
+    {
+      "shot": "SH20",
+      "text": "Si ambos tiran cuatro veces de cerca y cuatro de lejos, ¿quién gana?",
+      "start": 82.97,
+      "end": 87.93
+    }
+  ],
+  "visual_originality": {
+    "previous_masters": 36,
+    "comparacion_interna": true,
+    "shots": 20,
+    "sample_fps": 3,
+    "sha256": "7163650b112953089284f24c6f0ba9649ab96fc17e7cd87d6011bf4efd40eaba"
+  }
+}

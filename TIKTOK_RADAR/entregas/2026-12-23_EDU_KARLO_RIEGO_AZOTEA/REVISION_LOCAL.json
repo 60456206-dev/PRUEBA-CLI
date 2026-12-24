@@ -1,0 +1,656 @@
+{
+  "sha256_master": "2ec7e64e3d47723546bccc362dc100424c0cf2a765dbb7377f964b7814821599",
+  "fotogramas": 1750,
+  "planos": [
+    {
+      "id": "SH01",
+      "fotogramas": 123,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "El girasol inclina su corola",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 22,
+          "muestras_comprobadas": 22,
+          "mayor_dimension_px": 470
+        },
+        {
+          "sujeto": "La maceta se queda sobre el cajón de la azotea",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 22,
+          "muestras_comprobadas": 22,
+          "mayor_dimension_px": 309
+        },
+        {
+          "sujeto": "Karlo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 22,
+          "muestras_comprobadas": 22,
+          "mayor_dimension_px": 880
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 31,
+      "fraccion_clara_poco_saturada": 0.0143,
+      "fraccion_en_movimiento_maxima": 0.09403
+    },
+    {
+      "id": "SH02",
+      "fotogramas": 61,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "Una gota cae desde el borde de la jardinera",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 121
+        },
+        {
+          "sujeto": "El balde recoge el agua un piso por debajo de la tierra",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 371
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 15,
+      "fraccion_clara_poco_saturada": 0.0074,
+      "fraccion_en_movimiento_maxima": 0.02381
+    },
+    {
+      "id": "SH03",
+      "fotogramas": 86,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "El tubo de color naranja se endereza con su espiral blanca",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 801
+        },
+        {
+          "sujeto": "El soporte de madera indica la horizontal",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 608
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 22,
+      "fraccion_clara_poco_saturada": 0.0156,
+      "fraccion_en_movimiento_maxima": 0.12602
+    },
+    {
+      "id": "SH04",
+      "fotogramas": 134,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "Karlo coloca la manivela para iniciar la prueba",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 21,
+          "muestras_comprobadas": 21,
+          "mayor_dimension_px": 379
+        },
+        {
+          "sujeto": "El balde sigue lleno debajo de la rueda",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 21,
+          "muestras_comprobadas": 21,
+          "mayor_dimension_px": 385
+        },
+        {
+          "sujeto": "Karlo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 21,
+          "muestras_comprobadas": 21,
+          "mayor_dimension_px": 815
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 33,
+      "fraccion_clara_poco_saturada": 0.0125,
+      "fraccion_en_movimiento_maxima": 0.1343
+    },
+    {
+      "id": "SH05",
+      "fotogramas": 79,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La punta roja barre la mitad de la rueda hasta entrar en el agua",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 654
+        },
+        {
+          "sujeto": "La superficie azul del depósito conserva el nivel",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 853
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 20,
+      "fraccion_clara_poco_saturada": 0.0331,
+      "fraccion_en_movimiento_maxima": 0.0825
+    },
+    {
+      "id": "SH06",
+      "fotogramas": 74,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "El borde rojo vuelve a asomar y deja una porción azul en el interior",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 297
+        },
+        {
+          "sujeto": "Debajo queda el nivel del depósito",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 849
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 19,
+      "fraccion_clara_poco_saturada": 0.0239,
+      "fraccion_en_movimiento_maxima": 0.05673
+    },
+    {
+      "id": "SH07",
+      "fotogramas": 103,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La mano impulsa el pomo de la manivela durante dos revoluciones",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 11,
+          "muestras_comprobadas": 11,
+          "mayor_dimension_px": 488
+        },
+        {
+          "sujeto": "La tapa circular naranja marca el centro del giro",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 11,
+          "muestras_comprobadas": 11,
+          "mayor_dimension_px": 552
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 25,
+      "fraccion_clara_poco_saturada": 0.0037,
+      "fraccion_en_movimiento_maxima": 0.09589
+    },
+    {
+      "id": "SH08",
+      "fotogramas": 84,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La primera porción de agua sube tres pasos de la hélice",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 96
+        },
+        {
+          "sujeto": "El balde de partida queda abajo a la izquierda",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 305
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 21,
+      "fraccion_clara_poco_saturada": 0.0148,
+      "fraccion_en_movimiento_maxima": 0.13198
+    },
+    {
+      "id": "SH09",
+      "fotogramas": 89,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La primera gota cae de la salida de la manguera",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 16,
+          "muestras_comprobadas": 16,
+          "mayor_dimension_px": 191
+        },
+        {
+          "sujeto": "El tallo vuelve a erguirse con la llegada del agua",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 16,
+          "muestras_comprobadas": 16,
+          "mayor_dimension_px": 657
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 23,
+      "fraccion_clara_poco_saturada": 0.0197,
+      "fraccion_en_movimiento_maxima": 0.13272
+    },
+    {
+      "id": "SH10",
+      "fotogramas": 91,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La miniatura bascula hasta mostrar la espiral entera",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 21,
+          "muestras_comprobadas": 21,
+          "mayor_dimension_px": 482
+        },
+        {
+          "sujeto": "Un pedestal oscuro sostiene la réplica junto a Karlo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 21,
+          "muestras_comprobadas": 21,
+          "mayor_dimension_px": 346
+        },
+        {
+          "sujeto": "Karlo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 21,
+          "muestras_comprobadas": 21,
+          "mayor_dimension_px": 765
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 22,
+      "fraccion_clara_poco_saturada": 0.0172,
+      "fraccion_en_movimiento_maxima": 0.10872
+    },
+    {
+      "id": "SH11",
+      "fotogramas": 63,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "Un arco amarillo enmarca la parte inferior de una vuelta",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 633
+        },
+        {
+          "sujeto": "El recodo de la manguera se distingue contra el soporte azul",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 534
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 16,
+      "fraccion_clara_poco_saturada": 0.0311,
+      "fraccion_en_movimiento_maxima": 0.11151
+    },
+    {
+      "id": "SH12",
+      "fotogramas": 108,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "El asiento de rayas se mece entre sus dos cuerdas",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 715
+        },
+        {
+          "sujeto": "Los extremos altos se sujetan a dos estacas",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 714
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 27,
+      "fraccion_clara_poco_saturada": 0.0096,
+      "fraccion_en_movimiento_maxima": 0.05971
+    },
+    {
+      "id": "SH13",
+      "fotogramas": 70,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La gota azul se precipita al punto bajo del corte abierto",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 11,
+          "muestras_comprobadas": 11,
+          "mayor_dimension_px": 143
+        },
+        {
+          "sujeto": "Los laterales blancos impiden que el agua escape",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 11,
+          "muestras_comprobadas": 11,
+          "mayor_dimension_px": 878
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 18,
+      "fraccion_clara_poco_saturada": 0.0295,
+      "fraccion_en_movimiento_maxima": 0.03916
+    },
+    {
+      "id": "SH14",
+      "fotogramas": 142,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La flecha roja sigue la parte baja de la curva al girar",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 141
+        },
+        {
+          "sujeto": "Cuatro peldaños permiten leer el desnivel recorrido",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 580
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 35,
+      "fraccion_clara_poco_saturada": 0.0265,
+      "fraccion_en_movimiento_maxima": 0.18183
+    },
+    {
+      "id": "SH15",
+      "fotogramas": 85,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "Tres bolsitas de agua avanzan juntas",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 525
+        },
+        {
+          "sujeto": "La parte inferior de cada una de las tres vueltas se distingue en el corte",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 816
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 21,
+      "fraccion_clara_poco_saturada": 0.0421,
+      "fraccion_en_movimiento_maxima": 0.08631
+    },
+    {
+      "id": "SH16",
+      "fotogramas": 130,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "El brazo con pulsera hace fuerza en el mango",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 24,
+          "muestras_comprobadas": 24,
+          "mayor_dimension_px": 288
+        },
+        {
+          "sujeto": "La tapa naranja sirve de referencia para el giro",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 24,
+          "muestras_comprobadas": 24,
+          "mayor_dimension_px": 481
+        },
+        {
+          "sujeto": "Karlo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 24,
+          "muestras_comprobadas": 24,
+          "mayor_dimension_px": 836
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 33,
+      "fraccion_clara_poco_saturada": 0.0093,
+      "fraccion_en_movimiento_maxima": 0.0745
+    },
+    {
+      "id": "SH17",
+      "fotogramas": 83,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La salida se eleva para poner la bomba casi de pie",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 761
+        },
+        {
+          "sujeto": "La punta inferior se mantiene dentro del mismo balde",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 356
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 21,
+      "fraccion_clara_poco_saturada": 0.0176,
+      "fraccion_en_movimiento_maxima": 0.12667
+    },
+    {
+      "id": "SH18",
+      "fotogramas": 145,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La aguja oscila entre los dos topes de inclinación",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 28,
+          "muestras_comprobadas": 28,
+          "mayor_dimension_px": 198
+        },
+        {
+          "sujeto": "El disco graduado conserva las dos opciones para elegir",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 28,
+          "muestras_comprobadas": 28,
+          "mayor_dimension_px": 466
+        },
+        {
+          "sujeto": "Karlo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 28,
+          "muestras_comprobadas": 28,
+          "mayor_dimension_px": 858
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 36,
+      "fraccion_clara_poco_saturada": 0.0158,
+      "fraccion_en_movimiento_maxima": 0.12165
+    }
+  ],
+  "estado": "conservar"
+}

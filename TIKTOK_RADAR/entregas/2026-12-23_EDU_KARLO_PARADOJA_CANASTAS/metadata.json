@@ -1,0 +1,1151 @@
+{
+  "date": "2026-12-23",
+  "title": "¿Quién metió más canastas?",
+  "genre": "E4_ESPACIO_PARADOJAS",
+  "genre_label": "Paradojas",
+  "source": "Kent State University",
+  "url": "https://www.math.kent.edu/~darci/simpson/bballexamples.html",
+  "reviewed_sources": [
+    "https://www.math.kent.edu/~darci/simpson/bballexamples.html",
+    "https://www.csuohio.edu/sites/default/files/92-2015.pdf"
+  ],
+  "content_mode": "edutainment_3d_npc",
+  "serie": "paradoja",
+  "visual_style": "blocky_scholar_cinema",
+  "presenter": "Karlo",
+  "miniature_renderer": "hybrid",
+  "audio_file": "LOCUCION_NOTICIERO_62S.mp3",
+  "voice_profile": {
+    "body": {
+      "provider": "gemini",
+      "voice": "Puck"
+    },
+    "direction": {
+      "target_wpm": 150,
+      "source_wpm": 132.0,
+      "source_seconds": 84.553708,
+      "body_tempo": 1.0,
+      "reflections": [
+        {
+          "word_index": 31,
+          "status": "extended",
+          "start": 15.4,
+          "end": 16.5,
+          "added_seconds": 0.21,
+          "quiet_seconds": 0.93
+        },
+        {
+          "word_index": 64,
+          "status": "extended",
+          "start": 31.45,
+          "end": 32.55,
+          "added_seconds": 0.44,
+          "quiet_seconds": 0.94
+        }
+      ],
+      "greeting_gain": 0.92,
+      "take_wpm": 129.5,
+      "delivered_wpm": 129.0
+    },
+    "sha256": "b8e9318a1cb5a625d22aa6ff8746fa9460c61e2400b7d393b83d51cf2e74efb9",
+    "acento": "Español latinoamericano con acento italiano · Karlo B",
+    "narration_gain": 0.57192,
+    "greeting": {
+      "provider": "gemini",
+      "voice": "Puck",
+      "sha256": "7238c5b3e824a8eb41292543fd2841a26164cc1f4de032dfdc8bf5a722b8b8db"
+    },
+    "coverage": {
+      "raw_seconds": 88.04370833333333,
+      "tempo": 1.0,
+      "last_voice_seconds": 87.93,
+      "padding_seconds": 1.70629,
+      "word_count": 190,
+      "duration_seconds": 89.75
+    }
+  },
+  "script": "Ciao, amici! Soy Karlo. ¡Mira esto! Ana y Leo lanzaron cinco veces cada uno. De cerca y de lejos, Ana falló menos seguido. ¿Quién metió más canastas en total, Ana o Leo? Cada ficha es un tiro. Si entró, lleva una estrella. Junto las de Ana arriba y las de Leo abajo. ¡Leo metió tres canastas y Ana solo dos! Mamma mia, ¿cómo ganó Leo? Vamos a separar los tiros. Empecemos cerca del aro. Ana tiró una vez y encestó. Leo metió tres de cuatro. Se le escapó una. De cerca, solo Ana acertó todos sus tiros. Ahora desde lejos. Ana metió una de cuatro. Leo lanzó una sola vez y falló. Así que de lejos Ana también tuvo mejor puntería. Fíjate en las dos líneas. Ambos acertaron más seguido de cerca. Y Leo aprovechó esa línea cuatro veces. En cambio, cuatro de los cinco tiros de Ana fueron desde lejos. Al juntar las fichas, perdimos la pista de la distancia. Eso se llama la paradoja de Simpson. Imagina que mantienen esa misma puntería en cada línea. Si ambos tiran cuatro veces de cerca y cuatro de lejos, ¿quién gana?",
+  "word_count": 190,
+  "duration_seconds": 89.75,
+  "discovery": {
+    "prediccion": "¡Mira esto! Ana y Leo lanzaron cinco veces cada uno. De cerca y de lejos, Ana falló menos seguido. ¿Quién metió más canastas en total, Ana o Leo?",
+    "experimento": "Cada ficha es un tiro. Si entró, lleva una estrella. Junto las de Ana arriba y las de Leo abajo.",
+    "resultado": "¡Leo metió tres canastas y Ana solo dos! Mamma mia, ¿cómo ganó Leo? Vamos a separar los tiros.",
+    "explicacion": "Empecemos cerca del aro. Ana tiró una vez y encestó. Leo metió tres de cuatro. Se le escapó una. De cerca, solo Ana acertó todos sus tiros. Ahora desde lejos. Ana metió una de cuatro. Leo lanzó una sola vez y falló. Así que de lejos Ana también tuvo mejor puntería. Fíjate en las dos líneas. Ambos acertaron más seguido de cerca. Y Leo aprovechó esa línea cuatro veces. En cambio, cuatro de los cinco tiros de Ana fueron desde lejos. Al juntar las fichas, perdimos la pista de la distancia. Eso se llama la paradoja de Simpson.",
+    "reto": "Imagina que mantienen esa misma puntería en cada línea. Si ambos tiran cuatro veces de cerca y cuatro de lejos, ¿quién gana?"
+  },
+  "discovery_evidence": {
+    "resultado": "Ana y Leo hacen cinco tiros cada uno. Ana acierta uno de uno cerca y uno de cuatro lejos. Leo acierta tres de cuatro cerca y cero de uno lejos. Ana tiene mayor proporción de aciertos en cada distancia, pero al juntar los tiros de ambas distancias Leo logra tres canastas y Ana dos.",
+    "explicacion": "El reparto desigual de los tiros por distancia invierte la comparación al juntar las fichas porque oculta que Leo tira cuatro veces de cerca y Ana cuatro de lejos, siendo los tiros cercanos los más acertados para ambos. Es un ejemplo de la paradoja de Simpson.",
+    "reto": "Al igualar los intentos en cuatro por jugador desde cada distancia y mantener la proporción de aciertos de cada jugador en cada línea, Ana consigue cuatro más uno, cinco en total, y Leo tres más cero, tres en total. Ana gana porque mantiene la ventaja de puntería en cada línea y las dos líneas ahora pesan lo mismo para los dos jugadores."
+  },
+  "revision_infantil": true,
+  "visual_continuity": {
+    "subject": "El balón naranja con costuras oscuras que guía el juego",
+    "reference": "Líneas de tiro y estrellas de acierto del marcador del gimnasio",
+    "pieces": [
+      {
+        "shape": "sphere",
+        "size": [
+          0.58,
+          0.58,
+          0.58
+        ],
+        "name": "Balón naranja de la cancha",
+        "color": "#FF7421",
+        "count": 1
+      }
+    ]
+  },
+  "setting": "Polideportivo escolar con cancha de arce, líneas de tiro, tableros rojos, gradas en azul petróleo y grandes ventanales al atardecer.",
+  "visual_treatment": "Una pelota naranja hace de guía por la cancha. En el marcador se juntan diez fichas y luego se vuelve a las líneas de tiro para descubrir qué oculta el resultado. Un reto reparte turnos iguales.",
+  "beats": [
+    {
+      "beat_id": "B01",
+      "shot_id": "SH01",
+      "role": "EXPLICACION",
+      "act": 1,
+      "text": "Ciao, amici! Soy Karlo. ¡Mira esto! Ana y Leo lanzaron cinco veces cada uno.",
+      "word_start_idx": 0,
+      "word_end_idx": 13,
+      "variant": "primary",
+      "start_trim": 0,
+      "transition_in": "cut",
+      "music_drop": false,
+      "sfx_cue": "none",
+      "discovery_stage": "prediccion",
+      "start_sec": 0.0,
+      "actual_word_start_sec": 0.085,
+      "sync_delta_sec": 0.085,
+      "end_sec": 7.72,
+      "duration_sec": 7.72
+    },
+    {
+      "beat_id": "B02",
+      "shot_id": "SH02",
+      "role": "EXPLICACION",
+      "act": 1,
+      "text": "De cerca y de lejos, Ana falló menos seguido.",
+      "word_start_idx": 14,
+      "word_end_idx": 22,
+      "variant": "primary",
+      "start_trim": 0,
+      "transition_in": "cut",
+      "music_drop": false,
+      "sfx_cue": "none",
+      "discovery_stage": "prediccion",
+      "start_sec": 7.72,
+      "actual_word_start_sec": 7.72,
+      "sync_delta_sec": 0.0,
+      "end_sec": 11.6,
+      "duration_sec": 3.88
+    },
+    {
+      "beat_id": "B03",
+      "shot_id": "SH03",
+      "role": "EXPLICACION",
+      "act": 1,
+      "text": "¿Quién metió más canastas en total, Ana o Leo?",
+      "word_start_idx": 23,
+      "word_end_idx": 31,
+      "variant": "primary",
+      "start_trim": 0,
+      "transition_in": "cut",
+      "music_drop": false,
+      "sfx_cue": "none",
+      "discovery_stage": "prediccion",
+      "start_sec": 11.6,
+      "actual_word_start_sec": 11.6,
+      "sync_delta_sec": 0.0,
+      "end_sec": 16.5,
+      "duration_sec": 4.9
+    },
+    {
+      "beat_id": "B04",
+      "shot_id": "SH04",
+      "role": "EXPLICACION",
+      "act": 1,
+      "text": "Cada ficha es un tiro. Si entró, lleva una estrella.",
+      "word_start_idx": 32,
+      "word_end_idx": 41,
+      "variant": "primary",
+      "start_trim": 0,
+      "transition_in": "cut",
+      "music_drop": false,
+      "sfx_cue": "none",
+      "discovery_stage": "experimento",
+      "start_sec": 16.5,
+      "actual_word_start_sec": 16.5,
+      "sync_delta_sec": 0.0,
+      "end_sec": 21.15,
+      "duration_sec": 4.65
+    },
+    {
+      "beat_id": "B05",
+      "shot_id": "SH05",
+      "role": "EXPLICACION",
+      "act": 2,
+      "text": "Junto las de Ana arriba y las de Leo abajo.",
+      "word_start_idx": 42,
+      "word_end_idx": 51,
+      "variant": "primary",
+      "start_trim": 0,
+      "transition_in": "cut",
+      "music_drop": false,
+      "sfx_cue": "none",
+      "discovery_stage": "experimento",
+      "start_sec": 21.15,
+      "actual_word_start_sec": 21.15,
+      "sync_delta_sec": 0.0,
+      "end_sec": 25.77,
+      "duration_sec": 4.62
+    },
+    {
+      "beat_id": "B06",
+      "shot_id": "SH06",
+      "role": "EXPLICACION",
+      "act": 2,
+      "text": "¡Leo metió tres canastas y Ana solo dos!",
+      "word_start_idx": 52,
+      "word_end_idx": 59,
+      "variant": "primary",
+      "start_trim": 0,
+      "transition_in": "cut",
+      "music_drop": true,
+      "sfx_cue": "none",
+      "discovery_stage": "resultado",
+      "start_sec": 25.77,
+      "actual_word_start_sec": 25.77,
+      "sync_delta_sec": 0.0,
+      "end_sec": 29.09,
+      "duration_sec": 3.32
+    },
+    {
+      "beat_id": "B07",
+      "shot_id": "SH07",
+      "role": "EXPLICACION",
+      "act": 2,
+      "text": "Mamma mia, ¿cómo ganó Leo? Vamos a separar los tiros.",
+      "word_start_idx": 60,
+      "word_end_idx": 69,
+      "variant": "primary",
+      "start_trim": 0,
+      "transition_in": "cut",
+      "music_drop": false,
+      "sfx_cue": "none",
+      "discovery_stage": "resultado",
+      "start_sec": 29.09,
+      "actual_word_start_sec": 29.09,
+      "sync_delta_sec": 0.0,
+      "end_sec": 34.61,
+      "duration_sec": 5.52
+    },
+    {
+      "beat_id": "B08",
+      "shot_id": "SH08",
+      "role": "EXPLICACION",
+      "act": 2,
+      "text": "Empecemos cerca del aro. Ana tiró una vez y encestó.",
+      "word_start_idx": 70,
+      "word_end_idx": 79,
+      "variant": "primary",
+      "start_trim": 0,
+      "transition_in": "cut",
+      "music_drop": false,
+      "sfx_cue": "none",
+      "discovery_stage": "explicacion",
+      "start_sec": 34.61,
+      "actual_word_start_sec": 34.61,
+      "sync_delta_sec": 0.0,
+      "end_sec": 39.99,
+      "duration_sec": 5.38
+    },
+    {
+      "beat_id": "B09",
+      "shot_id": "SH09",
+      "role": "EXPLICACION",
+      "act": 2,
+      "text": "Leo metió tres de cuatro. Se le escapó una.",
+      "word_start_idx": 80,
+      "word_end_idx": 88,
+      "variant": "primary",
+      "start_trim": 0,
+      "transition_in": "cut",
+      "music_drop": false,
+      "sfx_cue": "none",
+      "discovery_stage": "explicacion",
+      "start_sec": 39.99,
+      "actual_word_start_sec": 39.99,
+      "sync_delta_sec": 0.0,
+      "end_sec": 43.73,
+      "duration_sec": 3.74
+    },
+    {
+      "beat_id": "B10",
+      "shot_id": "SH10",
+      "role": "EXPLICACION",
+      "act": 2,
+      "text": "De cerca, solo Ana acertó todos sus tiros.",
+      "word_start_idx": 89,
+      "word_end_idx": 96,
+      "variant": "primary",
+      "start_trim": 0,
+      "transition_in": "cut",
+      "music_drop": false,
+      "sfx_cue": "none",
+      "discovery_stage": "explicacion",
+      "start_sec": 43.73,
+      "actual_word_start_sec": 43.73,
+      "sync_delta_sec": 0.0,
+      "end_sec": 47.39,
+      "duration_sec": 3.66
+    },
+    {
+      "beat_id": "B11",
+      "shot_id": "SH11",
+      "role": "EXPLICACION",
+      "act": 2,
+      "text": "Ahora desde lejos. Ana metió una de cuatro.",
+      "word_start_idx": 97,
+      "word_end_idx": 104,
+      "variant": "primary",
+      "start_trim": 0,
+      "transition_in": "cut",
+      "music_drop": false,
+      "sfx_cue": "none",
+      "discovery_stage": "explicacion",
+      "start_sec": 47.39,
+      "actual_word_start_sec": 47.39,
+      "sync_delta_sec": 0.0,
+      "end_sec": 51.91,
+      "duration_sec": 4.52
+    },
+    {
+      "beat_id": "B12",
+      "shot_id": "SH12",
+      "role": "EXPLICACION",
+      "act": 2,
+      "text": "Leo lanzó una sola vez y falló.",
+      "word_start_idx": 105,
+      "word_end_idx": 111,
+      "variant": "primary",
+      "start_trim": 0,
+      "transition_in": "cut",
+      "music_drop": false,
+      "sfx_cue": "none",
+      "discovery_stage": "explicacion",
+      "start_sec": 51.91,
+      "actual_word_start_sec": 51.91,
+      "sync_delta_sec": 0.0,
+      "end_sec": 55.03,
+      "duration_sec": 3.12
+    },
+    {
+      "beat_id": "B13",
+      "shot_id": "SH13",
+      "role": "EXPLICACION",
+      "act": 2,
+      "text": "Así que de lejos Ana también tuvo mejor puntería.",
+      "word_start_idx": 112,
+      "word_end_idx": 120,
+      "variant": "primary",
+      "start_trim": 0,
+      "transition_in": "cut",
+      "music_drop": false,
+      "sfx_cue": "none",
+      "discovery_stage": "explicacion",
+      "start_sec": 55.03,
+      "actual_word_start_sec": 55.03,
+      "sync_delta_sec": 0.0,
+      "end_sec": 58.79,
+      "duration_sec": 3.76
+    },
+    {
+      "beat_id": "B14",
+      "shot_id": "SH14",
+      "role": "EXPLICACION",
+      "act": 2,
+      "text": "Fíjate en las dos líneas. Ambos acertaron más seguido de cerca.",
+      "word_start_idx": 121,
+      "word_end_idx": 131,
+      "variant": "primary",
+      "start_trim": 0,
+      "transition_in": "cut",
+      "music_drop": false,
+      "sfx_cue": "none",
+      "discovery_stage": "explicacion",
+      "start_sec": 58.79,
+      "actual_word_start_sec": 58.79,
+      "sync_delta_sec": 0.0,
+      "end_sec": 63.27,
+      "duration_sec": 4.48
+    },
+    {
+      "beat_id": "B15",
+      "shot_id": "SH15",
+      "role": "EXPLICACION",
+      "act": 2,
+      "text": "Y Leo aprovechó esa línea cuatro veces.",
+      "word_start_idx": 132,
+      "word_end_idx": 138,
+      "variant": "primary",
+      "start_trim": 0,
+      "transition_in": "cut",
+      "music_drop": false,
+      "sfx_cue": "none",
+      "discovery_stage": "explicacion",
+      "start_sec": 63.27,
+      "actual_word_start_sec": 63.27,
+      "sync_delta_sec": 0.0,
+      "end_sec": 66.93,
+      "duration_sec": 3.66
+    },
+    {
+      "beat_id": "B16",
+      "shot_id": "SH16",
+      "role": "EXPLICACION",
+      "act": 2,
+      "text": "En cambio, cuatro de los cinco tiros de Ana fueron desde lejos.",
+      "word_start_idx": 139,
+      "word_end_idx": 150,
+      "variant": "primary",
+      "start_trim": 0,
+      "transition_in": "cut",
+      "music_drop": false,
+      "sfx_cue": "none",
+      "discovery_stage": "explicacion",
+      "start_sec": 66.93,
+      "actual_word_start_sec": 66.93,
+      "sync_delta_sec": 0.0,
+      "end_sec": 71.75,
+      "duration_sec": 4.82
+    },
+    {
+      "beat_id": "B17",
+      "shot_id": "SH17",
+      "role": "EXPLICACION",
+      "act": 3,
+      "text": "Al juntar las fichas, perdimos la pista de la distancia.",
+      "word_start_idx": 151,
+      "word_end_idx": 160,
+      "variant": "primary",
+      "start_trim": 0,
+      "transition_in": "cut",
+      "music_drop": false,
+      "sfx_cue": "none",
+      "discovery_stage": "explicacion",
+      "start_sec": 71.75,
+      "actual_word_start_sec": 71.75,
+      "sync_delta_sec": 0.0,
+      "end_sec": 75.87,
+      "duration_sec": 4.12
+    },
+    {
+      "beat_id": "B18",
+      "shot_id": "SH18",
+      "role": "EXPLICACION",
+      "act": 3,
+      "text": "Eso se llama la paradoja de Simpson.",
+      "word_start_idx": 161,
+      "word_end_idx": 167,
+      "variant": "primary",
+      "start_trim": 0,
+      "transition_in": "cut",
+      "music_drop": false,
+      "sfx_cue": "none",
+      "discovery_stage": "explicacion",
+      "start_sec": 75.87,
+      "actual_word_start_sec": 75.87,
+      "sync_delta_sec": 0.0,
+      "end_sec": 79.21,
+      "duration_sec": 3.34
+    },
+    {
+      "beat_id": "B19",
+      "shot_id": "SH19",
+      "role": "EXPLICACION",
+      "act": 3,
+      "text": "Imagina que mantienen esa misma puntería en cada línea.",
+      "word_start_idx": 168,
+      "word_end_idx": 176,
+      "variant": "primary",
+      "start_trim": 0,
+      "transition_in": "cut",
+      "music_drop": false,
+      "sfx_cue": "none",
+      "discovery_stage": "reto",
+      "start_sec": 79.21,
+      "actual_word_start_sec": 79.21,
+      "sync_delta_sec": 0.0,
+      "end_sec": 82.97,
+      "duration_sec": 3.76
+    },
+    {
+      "beat_id": "B20",
+      "shot_id": "SH20",
+      "role": "EXPLICACION",
+      "act": 3,
+      "text": "Si ambos tiran cuatro veces de cerca y cuatro de lejos, ¿quién gana?",
+      "word_start_idx": 177,
+      "word_end_idx": 189,
+      "variant": "primary",
+      "start_trim": 0,
+      "transition_in": "cut",
+      "music_drop": false,
+      "sfx_cue": "none",
+      "discovery_stage": "reto",
+      "start_sec": 82.97,
+      "actual_word_start_sec": 82.97,
+      "sync_delta_sec": 0.0,
+      "end_sec": 89.75,
+      "duration_sec": 6.78
+    }
+  ],
+  "publication_tags": [
+    "#Basquet",
+    "#ParadojaDeSimpson"
+  ],
+  "npc_suit": "Camiseta azul de entrenador con bandas de color amarillo y cuello crema",
+  "music": "Ritmo de cancha. Composición instrumental original con percusión, bajo, teclas y palmadas.",
+  "shots": [
+    {
+      "id": "SH01",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "En la cancha iluminada, Karlo presenta el balón del partido sobre el casillero con cinco intentos de cada jugador. Se distinguen la red, el suelo de arce y las gradas.",
+      "location": "Bajo el tablero en el gimnasio de la escuela",
+      "experiment": {
+        "mode": "compare",
+        "anchor": "cinco veces",
+        "referenceIndex": 1,
+        "cause": "Balón naranja pasa al centro del contador",
+        "effect": "Dos hileras de cinco fichas bajo la canasta",
+        "stage": "prediccion",
+        "primary": 0,
+        "word_index": 10,
+        "frames": 185,
+        "action_frame": 147,
+        "result_frame": 147
+      },
+      "dur": 7.72,
+      "sec": "0.00–7.72 s"
+    },
+    {
+      "id": "SH02",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "Picado sobre las dos líneas del parqué. La pelota rueda desde la marca de cerca a la de lejos, ambas señaladas con la ficha dorada de Ana.",
+      "location": "Carril de tiros cortos y largos",
+      "experiment": {
+        "mode": "compare",
+        "anchor": "de lejos",
+        "referenceIndex": 1,
+        "cause": "El balón recorre la separación entre las líneas",
+        "effect": "Una señal amarilla de Ana permanece en cada marca",
+        "stage": "prediccion",
+        "primary": 0,
+        "word_index": 17,
+        "frames": 93,
+        "action_frame": 25,
+        "result_frame": 25
+      },
+      "dur": 3.88,
+      "sec": "7.72–11.60 s"
+    },
+    {
+      "id": "SH03",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "La mirada se sitúa al nivel de un banquillo con dos banderines. El balón recorre el canto del asiento mientras se elige un nombre, con el marcador todavía oculto.",
+      "location": "Banquillo de los dos equipos",
+      "experiment": {
+        "mode": "compare",
+        "anchor": "en total",
+        "referenceIndex": 1,
+        "cause": "La pelota recorre el banco del árbitro entre las dos banderas",
+        "effect": "Los colores de Ana y Leo señalan las dos opciones",
+        "stage": "prediccion",
+        "primary": 0,
+        "word_index": 27,
+        "frames": 118,
+        "action_frame": 42,
+        "result_frame": 42
+      },
+      "dur": 4.9,
+      "sec": "11.60–16.50 s"
+    },
+    {
+      "id": "SH04",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "La cámara entra en el tarjetero del anotador. Junto al balón, una gran ficha gira sobre su eje y enseña la estrella de canasta. Una cruz pequeña muestra el fallo.",
+      "location": "Detalle del tarjetero junto a la mesa del anotador",
+      "experiment": {
+        "mode": "compare",
+        "anchor": "una estrella",
+        "referenceIndex": 1,
+        "cause": "El reverso de una ficha amarilla gira y revela una estrella blanca",
+        "effect": "La pelota naranja ocupa la otra mitad del casillero de anotación",
+        "stage": "experimento",
+        "primary": 0,
+        "word_index": 40,
+        "frames": 112,
+        "action_frame": 86,
+        "result_frame": 86
+      },
+      "dur": 4.65,
+      "sec": "16.50–21.15 s"
+    },
+    {
+      "id": "SH05",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "En la mesa de control las filas llegan por lados opuestos y se enganchan en el riel central. Los diez discos están boca abajo para contar juntos.",
+      "location": "Carril vertical de las fichas bajo el balón",
+      "experiment": {
+        "mode": "compare",
+        "anchor": "Leo abajo",
+        "referenceIndex": 1,
+        "cause": "La fila turquesa encaja debajo de la amarilla",
+        "effect": "El balón marca la parte superior del clasificador",
+        "stage": "experimento",
+        "primary": 0,
+        "word_index": 50,
+        "frames": 110,
+        "action_frame": 61,
+        "result_frame": 61
+      },
+      "dur": 4.62,
+      "sec": "21.15–25.77 s"
+    },
+    {
+      "id": "SH06",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "Se abre la tapa articulada con el resultado completo. Dos estrellas arriba y tres abajo. A la izquierda, Karlo reacciona cuando ya se pueden comparar las fichas.",
+      "location": "Marcador abatible de la cancha",
+      "experiment": {
+        "mode": "compare",
+        "anchor": "tres canastas",
+        "referenceIndex": 1,
+        "cause": "El marcador abatible revela tres estrellas turquesa y dos amarillas",
+        "effect": "El balón cuelga sobre el tablero mientras se leen las dos filas",
+        "stage": "resultado",
+        "primary": 0,
+        "word_index": 54,
+        "frames": 80,
+        "action_frame": 28,
+        "result_frame": 28
+      },
+      "reactionAt": 0.35443037974683544,
+      "dur": 3.32,
+      "sec": "25.77–29.09 s"
+    },
+    {
+      "id": "SH07",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "El archivador se parte en diagonal. Las fichas de tiro corto suben juntas a la izquierda y las del largo se deslizan a la derecha.",
+      "location": "Bandejas de repetición al lado de la pista",
+      "experiment": {
+        "mode": "compare",
+        "anchor": "separar los tiros",
+        "referenceIndex": 1,
+        "cause": "Se aparta la bandeja del tiro cercano",
+        "effect": "El balón queda en la mesa entre ambos registros",
+        "stage": "resultado",
+        "primary": 0,
+        "word_index": 67,
+        "frames": 133,
+        "action_frame": 106,
+        "result_frame": 106
+      },
+      "dur": 5.52,
+      "sec": "29.09–34.61 s"
+    },
+    {
+      "id": "SH08",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "Desde debajo del tablero seguimos en cámara lenta la primera canasta. La única ficha de Ana se enciende junto a la red.",
+      "location": "Debajo de la canasta del tiro cercano",
+      "experiment": {
+        "mode": "compare",
+        "anchor": "y encestó",
+        "referenceIndex": 1,
+        "cause": "El balón atraviesa el centro del aro y sale por debajo de la red",
+        "effect": "Tablero y aro se mantienen fijos en la repetición de Ana",
+        "stage": "explicacion",
+        "primary": 0,
+        "word_index": 78,
+        "frames": 129,
+        "action_frame": 100,
+        "result_frame": 100
+      },
+      "dur": 5.38,
+      "sec": "34.61–39.99 s"
+    },
+    {
+      "id": "SH09",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "Una compuerta suelta el cuarto disco turquesa. El fallo cae y deja las tres estrellas enganchadas arriba.",
+      "location": "Cajetín de los intentos de Leo",
+      "experiment": {
+        "mode": "compare",
+        "anchor": "se le escapó",
+        "referenceIndex": 1,
+        "cause": "La cuarta ficha de Leo, con una cruz, cae al cajetín de abajo",
+        "effect": "Tres aciertos quedan en el riel superior sobre la pelota",
+        "stage": "explicacion",
+        "primary": 0,
+        "word_index": 85,
+        "frames": 90,
+        "action_frame": 60,
+        "result_frame": 60
+      },
+      "dur": 3.74,
+      "sec": "39.99–43.73 s"
+    },
+    {
+      "id": "SH10",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "Pasamos de cantidades a proporciones en las dos barras luminosas del tablero. El balón recorre toda la dorada y señala dónde se queda corta la turquesa.",
+      "location": "Indicador de puntería sobre la línea cercana",
+      "experiment": {
+        "mode": "compare",
+        "anchor": "todos sus tiros",
+        "referenceIndex": 1,
+        "cause": "La pelota mide de extremo a extremo la franja llena de Ana",
+        "effect": "La de Leo cubre tres cuartos del mismo ancho",
+        "stage": "explicacion",
+        "primary": 0,
+        "word_index": 94,
+        "frames": 87,
+        "action_frame": 60,
+        "result_frame": 60
+      },
+      "dur": 3.66,
+      "sec": "43.73–47.39 s"
+    },
+    {
+      "id": "SH11",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "La vista lateral comprime un lanzamiento largo de Ana. La pelota recorre el campo hasta caer por el aro. Un registro de cuatro fichas recuerda que solo este tiro entró.",
+      "location": "Diagonal entre la línea lejana y la canasta",
+      "experiment": {
+        "mode": "compare",
+        "anchor": "una de cuatro",
+        "referenceIndex": 1,
+        "cause": "La pelota de Ana traza una parábola desde la marca lejana hasta la red",
+        "effect": "Aro al fondo y una estrella entre los cuatro intentos amarillos",
+        "stage": "explicacion",
+        "primary": 0,
+        "word_index": 102,
+        "frames": 109,
+        "action_frame": 83,
+        "result_frame": 83
+      },
+      "dur": 4.52,
+      "sec": "47.39–51.91 s"
+    },
+    {
+      "id": "SH12",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "El único tiro largo de Leo se desvía hacia el lateral del tablero. La pelota pasa por fuera de la red y la cruz indica que el intento terminó sin canasta.",
+      "location": "Lado derecho del tablero de rebotes",
+      "experiment": {
+        "mode": "compare",
+        "anchor": "y falló",
+        "referenceIndex": 1,
+        "cause": "El balón pasa por la derecha y cae fuera del aro",
+        "effect": "La red permanece vacía y se enciende una cruz al costado",
+        "stage": "explicacion",
+        "primary": 0,
+        "word_index": 110,
+        "frames": 75,
+        "action_frame": 52,
+        "result_frame": 52
+      },
+      "dur": 3.12,
+      "sec": "51.91–55.03 s"
+    },
+    {
+      "id": "SH13",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "Dos paletas de decisión flanquean la pelota sobre una pequeña mesa junto a la red. Solo se alza la paleta con la estrella dorada.",
+      "location": "Mesa del juez de la línea lejana",
+      "experiment": {
+        "mode": "compare",
+        "anchor": "Ana también",
+        "referenceIndex": 1,
+        "cause": "Se levanta la paleta de acierto de Ana",
+        "effect": "El balón separa la estrella elevada de la cruz de Leo",
+        "stage": "explicacion",
+        "primary": 0,
+        "word_index": 116,
+        "frames": 90,
+        "action_frame": 36,
+        "result_frame": 36
+      },
+      "dur": 3.76,
+      "sec": "55.03–58.79 s"
+    },
+    {
+      "id": "SH14",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "Desde la pasarela del gimnasio, el balón lleva la vista a la franja donde ambos acertaron más seguido. Las dos barras de la fila próxima son más largas que sus equivalentes de la lejana.",
+      "location": "Pasarela de la grada sobre la zona pintada",
+      "experiment": {
+        "mode": "compare",
+        "anchor": "más seguido",
+        "referenceIndex": 1,
+        "cause": "El balón retrocede hacia la raya más próxima al aro",
+        "effect": "Dos bandas enfrentan el punto de salida lejano y el cercano",
+        "stage": "explicacion",
+        "primary": 0,
+        "word_index": 128,
+        "frames": 107,
+        "action_frame": 85,
+        "result_frame": 85
+      },
+      "dur": 4.48,
+      "sec": "58.79–63.27 s"
+    },
+    {
+      "id": "SH15",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "El suelo se convierte en un distribuidor de turnos. Por cuatro ranuras llegan juntas las fichas turquesa de Leo a la línea que está cerca del aro.",
+      "location": "Distribuidor de intentos en la zona próxima",
+      "experiment": {
+        "mode": "compare",
+        "anchor": "cuatro veces",
+        "referenceIndex": 1,
+        "cause": "Cuatro fichas de Leo avanzan por las ranuras hasta la raya corta",
+        "effect": "La pelota espera debajo de la red y sobre la línea de salida",
+        "stage": "explicacion",
+        "primary": 0,
+        "word_index": 137,
+        "frames": 88,
+        "action_frame": 61,
+        "result_frame": 61
+      },
+      "dur": 3.66,
+      "sec": "63.27–66.93 s"
+    },
+    {
+      "id": "SH16",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "Con la cancha en diagonal, un panel de cuatro intentos se abre a ras de la cámara. La quinta ficha de Ana queda sola al otro extremo, junto al aro.",
+      "location": "Límite de los lanzamientos largos de Ana",
+      "experiment": {
+        "mode": "compare",
+        "anchor": "desde lejos",
+        "referenceIndex": 1,
+        "cause": "Un panel con cuatro fichas de Ana se vuelve hacia el espectador en primer término",
+        "effect": "El balón está en la línea lejana y la quinta ficha queda junto al aro",
+        "stage": "explicacion",
+        "primary": 0,
+        "word_index": 149,
+        "frames": 116,
+        "action_frame": 88,
+        "result_frame": 88
+      },
+      "dur": 4.82,
+      "sec": "66.93–71.75 s"
+    },
+    {
+      "id": "SH17",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "Se retraen las regletas de distancia dentro del contador. Al juntarse las fichas en dos filas ya solo podemos leer dos y tres canastas.",
+      "location": "Ranura trasera del contador de intentos",
+      "experiment": {
+        "mode": "compare",
+        "anchor": "la pista",
+        "referenceIndex": 1,
+        "cause": "Las dos bandas de distancia desaparecen en el interior del marcador",
+        "effect": "La pelota sobre el marco fija el lugar del recuento total",
+        "stage": "explicacion",
+        "primary": 0,
+        "word_index": 156,
+        "frames": 99,
+        "action_frame": 55,
+        "result_frame": 55
+      },
+      "dur": 4.12,
+      "sec": "71.75–75.87 s"
+    },
+    {
+      "id": "SH18",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "El indicador de posiciones da media vuelta sobre la pelota. Karlo señala cómo el orden de los colores se invierte al pasar de puntería a canastas totales.",
+      "location": "Indicador giratorio de los puestos junto al entrenador",
+      "experiment": {
+        "mode": "compare",
+        "anchor": "paradoja de Simpson",
+        "referenceIndex": 1,
+        "cause": "Las flechas invierten el orden de Ana y Leo",
+        "effect": "El balón queda abajo en el pedestal del premio",
+        "stage": "explicacion",
+        "primary": 0,
+        "word_index": 165,
+        "frames": 80,
+        "action_frame": 42,
+        "result_frame": 42
+      },
+      "dur": 3.34,
+      "sec": "75.87–79.21 s"
+    },
+    {
+      "id": "SH19",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "El reloj de posesión se convierte en rueda de revancha. Media vuelta mantiene los dos colores en las mismas posiciones a ambos lados del balón.",
+      "location": "Reloj de posesión del polideportivo",
+      "experiment": {
+        "mode": "compare",
+        "anchor": "misma puntería",
+        "referenceIndex": 1,
+        "cause": "La rueda de turnos vuelve a colocar cada color en su posición inicial",
+        "effect": "El balón funciona como eje central del turno de revancha",
+        "stage": "reto",
+        "primary": 0,
+        "word_index": 172,
+        "frames": 90,
+        "action_frame": 41,
+        "result_frame": 41
+      },
+      "dur": 3.76,
+      "sec": "79.21–82.97 s"
+    },
+    {
+      "id": "SH20",
+      "type": "Animación 3D original",
+      "render_mode": "original_3d",
+      "action": "Karlo ofrece la revancha sin puntuarla. La pelota señala las dos filas de cuatro huecos vacíos del nuevo juego. El entrenador espera la elección del espectador.",
+      "location": "Pizarra de la revancha junto a la pista",
+      "experiment": {
+        "mode": "compare",
+        "anchor": "cuatro de lejos",
+        "referenceIndex": 1,
+        "cause": "La pelota recorre las dos tandas sin ocupar ninguna casilla",
+        "effect": "Se ven cuatro espacios de tiro por línea para cada jugador",
+        "stage": "reto",
+        "primary": 0,
+        "word_index": 185,
+        "frames": 163,
+        "action_frame": 83,
+        "result_frame": 83
+      },
+      "dur": 6.78,
+      "sec": "82.97–89.75 s"
+    }
+  ],
+  "shots_count": 20,
+  "beats_count": 20,
+  "karlo_performance": {
+    "fps": 24,
+    "facial_shots": [
+      "SH01",
+      "SH06",
+      "SH18",
+      "SH20"
+    ],
+    "sfx_events": [
+      {
+        "cue": "click",
+        "time_sec": 20.083
+      },
+      {
+        "cue": "click",
+        "time_sec": 23.708
+      },
+      {
+        "cue": "click",
+        "time_sec": 26.917
+      },
+      {
+        "cue": "paper",
+        "time_sec": 33.5
+      },
+      {
+        "cue": "click",
+        "time_sec": 38.792
+      },
+      {
+        "cue": "click",
+        "time_sec": 42.5
+      },
+      {
+        "cue": "click",
+        "time_sec": 65.792
+      },
+      {
+        "cue": "paper",
+        "time_sec": 74.042
+      },
+      {
+        "cue": "click",
+        "time_sec": 77.625
+      }
+    ],
+    "music_drop_window": [
+      26.377,
+      27.147
+    ]
+  },
+  "hybrid_plan": {
+    "fps": 24,
+    "shots": [
+      {
+        "shot_id": "SH01",
+        "frames": 185,
+        "base": "blender",
+        "graphics": true
+      },
+      {
+        "shot_id": "SH02",
+        "frames": 93,
+        "base": "blender",
+        "graphics": true
+      },
+      {
+        "shot_id": "SH03",
+        "frames": 118,
+        "base": "blender",
+        "graphics": true
+      },
+      {
+        "shot_id": "SH04",
+        "frames": 112,
+        "base": "egl",
+        "graphics": true
+      },
+      {
+        "shot_id": "SH05",
+        "frames": 110,
+        "base": "egl",
+        "graphics": true
+      },
+      {
+        "shot_id": "SH06",
+        "frames": 80,
+        "base": "blender",
+        "graphics": true
+      },
+      {
+        "shot_id": "SH07",
+        "frames": 133,
+        "base": "blender",
+        "graphics": true
+      },
+      {
+        "shot_id": "SH08",
+        "frames": 129,
+        "base": "blender",
+        "graphics": true
+      },
+      {
+        "shot_id": "SH09",
+        "frames": 90,
+        "base": "egl",
+        "graphics": true
+      },
+      {
+        "shot_id": "SH10",
+        "frames": 87,
+        "base": "blender",
+        "graphics": true
+      },
+      {
+        "shot_id": "SH11",
+        "frames": 109,
+        "base": "egl",
+        "graphics": true
+      },
+      {
+        "shot_id": "SH12",
+        "frames": 75,
+        "base": "blender",
+        "graphics": true
+      },
+      {
+        "shot_id": "SH13",
+        "frames": 90,
+        "base": "egl",
+        "graphics": true
+      },
+      {
+        "shot_id": "SH14",
+        "frames": 107,
+        "base": "blender",
+        "graphics": true
+      },
+      {
+        "shot_id": "SH15",
+        "frames": 88,
+        "base": "egl",
+        "graphics": true
+      },
+      {
+        "shot_id": "SH16",
+        "frames": 116,
+        "base": "blender",
+        "graphics": true
+      },
+      {
+        "shot_id": "SH17",
+        "frames": 99,
+        "base": "egl",
+        "graphics": true
+      },
+      {
+        "shot_id": "SH18",
+        "frames": 80,
+        "base": "blender",
+        "graphics": true
+      },
+      {
+        "shot_id": "SH19",
+        "frames": 90,
+        "base": "egl",
+        "graphics": true
+      },
+      {
+        "shot_id": "SH20",
+        "frames": 163,
+        "base": "blender",
+        "graphics": true
+      }
+    ],
+    "composition": "KarloHybrid",
+    "blender_frames": 1366,
+    "total_frames": 2154
+  },
+  "is_monetizable": true,
+  "render_engine": "blender_remotion_karlo",
+  "cover_file": "PORTADA_TIKTOK_916.jpg",
+  "hashtags": [
+    "#Karlo",
+    "#Basquet",
+    "#ParadojaDeSimpson",
+    "#Ciencia",
+    "#Animacion3D"
+  ],
+  "hashtags_str": "#Karlo #Basquet #ParadojaDeSimpson #Ciencia #Animacion3D",
+  "tiktok_caption": "¿Quién metió más canastas?\n\n#Karlo #Basquet #ParadojaDeSimpson #Ciencia #Animacion3D",
+  "revision_lugar_por_plano": true,
+  "qc_verdict": "PASS",
+  "qc_score": 100,
+  "final_duration": 89.75,
+  "integrated_lufs": -14.8
+}

@@ -1,0 +1,194 @@
+{
+  "file": "NOTICIERO_FINAL_62S.mp4",
+  "video_path": "NOTICIERO_FINAL_62S.mp4",
+  "output_dir": ".",
+  "verdict": "PASS",
+  "score": 100,
+  "stream_info": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24.0,
+    "fps_str": "24/1",
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "audio_sample_rate": 48000,
+    "audio_channels": 2,
+    "duration": 72.92,
+    "video_start": 0.0,
+    "video_duration": 72.916667,
+    "audio_start": 0.0,
+    "audio_duration": 72.917,
+    "size_mb": 16.67,
+    "bitrate_kbps": 1917.3
+  },
+  "audio_qc": {
+    "measurement_ok": true,
+    "integrated_lufs": -14.9,
+    "target_lufs_range": [
+      -15.5,
+      -13.5
+    ],
+    "lufs_pass": true,
+    "loudness_range_lra": 4.6,
+    "true_peak_dbfs": -1.4,
+    "true_peak_pass": true,
+    "silence_events": [],
+    "silence_count": 0
+  },
+  "visual_qc": {
+    "scan_failed": false,
+    "solid_scene_events": [],
+    "solid_check_error": false,
+    "freeze_events": [],
+    "freeze_count": 0,
+    "black_events": [],
+    "black_count": 0,
+    "clean_playback": true
+  },
+  "safezone_qc": {
+    "ass_present": true,
+    "capcut_margin_v": 560,
+    "capcut_y_est": 1360,
+    "capcut_safezone_ok": true,
+    "hook_margin_v": 164,
+    "hook_safezone_ok": true,
+    "subtitle_events_count": 68,
+    "cover_present": true,
+    "render_engine": "blender_remotion_karlo",
+    "editorial_issues": [],
+    "missing_flow_shots": []
+  },
+  "warnings": [],
+  "errors": [],
+  "artifacts": {
+    "contact_sheet": "CONTACT_SHEET_QC.jpg",
+    "safezone_video": "VIDEO_QC_SAFEZONE.mp4",
+    "html_report": "REPORTE_INSPECCION.html",
+    "json_report": "QC_AUDIT_REPORT.json"
+  },
+  "voice_coverage": {
+    "raw_seconds": 71.115875,
+    "tempo": 1.0,
+    "last_voice_seconds": 71.09,
+    "padding_seconds": 1.80079,
+    "word_count": 158,
+    "duration_seconds": 72.91666666666667
+  },
+  "narration_cues": [
+    {
+      "shot": "SH01",
+      "text": "Ciao, amici! Soy Karlo. ¡Este girasol tiene sed!",
+      "start": 0.085,
+      "end": 4.62
+    },
+    {
+      "shot": "SH02",
+      "text": "Pero el agua está allá abajo.",
+      "start": 5.14,
+      "end": 6.94
+    },
+    {
+      "shot": "SH03",
+      "text": "Solo tengo una manguera enrollada en un tubo.",
+      "start": 7.68,
+      "end": 10.58
+    },
+    {
+      "shot": "SH04",
+      "text": "Si lo hago girar, ¿el agua sube o se queda en el balde?",
+      "start": 11.24,
+      "end": 15.52
+    },
+    {
+      "shot": "SH05",
+      "text": "Fíjate en la punta roja. Entra en el agua,",
+      "start": 16.84,
+      "end": 19.76
+    },
+    {
+      "shot": "SH06",
+      "text": "atrapa un poquito y vuelve a salir.",
+      "start": 20.12,
+      "end": 22.32
+    },
+    {
+      "shot": "SH07",
+      "text": "Ahora sigo dando vueltas. ¡Ojo con la gota azul!",
+      "start": 23.2,
+      "end": 26.92
+    },
+    {
+      "shot": "SH08",
+      "text": "¡Ecco! ¡Está subiendo por la espiral!",
+      "start": 27.52,
+      "end": 30.06
+    },
+    {
+      "shot": "SH09",
+      "text": "Y ahí va el primer chorrito para mi girasol.",
+      "start": 31.0,
+      "end": 33.88
+    },
+    {
+      "shot": "SH10",
+      "text": "Este invento se llama tornillo de Arquímedes.",
+      "start": 34.72,
+      "end": 37.96
+    },
+    {
+      "shot": "SH11",
+      "text": "Mira una sola curva de la manguera.",
+      "start": 38.48,
+      "end": 40.66
+    },
+    {
+      "shot": "SH12",
+      "text": "Tiene dos lados altos y un fondo, como una hamaca.",
+      "start": 41.14,
+      "end": 44.88
+    },
+    {
+      "shot": "SH13",
+      "text": "El agua cae al fondo de esa curva.",
+      "start": 45.64,
+      "end": 47.84
+    },
+    {
+      "shot": "SH14",
+      "text": "Cuando giro el tubo, el punto más bajo de la curva avanza cuesta arriba.",
+      "start": 48.56,
+      "end": 53.55
+    },
+    {
+      "shot": "SH15",
+      "text": "El agua viaja con él, de vuelta en vuelta.",
+      "start": 54.47,
+      "end": 57.16
+    },
+    {
+      "shot": "SH16",
+      "text": "¿Y quién pone la energía para levantarla? ¡Mi brazo!",
+      "start": 58.0,
+      "end": 62.47
+    },
+    {
+      "shot": "SH17",
+      "text": "Ahora voy a levantar mucho más este extremo.",
+      "start": 63.41,
+      "end": 66.29
+    },
+    {
+      "shot": "SH18",
+      "text": "¿Qué dices? ¿Seguirá subiendo el agua o se devolverá al balde?",
+      "start": 66.89,
+      "end": 71.09
+    }
+  ],
+  "visual_originality": {
+    "previous_masters": 35,
+    "comparacion_interna": true,
+    "shots": 18,
+    "sample_fps": 3,
+    "sha256": "2ec7e64e3d47723546bccc362dc100424c0cf2a765dbb7377f964b7814821599"
+  }
+}

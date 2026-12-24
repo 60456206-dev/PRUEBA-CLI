@@ -1,0 +1,931 @@
+{
+  "sha256_master": "7163650b112953089284f24c6f0ba9649ab96fc17e7cd87d6011bf4efd40eaba",
+  "fotogramas": 2154,
+  "planos": [
+    {
+      "id": "SH01",
+      "fotogramas": 185,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "Balón naranja pasa al centro del contador",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 25,
+          "muestras_comprobadas": 25,
+          "mayor_dimension_px": 159
+        },
+        {
+          "sujeto": "Balón naranja de la cancha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 25,
+          "muestras_comprobadas": 25,
+          "mayor_dimension_px": 125
+        },
+        {
+          "sujeto": "Dos hileras de cinco fichas bajo la canasta",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 25,
+          "muestras_comprobadas": 25,
+          "mayor_dimension_px": 484
+        },
+        {
+          "sujeto": "Karlo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 25,
+          "muestras_comprobadas": 25,
+          "mayor_dimension_px": 675
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 47,
+      "fraccion_clara_poco_saturada": 0.0258,
+      "fraccion_en_movimiento_maxima": 0.11895
+    },
+    {
+      "id": "SH02",
+      "fotogramas": 93,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "El balón recorre la separación entre las líneas",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 236
+        },
+        {
+          "sujeto": "Balón naranja de la cancha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 236
+        },
+        {
+          "sujeto": "Una señal amarilla de Ana permanece en cada marca",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 788
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 23,
+      "fraccion_clara_poco_saturada": 0.0532,
+      "fraccion_en_movimiento_maxima": 0.11951
+    },
+    {
+      "id": "SH03",
+      "fotogramas": 118,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La pelota recorre el banco del árbitro entre las dos banderas",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 251
+        },
+        {
+          "sujeto": "Balón naranja de la cancha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 204
+        },
+        {
+          "sujeto": "Los colores de Ana y Leo señalan las dos opciones",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 663
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 29,
+      "fraccion_clara_poco_saturada": 0.0092,
+      "fraccion_en_movimiento_maxima": 0.11542
+    },
+    {
+      "id": "SH04",
+      "fotogramas": 112,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "El reverso de una ficha amarilla gira y revela una estrella blanca",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 442
+        },
+        {
+          "sujeto": "La pelota naranja ocupa la otra mitad del casillero de anotación",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 253
+        },
+        {
+          "sujeto": "Balón naranja de la cancha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 198
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 28,
+      "fraccion_clara_poco_saturada": 0.0189,
+      "fraccion_en_movimiento_maxima": 0.1197
+    },
+    {
+      "id": "SH05",
+      "fotogramas": 110,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La fila turquesa encaja debajo de la amarilla",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 743
+        },
+        {
+          "sujeto": "El balón marca la parte superior del clasificador",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 204
+        },
+        {
+          "sujeto": "Balón naranja de la cancha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 163
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 28,
+      "fraccion_clara_poco_saturada": 0.0133,
+      "fraccion_en_movimiento_maxima": 0.15867
+    },
+    {
+      "id": "SH06",
+      "fotogramas": 80,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "El marcador abatible revela tres estrellas turquesa y dos amarillas",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 14,
+          "muestras_comprobadas": 14,
+          "mayor_dimension_px": 518
+        },
+        {
+          "sujeto": "El balón cuelga sobre el tablero mientras se leen las dos filas",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 14,
+          "muestras_comprobadas": 14,
+          "mayor_dimension_px": 152
+        },
+        {
+          "sujeto": "Balón naranja de la cancha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 14,
+          "muestras_comprobadas": 14,
+          "mayor_dimension_px": 118
+        },
+        {
+          "sujeto": "Karlo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 14,
+          "muestras_comprobadas": 14,
+          "mayor_dimension_px": 621
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 20,
+      "fraccion_clara_poco_saturada": 0.0217,
+      "fraccion_en_movimiento_maxima": 0.12937
+    },
+    {
+      "id": "SH07",
+      "fotogramas": 133,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "Se aparta la bandeja del tiro cercano",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 370
+        },
+        {
+          "sujeto": "El balón queda en la mesa entre ambos registros",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 190
+        },
+        {
+          "sujeto": "Balón naranja de la cancha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 169
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 33,
+      "fraccion_clara_poco_saturada": 0.0179,
+      "fraccion_en_movimiento_maxima": 0.13504
+    },
+    {
+      "id": "SH08",
+      "fotogramas": 129,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "El balón atraviesa el centro del aro y sale por debajo de la red",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 134
+        },
+        {
+          "sujeto": "Balón naranja de la cancha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 108
+        },
+        {
+          "sujeto": "Tablero y aro se mantienen fijos en la repetición de Ana",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 668
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 32,
+      "fraccion_clara_poco_saturada": 0.0273,
+      "fraccion_en_movimiento_maxima": 0.05711
+    },
+    {
+      "id": "SH09",
+      "fotogramas": 90,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La cuarta ficha de Leo, con una cruz, cae al cajetín de abajo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 194
+        },
+        {
+          "sujeto": "Tres aciertos quedan en el riel superior sobre la pelota",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 217
+        },
+        {
+          "sujeto": "Balón naranja de la cancha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 186
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 23,
+      "fraccion_clara_poco_saturada": 0.0276,
+      "fraccion_en_movimiento_maxima": 0.07868
+    },
+    {
+      "id": "SH10",
+      "fotogramas": 87,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La pelota mide de extremo a extremo la franja llena de Ana",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 230
+        },
+        {
+          "sujeto": "Balón naranja de la cancha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 183
+        },
+        {
+          "sujeto": "La de Leo cubre tres cuartos del mismo ancho",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 685
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 22,
+      "fraccion_clara_poco_saturada": 0.0261,
+      "fraccion_en_movimiento_maxima": 0.11254
+    },
+    {
+      "id": "SH11",
+      "fotogramas": 109,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La pelota de Ana traza una parábola desde la marca lejana hasta la red",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 23,
+          "muestras_comprobadas": 23,
+          "mayor_dimension_px": 122
+        },
+        {
+          "sujeto": "Balón naranja de la cancha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 23,
+          "muestras_comprobadas": 23,
+          "mayor_dimension_px": 122
+        },
+        {
+          "sujeto": "Aro al fondo y una estrella entre los cuatro intentos amarillos",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 23,
+          "muestras_comprobadas": 23,
+          "mayor_dimension_px": 563
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 27,
+      "fraccion_clara_poco_saturada": 0.0229,
+      "fraccion_en_movimiento_maxima": 0.05292
+    },
+    {
+      "id": "SH12",
+      "fotogramas": 75,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "El balón pasa por la derecha y cae fuera del aro",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 146
+        },
+        {
+          "sujeto": "Balón naranja de la cancha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 118
+        },
+        {
+          "sujeto": "La red permanece vacía y se enciende una cruz al costado",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 655
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 19,
+      "fraccion_clara_poco_saturada": 0.0292,
+      "fraccion_en_movimiento_maxima": 0.0598
+    },
+    {
+      "id": "SH13",
+      "fotogramas": 90,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "Se levanta la paleta de acierto de Ana",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 297
+        },
+        {
+          "sujeto": "El balón separa la estrella elevada de la cruz de Leo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 180
+        },
+        {
+          "sujeto": "Balón naranja de la cancha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 164
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 22,
+      "fraccion_clara_poco_saturada": 0.0206,
+      "fraccion_en_movimiento_maxima": 0.12221
+    },
+    {
+      "id": "SH14",
+      "fotogramas": 107,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "El balón retrocede hacia la raya más próxima al aro",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 214
+        },
+        {
+          "sujeto": "Balón naranja de la cancha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 214
+        },
+        {
+          "sujeto": "Dos bandas enfrentan el punto de salida lejano y el cercano",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 771
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 27,
+      "fraccion_clara_poco_saturada": 0.0117,
+      "fraccion_en_movimiento_maxima": 0.0957
+    },
+    {
+      "id": "SH15",
+      "fotogramas": 88,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "Cuatro fichas de Leo avanzan por las ranuras hasta la raya corta",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 712
+        },
+        {
+          "sujeto": "La pelota espera debajo de la red y sobre la línea de salida",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 212
+        },
+        {
+          "sujeto": "Balón naranja de la cancha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 212
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 22,
+      "fraccion_clara_poco_saturada": 0.0338,
+      "fraccion_en_movimiento_maxima": 0.10528
+    },
+    {
+      "id": "SH16",
+      "fotogramas": 116,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "Un panel con cuatro fichas de Ana se vuelve hacia el espectador en primer término",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 446
+        },
+        {
+          "sujeto": "El balón está en la línea lejana y la quinta ficha queda junto al aro",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 215
+        },
+        {
+          "sujeto": "Balón naranja de la cancha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 197
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 29,
+      "fraccion_clara_poco_saturada": 0.0327,
+      "fraccion_en_movimiento_maxima": 0.06483
+    },
+    {
+      "id": "SH17",
+      "fotogramas": 99,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "Las dos bandas de distancia desaparecen en el interior del marcador",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 506
+        },
+        {
+          "sujeto": "La pelota sobre el marco fija el lugar del recuento total",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 161
+        },
+        {
+          "sujeto": "Balón naranja de la cancha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 10,
+          "muestras_comprobadas": 10,
+          "mayor_dimension_px": 129
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 25,
+      "fraccion_clara_poco_saturada": 0.0273,
+      "fraccion_en_movimiento_maxima": 0.16248
+    },
+    {
+      "id": "SH18",
+      "fotogramas": 80,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "Las flechas invierten el orden de Ana y Leo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 20,
+          "muestras_comprobadas": 20,
+          "mayor_dimension_px": 532
+        },
+        {
+          "sujeto": "El balón queda abajo en el pedestal del premio",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 20,
+          "muestras_comprobadas": 20,
+          "mayor_dimension_px": 184
+        },
+        {
+          "sujeto": "Balón naranja de la cancha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 20,
+          "muestras_comprobadas": 20,
+          "mayor_dimension_px": 157
+        },
+        {
+          "sujeto": "Karlo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 20,
+          "muestras_comprobadas": 20,
+          "mayor_dimension_px": 743
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 20,
+      "fraccion_clara_poco_saturada": 0.0241,
+      "fraccion_en_movimiento_maxima": 0.14918
+    },
+    {
+      "id": "SH19",
+      "fotogramas": 90,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La rueda de turnos vuelve a colocar cada color en su posición inicial",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 706
+        },
+        {
+          "sujeto": "El balón funciona como eje central del turno de revancha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 263
+        },
+        {
+          "sujeto": "Balón naranja de la cancha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 9,
+          "muestras_comprobadas": 9,
+          "mayor_dimension_px": 203
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 22,
+      "fraccion_clara_poco_saturada": 0.0113,
+      "fraccion_en_movimiento_maxima": 0.21429
+    },
+    {
+      "id": "SH20",
+      "fotogramas": 163,
+      "alcance_geometrico": "sujetos declarados",
+      "sujetos": [
+        {
+          "sujeto": "La pelota recorre las dos tandas sin ocupar ninguna casilla",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 21,
+          "muestras_comprobadas": 21,
+          "mayor_dimension_px": 194
+        },
+        {
+          "sujeto": "Balón naranja de la cancha",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 21,
+          "muestras_comprobadas": 21,
+          "mayor_dimension_px": 158
+        },
+        {
+          "sujeto": "Se ven cuatro espacios de tiro por línea para cada jugador",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 21,
+          "muestras_comprobadas": 21,
+          "mayor_dimension_px": 490
+        },
+        {
+          "sujeto": "Karlo",
+          "ventana": [
+            0,
+            1
+          ],
+          "fotogramas_recortados": 0,
+          "muestras_visibles": 21,
+          "muestras_comprobadas": 21,
+          "mayor_dimension_px": 777
+        }
+      ],
+      "incidencias": [],
+      "muestras_del_master": 41,
+      "fraccion_clara_poco_saturada": 0.032,
+      "fraccion_en_movimiento_maxima": 0.12044
+    }
+  ],
+  "estado": "conservar"
+}
